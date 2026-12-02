@@ -22,7 +22,31 @@ class ShikPotential:
         式 (1) の短距離項と式 (2) の Wolf 型静電項を評価する。
         酸素の部分電荷は式 (3) の電荷中性条件を原子数で表して求める。
         陽イオンの部分電荷は表 1、短距離項の係数 A、B、C、D は表 2 の
-        Na–Si–Al–O に対応する値を使用する。
+        Na–Si–Al–O に対応する値を使用する。表 2 直後の説明に従い、
+        Na–Al と Si–Al には静電項だけを適用する。8 Å と 10 Å は
+        原論文の第2.1節に従い、0.01 Å 刻みはこの表のための設定である。
+
+        同じ著者の “New optimization scheme to obtain interaction
+        potentials for oxide glasses,” The Journal of Chemical Physics 148,
+        194504 (2018). DOI: 10.1063/1.5023707.
+        2019 年論文が引き継いだ Si 電荷と Si–Si、Si–O、O–O の出典。
+
+        D. Wolf, P. Keblinski, S. R. Phillpot, J. Eggebrecht,
+        “Exact method for the simulation of Coulombic systems by spherically
+        truncated, pairwise r−1 summation,” The Journal of Chemical Physics
+        110, 8254–8282 (1999). DOI: 10.1063/1.478738.
+        A. Carré, L. Berthier, J. Horbach, S. Ispas, W. Kob,
+        “Amorphous silica modeled with truncated and screened Coulomb
+        interactions: A molecular dynamics simulation study,” The Journal of
+        Chemical Physics 127, 114512 (2007). DOI: 10.1063/1.2777136.
+        2019 年論文の式 (2) は、この打ち切り法とシリカへの適用を参照する。
+
+        F. Lodesani et al., “Structural origins of the Mixed Alkali Effect
+        in Alkali Aluminosilicate Glasses: Molecular Dynamics Study and its
+        Assessment,” Scientific Reports 10, 2906 (2020).
+        DOI: 10.1038/s41598-020-59875-7.
+        SHIK を含む複数の力場を Na/K アルミノケイ酸塩ガラスの MD で
+        比較した独立した適用例。
     """
 
     cutoff = 10.0  # Wolf 型静電項の打ち切り距離 [Å]

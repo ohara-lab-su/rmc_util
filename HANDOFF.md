@@ -8,14 +8,14 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.13。比較元のローカルタグは `v0.1.12` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.14。比較元のローカルタグは `v0.1.13` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
 - RMC 機能の分離元は `rmc_dft` v0.6.13。現リポジトリの [CHANGELOG.ja.md](CHANGELOG.ja.md) v0.0.0 と添付 `rmc_dft/CHANGELOG.ja.md` v0.7.0 が対応する。VASP の分離元は添付 `vasp_util/README.ja.md` の記載では RMC-DFT 0.7.10。
 - 添付 `rmc_dft` は `rmc-util` と `vasp-util` に依存し、添付 `vasp_util` は `rmc-util` に依存する。現行 RMC_Util の配布依存にこの二つは含まれない。v0.1.10 の循環 import 修正では `RmcPotLog` の `Config` を `rmc_util.config` に戻した。現行パッケージの公開名は [__init__.py](src/rmc_util/__init__.py) で明示的に import している。
 - 添付 `rmc_dft/src/rmc_dft/__init__.py` と `rmc_pot/__init__.py` は一部の旧 import を再公開する。後者のサブモジュール別名を `sys.modules` に登録するループはコメントアウトされている。移行時は旧 import の経路ごとに可否を確認する。
-- v0.1.0 で固定・自由形式の入力対応を拡張し、v0.1.5 で CLI を `rmc_util install` に整理。v0.1.6 以降に起動ファイルと runner の分離を進め、v0.1.11 で `config.yml` を同梱。v0.1.12 では plot 4 本と CLI の一覧・個別配置を追加した。v0.1.13 では SHIK の表生成と、自由形式 DAT への計算済みポテンシャル表の登録を追加した。v0.1.6 の履歴には「起動ファイルを配布」と「init のみを配布」の記載が併存する。各版の配布内容を説明する際は該当版の設定を確認する。
+- v0.1.0 で固定・自由形式の入力対応を拡張し、v0.1.5 で CLI を `rmc_util install` に整理。v0.1.6 以降に起動ファイルと runner の分離を進め、v0.1.11 で `config.yml` を同梱。v0.1.12 では plot 4 本と CLI の一覧・個別配置を追加した。v0.1.13 では SHIK の表生成と、自由形式 DAT への計算済みポテンシャル表の登録を追加した。v0.1.14 では旧表の自動換算を廃止し、`tables=` で `energy_scale` の明示を必須にした。v0.1.6 の履歴には「起動ファイルを配布」と「init のみを配布」の記載が併存する。各版の配布内容を説明する際は該当版の設定を確認する。
 
 ## 入口から結果まで
 
@@ -30,15 +30,24 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 ## Na–Si–Al–O の SHIK 入力
 
-`rmc_util.potential.ShikPotential` が原論文の式 1–3、表 1–2
-（DOI: 10.1063/1.5079663）に従い、原子数から酸素の電荷と10ペアのエネルギー表
-（Å、eV）を計算する。`RmcPotDatFree.set_pair_potential(tables=...)` は、計算済みの表を
-`CHEMICAL-SYMBOLS` 順に登録し、既定では 1.602176634e-22 を掛けて原子ペア1組あたりの
-kJ に換算する。異なる入力単位には `energy_scale` を明示できる。既存の `partials` による
-ファイル参照にも対応する。表が異なる場合は別名で保存する。
-メモリ上の確認では10ペアの代表値と打ち切り、別の表の登録、既存 partials と COORD・SNC の保持を確認した。
-表の入力単位は Mac にある Linux v2023.1 のソースで確認した。読込・表示の根拠の行番号は `set_pair_potential()` の docstring に記載した。
-配布版 [rmc_init.py](scripts/rmc_init.py) の「古典ポテンシャル」欄に Na ゼオライト向けの例がある。モデル1の `03` の試行値として `sigma=3.0e-12` を使用する。操作手順と表の API は [Pages のチュートリアル](docs/ja/tutorial/constraints.md#shik-zeolite) に記載した。実行バイナリを使った読み込みは未実施。
+`ShikPotential` が原論文の式 1–3、表 1–2（DOI 10.1063/1.5079663）から距離 [Å] と
+エネルギー [eV] の表を10ペア分作る。自由形式 DAT の `set_pair_potential(tables=...)`
+で `energy_scale` と、それに対応した `sigma` を明示する。既存表の参照は `partials` を使う。
+
+v0.1.13 の自動換算を使った旧 `04_shik_bug` 試行では、原子ペアあたりの kJ の表と
+`sigma=3e-12` を使用した。表は読み込まれ、7,678,050 試行すべてがポテンシャル判定を
+通過した。10 ペアの値は履歴中で初期値から変化しなかった。Linux 版 v2023.1 の試行更新で
+`POT_SPLIT_LOW` 未満の尺度にある値が別配列に入り、今回の TABULATED の判定に使う
+主配列に合算されなかった。公式 v2023.1 Linux 検証例には TABULATED の入力一式と
+保存済み試行履歴が含まれていなかった。
+
+配布版 [rmc_init.py](scripts/rmc_init.py) の「古典ポテンシャル」に eV 表
+（`energy_scale=1.0`、`sigma=0.237009665774`）を記載した。完了済みの `05_chik_ev` は
+8,045,241 試行中 463,984 件をポテンシャル判定で棄却した。
+kJ/mol で同じ重みになる入力の組は `96.4853321233` と `2.32807359935`。その尺度での
+RMC 試行結果は未確認。ソースの挙動、`E/kT` の注意、文献と公開例の根拠は
+[日英チュートリアルの日本語版](docs/ja/tutorial/constraints.md#shik-zeolite) に記録した。
+入力生成側の修正は日英の変更履歴の `v0.1.14` に記録した。
 
 ## 検証状況と次に確認すること
 
@@ -52,4 +61,4 @@ kJ に換算する。異なる入力単位には `energy_scale` を明示でき�
 | 統合と障害時 | 添付三者の組合せで、通常・手動シーケンス、既存ログからの再開、番号付き init、Ctrl+C や実行失敗時の結果退避は未実行。添付 VASP runner は処理失敗時に `sys.exit(-1)` を呼び、RMC runner の `False` 返却とは扱いが異なる。呼び出し側を含めて確認する。 |
 | 公開 | [Pages workflow](.github/workflows/pages.yml) は main への push または手動起動で [docs/build.sh](docs/build.sh) を実行し、Sphinx の英語出力を公開ルートにも配置する。[PyPI workflow](.github/workflows/publish-pypi.yml) は GitHub Release の公開または手動起動で配布物をビルド・公開する。今回はローカル設定の確認まで。リモートの公開状況は未確認。 |
 
-v0.1.13 の変更履歴、README、Pages、関連 docstring をリリース差分に合わせた。タグ付けと公開は利用者が行う。
+v0.1.14 のバージョンと日英の変更履歴を作業ツリーで更新した。README、Pages、関連 docstring と `v0.1.13` からの差分を照合した。v0.1.14 の wheel/sdist と Pages HTML のビルドは未実施。ステージング、コミット、タグ作成、公開は利用者が行う。

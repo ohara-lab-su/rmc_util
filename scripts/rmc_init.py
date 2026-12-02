@@ -344,7 +344,7 @@ def run_rmc_init(
     # 古典ポテンシャル(free-format)
     #   [ NBPOT ] / NB-TYPE = TABULATED
     # ------------------------------------------------------------------
-    # --- Zeolite: SHIK（モデル1 / 03）---
+    # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
     # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
     # FNC-TYPE=NONE の入力で、上の SiO2 用 AENET 呼び出しはコメントアウトする。
     # if rmc_dat.is_free_format:
@@ -354,7 +354,8 @@ def run_rmc_init(
     #     rmc_dat.set_pair_potential(
     #         tables=shik.tabulate(),
     #         cutoff=shik.cutoff,
-    #         sigma=3.0e-12,  # 全ペア共通のポテンシャル項の重み
+    #         energy_scale=1.0,  # 第2列に eV の値を出力
+    #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     #     )
 
     # ------------------------------------------------------------------

@@ -102,21 +102,50 @@ rmc_dat.set_aenet_potential(
 (shik-zeolite)=
 ## 古典ポテンシャル SHIK（自由形式）
 
-配布版 `rmc_init.py` の「古典ポテンシャル」欄に、Na ゼオライトの設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
+配布版 `rmc_init.py` の「古典ポテンシャル」欄に、SHIK の外部表を使う設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
 
 ```python
 from rmc_util.potential import ShikPotential
 
-shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+# atom_counts に CFG の元素別原子数を指定する。
+shik = ShikPotential(atom_counts)
 rmc_dat.set_pair_potential(
     tables=shik.tabulate(),
     cutoff=shik.cutoff,
-    sigma=3.0e-12,
+    energy_scale=1.0,
+    sigma=0.237009665774,
 )
 ```
 
-原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求め、距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。Linux 版 RMC_POT v2023.1 向けの既定の表単位は原子ペア1組あたりの kJ です。
+原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求め、距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。この試験では `energy_scale=1.0` を明示し、第2列に eV の値を出力します。
 
-`sigma=3.0e-12` はこの試行の初期値です。`[ NBPOT ]` の全ペアに共通するポテンシャル項の重みで、実験データ側の `[ EXP ]` の `SIGMA` は別に設定します。既存の計算ディレクトリには使っている条件を残し、配布版から「古典ポテンシャル」の作例を取り込めます。
+[自由形式 DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential)
 
-[自由形式 DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential) · [SHIK 原論文](https://doi.org/10.1063/1.5079663)
+### RMC_POT の外部表と受理判定
+
+- **古典力場を組み込んだ RMC の実例**。O. Gereben と L. Pusztai のコード論文は p. 2287 にポテンシャル判定式を示し、OPLS-AA の結合・非結合項を使った液体ジメチルトリスルフィドの精密化を報告しています。続報は液体 bis(methylthio)methane と diethyl sulfide を EncadS と OPLS-AA で調べています。 [RMC_POT 原論文 (2012)](https://doi.org/10.1002/jcc.23058) · [液体分子への適用 (2013)](https://doi.org/10.1088/0953-8984/25/45/454201)
+- **RMC_POT の外部数値表**。マニュアル I.Q.1.3 に距離・エネルギー表の指定方法と、bis(methylthio)methane のエネルギーを表から評価する例があり、II.I にファイル形式があります。公式 Linux v2023.1 検証アーカイブには組み込みの LJ を使う Ar の例があります。TABULATED の入力一式や試行履歴は同アーカイブで確認できませんでした。 [マニュアル](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf#page=28) · [公式検証例](https://www.szfki.hu/~nphys/rmc%2B%2B/test_run_RMC_POT_lin_2023.1.tar.gz)
+
+#### v0.1.13 の表換算で起きた不具合
+
+v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたりの kJ に自動換算していました（1 eV = `1.602176634e-22` kJ）。この換算で試行中に評価される距離の SHIK 値が、Linux 版 RMC_POT v2023.1 の内部しきい値を下回りました。表は読まれ、初期エネルギーも出力されましたが、ポテンシャル判定に使う値は試行中に変化しませんでした。
+
+| Linux 版 v2023.1 ソース | 確認した処理 |
+| --- | --- |
+| `Source/FNC_POT.cpp:2757–2759, 2813–2821` | 表の第2列をエネルギー換算せず読み、距離に対して線形補間する。 |
+| `Source/HistoSet.cpp:2053–2059, 3502–3525`、`Source/units.h:74–75` | 初期エネルギーは主配列に加算する。試行更新では、絶対値が `1e-10` 未満の寄与を別配列に入れる。 |
+| `Source/RMC_POT.cpp:2322–2342, 2363–2383`、`Source/FNC_POT.cpp:3613–3627`、`Source/ChiSquared.cpp:3453–3460` | 試行時に別配列を主配列へ合算する呼び出しは LJ の分岐にある。今回の TABULATED の判定項は主配列のエネルギーを使う。判定項はペア種ごとの `U / sigma²` の和で、増加する試行は通常経路で `exp(-Δχ²pot / 2)` に従って判定される。大きな増加には早期棄却がある。 |
+| `Source/RunParams.cpp:2445`、`Source/History.cpp:1308`、`Source/units.h:11` | `E/kT` の表示は第2列を原子ペアあたりの kJ として扱う。eV や kJ/mol の表で出るこの表示は物理的な `E/kT` として扱えない。 |
+
+入力生成側の修正で、`tables=` には `energy_scale` と対応する `sigma` を明示します。表の値を `c` 倍するとき、`sigma` を `sqrt(c)` 倍すると、しきい値による振り分けを別にすれば `U / sigma²` は同じです。旧試行の `sigma=3.0e-12` から換算した値は、eV で `energy_scale=1.0` と `sigma=0.237009665774`、kJ/mol で `energy_scale=96.4853321233` と `sigma=2.32807359935` です。完了ランで確認したのは eV の組です。`energy_scale` は `rmc_util` が第2列を書き出すときの引数です。RMC_POT には表とポテンシャル用の `sigma` を渡し、`[ EXP ]` の実験用 `SIGMA` は別に設定します。
+
+#### 受理判定の動作確認
+
+旧 `04_shik_bug` では `.hst` の各ペアのポテンシャル項が一定で、ポテンシャル判定による棄却は 0 / 7,678,050 件でした。eV 表を使った `05_chik_ev` ではポテンシャル項が変化し、463,984 / 8,045,241 件（5.77%）がポテンシャル判定で棄却されました。
+
+### SHIK の係数と MD での利用例
+
+- **採用した係数**。S. Sundararaman, L. Huang, S. Ispas, W. Kob, *New interaction potentials for alkali and alkaline-earth aluminosilicate glasses*, J. Chem. Phys. **150**, 154505 (2019)。式 (1) の短距離項、式 (2) の Wolf 型静電項、式 (3) の酸素電荷、表 1–2 の Na–Si–Al–O の係数を使っています。Na–Al、Si–Al は表 2 直後の説明に従って静電項だけを使います。検証対象は LAMMPS による融体・ガラスの MD です。 [原論文 DOI](https://doi.org/10.1063/1.5079663)
+- **継承した係数と静電項**。Si 電荷と Si–Si、Si–O、O–O の短距離係数は同著者の 2018 年の酸化物ガラス力場に由来します。2019 年論文の式 (2) は Wolf らの打ち切り法と Carré らのシリカへの適用を参照しています。 [Sundararaman ら (2018)](https://doi.org/10.1063/1.5023707) · [Wolf ら (1999)](https://doi.org/10.1063/1.478738) · [Carré ら (2007)](https://doi.org/10.1063/1.2777136)
+- **SHIK の MD 実例**。原著者が Na シリケートガラスの LAMMPS 入力を公開しています。F. Lodesani らは Na/K アルミノケイ酸塩ガラスで SHIK を独立に比較し、混合アルカリ組成での電気抵抗率の実験傾向の再現に限界を報告しました。 [著者の LAMMPS 例](https://github.com/compmatscirpi/SHIK-potential) · [Lodesani ら (2020)](https://doi.org/10.1038/s41598-020-59875-7)
+今回調べた公開文献と付属例では、SHIK の表を RMC_POT の TABULATED に入力した査読済みの適用例は確認できませんでした。

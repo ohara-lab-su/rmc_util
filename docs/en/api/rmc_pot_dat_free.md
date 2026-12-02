@@ -627,11 +627,13 @@ Set `NB-TYPE = TABULATED` in the free-format `[ NBPOT ]` section. Use an atomic 
 
 - For `tables`, pass ascending, equally spaced `(distance [Å], energy [eV])` pairs keyed by alphabetically ordered element tuples such as `("O", "Si")`. Pair indices follow the species order in `CHEMICAL-SYMBOLS`.
 - `sigma` must be a finite positive number. It sets the normal-mode potential weight for all pairs supplied through `tables`.
-- The default `energy_scale` of `1.602176634e-22` converts eV to kJ per atom pair for RMC_POT Linux v2023.1. For another table energy unit, specify the value of one eV in that unit. The docstring in the generated API cites the C++ source for the conversion.
+- `energy_scale` is required with `tables`. It multiplies the eV values before writing the second column. Use `1.0` for eV or `96.4853321233` for kJ/mol. When scaling table values by `c`, multiply `sigma` by `sqrt(c)` to preserve the intended weight. With eV or kJ/mol tables, the Linux v2023.1 `E/kT` output has no physical interpretation.
 - For `partials`, pass `(partial_index, filename, sigma, sigma_mode)` tuples that refer to existing tables in the executable's input units. Pair indices start at 1. The supported modes are `normal`, `master`, and `scalable`.
 - `cutoff` is the tabulated-potential evaluation distance in Å. `temperature` in K is used for the `U/kT` display. With `auto_write=False`, the `.tabpot` files are still written next to the DAT file. Call `write()` to save the DAT.
 
-[SHIK input example for a sodium zeolite](../tutorial/constraints.md#shik-zeolite)
+When migrating a `tables=` call from v0.1.13, set the output energy scale and `sigma` together. The bundled eV example was checked in a completed run with RMC_POT Linux v2023.1. The `.tabpot` files are inputs written by `rmc_util`. Their filename suffix is derived from the table contents, so a different output scale can create another file for the same pair. Check `IND_SIGMA_FILE` in the DAT file for the files used by that run.
+
+[SHIK table input and bug report](../tutorial/constraints.md#shik-zeolite)
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
@@ -641,7 +643,7 @@ Refer to the implementation for detailed semantics, side effects, and return val
 
 ### `write_pair_potential_file(cls, filename: Union[str, Path], points: Sequence[Tuple[Union[int, float], Union[int, float]]], *, comment: str='') -> None`
 
-Write equally spaced distances in Å and potential energies. The first line is the point count, the second is the comment, and subsequent lines are `r U(r)`. Supply energies in the executable's input unit, which is kJ per atom pair in RMC_POT Linux v2023.1. The method writes the supplied values in that unit.
+Write equally spaced distances in Å and potential energies. The first line is the point count, the second is the comment, and subsequent lines are `r U(r)`. Supply the energies on the intended numerical scale. The values are written without conversion.
 
 ### `get_cos_constraints(self) -> List[Dict[str, Any]]`
 

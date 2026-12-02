@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.14
+
+- 自由形式 DAT の計算済み表に対するエネルギーの自動換算を修正。v0.1.13 が原子ペアあたりの kJ で出力した SHIK の表は、Linux 版 RMC_POT v2023.1 の試行時の内部しきい値を下回り、エネルギー差がポテンシャル判定に反映されなかった。`tables=` では `energy_scale` を明示し、そのスケールに合わせて `sigma` を指定する。配布版の `rmc_init.py` は `energy_scale=1.0` で eV 表を出力し、`sigma=0.237009665774` を使う。既存の表は `partials=` で参照できる。
+- 完了ラン `05_chik_ev` で eV 表がポテンシャル判定に反映されたことを確認した。ソースの該当箇所、`E/kT` 表示の注意、採用した力場と RMC_POT の文献を記録した。 [SHIK 入力例と不具合報告](docs/ja/tutorial/constraints.md#shik-zeolite)
+
 ## v0.1.13
 
 - `ShikPotential` を追加し、Na–Si–Al–O 系の原子数から酸素の部分電荷を求め、SHIK の二体ポテンシャル表を生成できるようにした。
