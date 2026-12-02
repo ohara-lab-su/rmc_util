@@ -11,6 +11,7 @@ RMC_POT input consists of an atomic configuration, run parameters, experimental 
 | Experimental data files | Measured diffraction or EXAFS data and required coefficients | Referenced from `*.dat` |
 | `*.fnc` | Fixed-neighbour relationships and allowed distances | `RmcPotDatFnc` |
 | `*.top` | Molecular topology and interactions | `RmcPotDatTop` |
+| `*.tabpot` | Distance–energy table referenced by free-format `[ NBPOT ]` | `RmcPotDatFree.set_pair_potential()` |
 
 For syntax, headers, and column definitions, see [Detailed RMC_POT Input Files](../reference/rmcpot_input_explained.md), corresponding to sections II.C–II.I of the RMC_POT user guide 2023.1.
 

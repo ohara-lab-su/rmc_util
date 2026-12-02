@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.13
+
+- Added `ShikPotential` to derive the oxygen partial charge from Na–Si–Al–O atom counts and generate SHIK pair-potential tables.
+- Added `tables` to the free-format DAT method `set_pair_potential()`. It assigns pair indices in `CHEMICAL-SYMBOLS` order, converts eV to kJ per atom pair by default, and writes `.tabpot` files and their `[ NBPOT ]` references. The existing `partials` argument still accepts references to existing tables.
+- Added a free-format SHIK input example for a sodium zeolite to the bundled `rmc_init.py`.
+- Fixed the bundled `rmc_init.py` import of the unused `vasp_util` package. The template uses the RMC `Config` for standalone RMC runs.
+
 ## v0.1.12
 
 - Bundled the result plotting scripts `plot_fit.py`, `plot_hst.py`, `plot_ppcf.py`, and `plot_ppcf2.py`.

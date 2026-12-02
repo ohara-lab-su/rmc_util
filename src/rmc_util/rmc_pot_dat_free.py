@@ -8,12 +8,18 @@ RMC_POT 自由形式 ``*.dat`` の読み書き機能。
 キーワードを単位として読み書きする。物理行番号には依存しない。
 """
 
+from hashlib import sha256
+from itertools import combinations_with_replacement
+from math import isfinite
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 # from rmc_dft.config import Config
 from rmc_util.config import Config
 from x_logger import XLogger
+
+_EV_TO_RMC_POT_TABLE_KJ = 1.602176634e-22
+
 
 FREE_DAT_TEMPLATE: str = """{version}
 
@@ -86,7 +92,7 @@ class RmcPotDatFree:
         """自由形式 RMC_POT 入力ファイル編集クラスを初期化する。
 
         Args:
-            config: RMC_DFT 全体設定。省略時は新しい ``Config`` を使用する。
+            config: RMC_POT の設定。省略時は新しい ``Config`` を使用する。
             logger: ログ出力に使用する ``XLogger``。省略時は新規作成する。
             cfg_name: 読み書きする ``*.dat`` の拡張子を除いた名前。
                 省略時は ``config.cfg_name`` を使用する。
@@ -3337,8 +3343,11 @@ class RmcPotDatFree:
 
     def set_pair_potential(
         self,
-        partials: Sequence[Tuple[int, str, Union[int, float, str], str]],
+        partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]] = None,
         *,
+        tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]] = None,
+        sigma: Optional[float] = None,
+        energy_scale: Optional[float] = None,
         cutoff: Optional[Union[int, float]] = None,
         temperature: Union[int, float] = 298.0,
         auto_write: Optional[bool] = None,
@@ -3351,14 +3360,35 @@ class RmcPotDatFree:
                 ``sigma_mode`` は ``normal`` / ``master`` / ``scalable``。
                 ``sigma`` は数値、または potential 用の ``m`` / ``s`` / ``ms``
                 prefix を含む文字列（例: ``"ms0.5"``）を指定できる。
+            tables: 計算済みの (距離 [Å], エネルギー [eV]) の点列を、
+                辞書順の元素ペアごとに指定する。距離は昇順で等間隔の 2 点以上。
+                ペア番号は ``CHEMICAL-SYMBOLS`` の原子種順で決まる。
+                ``partials`` または ``tables`` のいずれかを指定する。
+            sigma: ``tables`` を使用する場合に必須。指定した全ペアに共通する
+                有限の正数で、通常モードのポテンシャル項の重みを指定する。
+            energy_scale: 1 eV に相当する表入力単位での値。省略時は
+                1.602176634e-22 を使い、原子ペア1組あたりの kJ に換算する。
+                使用バイナリの表入力単位が異なる場合に指定する。
             cutoff: tabulated potential cutoff [Å]。省略時は RMC_POT 既定値。
             temperature: K。マニュアル上、U/kT 表示用でアルゴリズム上の意味はない。
             auto_write: 更新後に保存するか。
 
         Notes:
-            RMC_POT の tabulated potential は atomic system 向けで、FNC=1..3 と
-            併用できない。flexible molecule (BPOT) との併用はマニュアルで
-            強く非推奨のため、この API では拒否する。ANN potential とは併用しない。
+            ``tables`` の ``.tabpot`` は ``auto_write=False`` でも DAT と同じ
+            ディレクトリに出力する。``auto_write`` は DAT の保存だけを制御する。
+            ``partials`` で既存ファイルを参照する場合は単位換算を行わない。
+            原子系の自由形式入力で、``FNC-TYPE = NONE`` を使う。
+            ``[ BPOT ]`` または ``[ AENET ]`` がある場合は設定できない。
+
+        References:
+            RMC_POT Linux v2023.1 の Source/FNC_POT.cpp:2757–2759 は表の
+            第2列を換算せず格納する。同ファイルの :2813–2821 が補間し、
+            Source/HistoSet.cpp:2057–2059 が補間値をペアごとに加算する。
+            Source/RunParams.cpp:2445 と Source/History.cpp:1308 は
+            エネルギーに 1000 を掛けてから k_BOLTZMANN × T で割る。
+            Source/units.h:11 の k_BOLTZMANN は J/K なので、入力は
+            モルあたりではなく原子ペア1組あたりの kJ である。
+            1 eV = 1.602176634e-19 J = 1.602176634e-22 kJ。
         """
         if self._find_sections("AENET"):
             raise ValueError("pair potential と AENET ANN potential は併用できません。")
@@ -3366,8 +3396,19 @@ class RmcPotDatFree:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"
             )
+        files = []
+        if tables is not None:
+            if partials is not None:
+                raise ValueError("partials と tables はどちらか一方を指定してください。")
+            partials, files = self._set_pair_potential_prepare_tables(
+                tables,
+                sigma,
+                energy_scale,
+            )
+        elif sigma is not None or energy_scale is not None:
+            raise ValueError("sigma と energy_scale は tables に対して指定してください。")
         if not partials:
-            raise ValueError("partials は 1 件以上必要です。")
+            raise ValueError("部分ポテンシャルは 1 件以上必要です。")
 
         cutoff_value: Optional[float] = None
         if cutoff is not None:
@@ -3434,17 +3475,73 @@ class RmcPotDatFree:
                 f"{partial_value} {sigma_token} {filename_value}"
             )
 
+        for path, points in files:
+            self.write_pair_potential_file(path, points)
+
+        previous_sections = self._sections
         self._sections = [
             (name, values) for name, values in self._sections if name != "NBPOT"
         ]
         self._sections.append(("NBPOT", section))
 
+        try:
+            if self._resolve_auto_write(auto_write):
+                self.write()
+        except Exception:
+            self._sections = previous_sections
+            raise
         self._logger.info(
             "[rmc_pot_dat_free] set_pair_potential: "
             f"partials={len(partials)}, cutoff={cutoff_value}"
         )
-        if self._resolve_auto_write(auto_write):
-            self.write()
+
+    def _set_pair_potential_prepare_tables(
+        self,
+        tables: Mapping[Tuple[str, str], Sequence[Tuple[float, float]]],
+        sigma: Optional[float],
+        energy_scale: Optional[float],
+    ) -> Tuple[
+        List[Tuple[int, str, float, str]],
+        List[Tuple[Path, List[Tuple[float, float]]]],
+    ]:
+        """計算済みの表を .dat のペア順・入力単位・ファイル名に対応づける。"""
+        if sigma is None or not isfinite(sigma) or sigma <= 0:
+            raise ValueError("tables には有限の正数の sigma が必要です。")
+        if energy_scale is None:
+            energy_scale = _EV_TO_RMC_POT_TABLE_KJ
+        if not isfinite(energy_scale) or energy_scale <= 0:
+            raise ValueError("energy_scale には有限の正数を指定してください。")
+
+        elements = self._first_value("GENERAL", "CHEMICAL-SYMBOLS").split()
+        if not elements or len(set(elements)) != len(elements):
+            raise ValueError("CHEMICAL-SYMBOLS に重複のない元素順を指定してください。")
+        dat_path = Path(f"{self._cfg_name}.dat")
+        if any(char.isspace() or char == "!" for char in dat_path.stem):
+            raise ValueError("表の名前に使用する cfg_name に空白や ! は指定できません。")
+
+        partials = []
+        files = []
+        for index, (left, right) in enumerate(
+            combinations_with_replacement(elements, 2),
+            start=1,
+        ):
+            pair = (left, right)
+            if left > right:
+                pair = (right, left)
+            if pair not in tables:
+                continue
+            points = [(float(r), float(u) * energy_scale) for r, u in tables[pair]]
+            if any(not isfinite(r) or not isfinite(u) for r, u in points):
+                raise ValueError(f"{pair} の表には有限の距離とエネルギーが必要です。")
+            # 表の内容が変わった場合も保存済みの .dat が参照するファイルを保つ。
+            table_id = sha256(repr(points).encode("ascii")).hexdigest()[:12]
+            filename = f"{dat_path.stem}_{left}-{right}_{table_id}.tabpot"
+            files.append((dat_path.with_name(filename), points))
+            partials.append((index, filename, sigma, "normal"))
+
+        if len(partials) != len(tables):
+            raise ValueError("tables のキーには元素名を辞書順で指定してください。")
+        return partials, files
 
     def clear_pair_potential(
         self,
@@ -3476,8 +3573,10 @@ class RmcPotDatFree:
     ) -> None:
         """RMC_POT tabulated potential ファイルを作成する。
 
-        ``r [Å] - U(r) [kJ]`` を等間隔 r で出力する。1 行目は点数、2 行目は
-        コメント、3 行目以降は ``r U(r)`` とする。
+        1 行目は点数、2 行目はコメント、3 行目以降は等間隔の ``r U(r)``。
+        距離は Å で指定する。エネルギーは使用バイナリの入力単位で渡す。
+        RMC_POT Linux v2023.1 では原子ペア 1 組あたりの kJ。
+        このメソッドは数値を入力単位のまま出力する。
         """
         values = [(float(r), float(u)) for r, u in points]
         if len(values) < 2:

@@ -2,9 +2,8 @@
 """
 K.NAKADA, kengo.nakada@gmail.com
 
-rmc_vasp_script.py はそのまま RMC-DFT で止めてしまうので、
-DFT でおわる。
-そこから一回RMCをかけるプログラム
+RMC_POT の計算条件を設定する配布用テンプレート。
+単独実行の rmc.py や RMC-DFT の呼び出し側から run_rmc_init() を利用する。
 """
 
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
@@ -14,15 +13,7 @@ import sys
 import shutil
 import re
 
-from vasp_util import (
-    Config,
-    Vasp,
-    VaspIncar,
-    VaspKpoints,
-    VaspOutcar,
-    VaspPotcarBuilder,
-    VaspLog,
-)
+from rmc_util.config import Config
 from rmc_util import (
     RmcPot,
     RmcPotLog,
@@ -53,9 +44,7 @@ def run_rmc_init(
     use_free_format: bool = False,
     logger: Optional[Any] = None,
 ) -> bool:
-    """
-    RMC param
-    """
+    """作業ディレクトリの RMC_POT 入力に計算条件を適用する。"""
     if logger is None:
         logger = XLogger()
 
@@ -350,6 +339,23 @@ def run_rmc_init(
         # SAVE (固定フォーマットからの互換メソッドの方でセットされるのでなくてもいい)
         # HST-STEP-FACTOR は独立した時間ではなく、SAVE-TIME を基準にした倍率
         # rmc_dat.set_display_update_interval(1)
+
+    # ------------------------------------------------------------------
+    # 古典ポテンシャル(free-format)
+    #   [ NBPOT ] / NB-TYPE = TABULATED
+    # ------------------------------------------------------------------
+    # --- Zeolite: SHIK（モデル1 / 03）---
+    # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
+    # FNC-TYPE=NONE の入力で、上の SiO2 用 AENET 呼び出しはコメントアウトする。
+    # if rmc_dat.is_free_format:
+    #     from rmc_util.potential import ShikPotential
+    #
+    #     shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+    #     rmc_dat.set_pair_potential(
+    #         tables=shik.tabulate(),
+    #         cutoff=shik.cutoff,
+    #         sigma=3.0e-12,  # 全ペア共通のポテンシャル項の重み
+    #     )
 
     # ------------------------------------------------------------------
     # 角度拘束(free-format)

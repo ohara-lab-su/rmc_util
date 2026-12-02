@@ -60,7 +60,7 @@ The RMC execution system separates **execution processing maintained by the pack
 
 - `src/rmc_util/runners/run_rmc.py`: RMC execution processing maintained within the package. It is not copied into individual working directories.
 - `scripts/rmc.py`: A script that only launches `rmc_util.runners.run_rmc`. It can be executed with `python rmc.py`.
-- `scripts/rmc_init.py`: Initialization and parameter script for editing calculation conditions. It is deployed to working directories with `rmc_util install` and calls the package-side runner.
+- `scripts/rmc_init.py` is the editable calculation-parameter template. `rmc.py` applies its settings and passes them to the package runner.
 - `scripts/config.yml` is the configuration template that `rmc.py` reads at startup.
 - `src/rmc_util/install.py` copies the bundled files into the working directory.
 - `next_log_dir_name()` in `find_next_log_index.py`: Searches existing log directories each time to determine the next name. Numbering **starts at 0**, and there is no centrally managed counter. This naming convention associates calculation conditions and execution scripts with their saved results.
@@ -79,7 +79,7 @@ Conditions shared by fixed and free formats are handled through the same API. Wh
 
 `RmcPot` handles RMC_POT execution. The current implementation supports preprocessing, input validation, running RMC_POT, collecting and archiving results after calculation, and checking consistency between FNC distance constraints and interspecies cutoffs.
 
-#### Free-Format Structural Constraints
+#### Free-Format Constraints and Potentials
 
 In free-format `.dat` files, the following constraints and potential-related settings can be created and edited from Python:
 
@@ -89,6 +89,8 @@ In free-format `.dat` files, the following constraints and potential-related set
 - BVS constraint
 - pair potential
 - AENET potential
+
+The v0.1.13 template `rmc_init.py` includes a classical SHIK potential example for a sodium zeolite. Pass the tables from `ShikPotential` to `RmcPotDat.set_pair_potential(tables=...)` to create the free-format `[ NBPOT ]` section and per-pair `.tabpot` files. [SHIK input example](https://ohara-lab-su.github.io/rmc_util/en/tutorial/constraints.html#shik-zeolite)
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
 

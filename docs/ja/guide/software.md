@@ -68,8 +68,7 @@ RMC の実行系は、**パッケージで管理する実行処理**と、**計�
 
 - `src/rmc_util/runners/run_rmc.py`：パッケージ側で保守する RMC 実行処理。各作業ディレクトリにはコピーしません。
 - `scripts/rmc.py`：`rmc_util.runners.run_rmc` を起動するだけのスクリプト。`python rmc.py` で実行できます。
-- `scripts/rmc_init.py`：計算条件を編集するための初期化・パラメータースクリプト。`rmc_util install` で作業ディレクトリに展開し、パッケージ側の
-  runner を呼び出します。
+- `scripts/rmc_init.py`：計算条件を編集するための初期化・パラメータースクリプト。`rmc.py` が、このファイルで設定した条件をパッケージ側の runner に渡します。
 - `scripts/config.yml`：`rmc.py` が起動時に読み込む設定の雛形です。
 - `src/rmc_util/install.py`：同梱ファイルを作業ディレクトリに展開します。
 - `find_next_log_index.py` の `next_log_dir_name()`：既存のログディレクトリを毎回検索して次の名前を決めます。番号は **0
@@ -94,7 +93,7 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 `RmcPot` は RMC_POT の実行を扱います。現在の実装では、preprocess、入力検証、RMC_POT の実行、計算後の結果回収・退避に加え、FNC
 の距離制約と原子種間 cutoff の整合性確認などを行えます。
 
-### 自由形式の構造制約
+### 自由形式の構造制約とポテンシャル
 
 自由形式 `.dat` では、Python から次のような制約・potential 関連設定を作成・編集できます。
 
@@ -104,6 +103,8 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 - BVS constraint
 - pair potential
 - AENET potential
+
+v0.1.13 の配布版 `rmc_init.py` には、Na ゼオライト向けの SHIK 古典ポテンシャルの入力例があります。`ShikPotential` の計算結果を `RmcPotDat.set_pair_potential(tables=...)` に渡して、自由形式 `[ NBPOT ]` とペアごとの `.tabpot` を作成します。 [SHIK 入力例](../tutorial/constraints.md#shik-zeolite)
 
 そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
 
