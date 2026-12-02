@@ -88,7 +88,7 @@ In free-format `.dat` files, the following constraints and potential-related set
 - pair potential
 - AENET potential
 
-The v0.1.13 template `rmc_init.py` includes a classical SHIK potential example for a sodium zeolite. Pass the tables from `ShikPotential` to `RmcPotDat.set_pair_potential(tables=...)` to create the free-format `[ NBPOT ]` section and per-pair `.tabpot` files. [SHIK input example](../tutorial/constraints.md#shik-zeolite)
+The bundled `rmc_init.py` shows how to supply a classical SHIK potential as external tables. Pass the tables from `ShikPotential` to `RmcPotDat.set_pair_potential(tables=...)` to create the free-format `[ NBPOT ]` section and per-pair `.tabpot` files. The example writes eV with `energy_scale=1.0` and uses a matching `sigma`. The tutorial records the previous conversion bug, verification of the acceptance test, and references for the force field and its published applications. [SHIK input and bug report](../tutorial/constraints.md#shik-zeolite)
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
 

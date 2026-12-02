@@ -75,21 +75,50 @@ Place `Si.nn` and `O.nn` in the run directory. RMC_POT must be built with AENET 
 (shik-zeolite)=
 ## Classical SHIK potential (free format)
 
-The bundled `rmc_init.py` includes a sodium-zeolite example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
+The bundled `rmc_init.py` includes an external-table example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
 
 ```python
 from rmc_util.potential import ShikPotential
 
-shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+# Set atom_counts to the atom counts by element in the CFG.
+shik = ShikPotential(atom_counts)
 rmc_dat.set_pair_potential(
     tables=shik.tabulate(),
     cutoff=shik.cutoff,
-    sigma=3.0e-12,
+    energy_scale=1.0,
+    sigma=0.237009665774,
 )
 ```
 
-Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality and generates ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. The default table energy unit for RMC_POT Linux v2023.1 is kJ per atom pair.
+Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality and generates ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. This trial explicitly sets `energy_scale=1.0` to write eV values in the second column.
 
-`sigma=3.0e-12` is the initial value for this trial. It weights the potential term for all pairs in `[ NBPOT ]`. Set the experimental `SIGMA` in `[ EXP ]` independently. In an existing calculation directory, keep the current settings and copy the classical-potential example from the bundled template.
+[Free-format DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential)
 
-[Free-format DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential) · [SHIK paper](https://doi.org/10.1063/1.5079663)
+### External tables and the acceptance test in RMC_POT
+
+- **Classical force fields in RMC_POT.** Page 2287 of O. Gereben and L. Pusztai's code paper gives the potential acceptance equation. The paper reports a refinement of liquid dimethyl trisulfide with OPLS-AA bonded and nonbonded terms. A follow-up investigates liquid bis(methylthio)methane and diethyl sulfide with EncadS and OPLS-AA. [RMC_POT paper (2012)](https://doi.org/10.1002/jcc.23058) · [Liquid-molecule applications (2013)](https://doi.org/10.1088/0953-8984/25/45/454201)
+- **External numerical tables in RMC_POT.** Manual section I.Q.1.3 explains how to use distance–energy tables and gives an example of tabulated energy evaluation for bis(methylthio)methane. Section II.I describes the file format. The official Linux v2023.1 validation archive includes an Ar case using the built-in LJ potential. No runnable TABULATED case or trial history was found in that archive. [Manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf#page=28) · [Official validation examples](https://www.szfki.hu/~nphys/rmc%2B%2B/test_run_RMC_POT_lin_2023.1.tar.gz)
+
+#### Bug in the v0.1.13 table conversion
+
+In v0.1.13, `set_pair_potential(tables=...)` automatically converted eV to kJ per atom pair (1 eV = `1.602176634e-22` kJ). The resulting SHIK values at the distances evaluated during the run were below an internal threshold in RMC_POT Linux v2023.1. The executable loaded the tables and printed initial energies, but the values used in the potential acceptance test stayed constant during the trial moves.
+
+| Linux v2023.1 source | Observed behavior |
+| --- | --- |
+| `Source/FNC_POT.cpp:2757–2759, 2813–2821` | Reads the second column without energy conversion and interpolates linearly in distance. |
+| `Source/HistoSet.cpp:2053–2059, 3502–3525` and `Source/units.h:74–75` | Accumulates initial energies in the main array. During trial updates, contributions with absolute values below `1e-10` go into a separate array. |
+| `Source/RMC_POT.cpp:2322–2342, 2363–2383`, `Source/FNC_POT.cpp:3613–3627` and `Source/ChiSquared.cpp:3453–3460` | Calls the trial-time merge into the main array in the LJ branch. The TABULATED test in this example uses the main energy array. The potential score sums `U / sigma²` across pair types, and uphill moves normally use `exp(-Δχ²pot / 2)`, with early rejection for large increases. |
+| `Source/RunParams.cpp:2445`, `Source/History.cpp:1308` and `Source/units.h:11` | The `E/kT` output treats the second column as kJ per atom pair. With eV or kJ/mol tables, the printed value cannot be interpreted as physical `E/kT`. |
+
+The input-generation fix requires an explicit `energy_scale` and its matching `sigma` with `tables=`. When table values are multiplied by `c`, multiplying `sigma` by `sqrt(c)` preserves `U / sigma²` apart from the threshold routing described above. The equivalents of the trial's original `sigma=3.0e-12` are `energy_scale=1.0` and `sigma=0.237009665774` for eV, or `energy_scale=96.4853321233` and `sigma=2.32807359935` for kJ/mol. The completed run tested the eV pair. `energy_scale` is the `rmc_util` argument for writing the second column. RMC_POT receives the table and the potential `sigma`. Set the experimental `SIGMA` in `[ EXP ]` independently.
+
+#### Verification of the acceptance test
+
+The per-pair potential terms in `.hst` stayed constant for `04_shik_bug`, and the potential test rejected 0 / 7,678,050 moves. With the eV tables in `05_chik_ev`, the potential terms varied and the potential test rejected 463,984 / 8,045,241 moves (5.77%).
+
+### SHIK parameters and use in MD
+
+- **Parameters used here.** S. Sundararaman, L. Huang, S. Ispas and W. Kob, *New interaction potentials for alkali and alkaline-earth aluminosilicate glasses*, J. Chem. Phys. **150**, 154505 (2019). The implementation uses the short-range term from Eq. (1), the Wolf-type electrostatic term from Eq. (2), the oxygen charge condition from Eq. (3), and the Na–Si–Al–O parameters in Tables 1 and 2. Following the text after Table 2, Na–Al and Si–Al use the electrostatic term alone. The paper tests melts and glasses by MD in LAMMPS. [Original paper DOI](https://doi.org/10.1063/1.5079663)
+- **Inherited parameters and electrostatics.** The Si charge and Si–Si, Si–O, and O–O short-range parameters come from the same authors' 2018 oxide-glass force field. Eq. (2) in the 2019 paper cites Wolf's truncation method and its application to silica by Carré and colleagues. [Sundararaman et al. (2018)](https://doi.org/10.1063/1.5023707) · [Wolf et al. (1999)](https://doi.org/10.1063/1.478738) · [Carré et al. (2007)](https://doi.org/10.1063/1.2777136)
+- **SHIK in MD.** The authors publish a LAMMPS input for sodium silicate glass. F. Lodesani and colleagues independently benchmarked SHIK for Na/K aluminosilicate glasses and reported limitations in reproducing the experimental resistivity trend with mixed alkalis. [Authors' LAMMPS example](https://github.com/compmatscirpi/SHIK-potential) · [Lodesani et al. (2020)](https://doi.org/10.1038/s41598-020-59875-7)
+The papers and bundled examples reviewed here did not yield a peer-reviewed application that supplied SHIK as external tables in RMC_POT TABULATED mode.

@@ -6,6 +6,9 @@ RMC_POT 自由形式 ``*.dat`` の読み書き機能。
 
 ``#002`` または ``#003`` で始まる自由形式ファイルを、セクションと
 キーワードを単位として読み書きする。物理行番号には依存しない。
+
+計算済みポテンシャル表の数値スケールとそれに対応する重みは、
+表を登録する呼び出し側で指定する。
 """
 
 from hashlib import sha256
@@ -17,9 +20,6 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 # from rmc_dft.config import Config
 from rmc_util.config import Config
 from x_logger import XLogger
-
-_EV_TO_RMC_POT_TABLE_KJ = 1.602176634e-22
-
 
 FREE_DAT_TEMPLATE: str = """{version}
 
@@ -3364,11 +3364,11 @@ class RmcPotDatFree:
                 辞書順の元素ペアごとに指定する。距離は昇順で等間隔の 2 点以上。
                 ペア番号は ``CHEMICAL-SYMBOLS`` の原子種順で決まる。
                 ``partials`` または ``tables`` のいずれかを指定する。
-            sigma: ``tables`` を使用する場合に必須。指定した全ペアに共通する
-                有限の正数で、通常モードのポテンシャル項の重みを指定する。
-            energy_scale: 1 eV に相当する表入力単位での値。省略時は
-                1.602176634e-22 を使い、原子ペア1組あたりの kJ に換算する。
-                使用バイナリの表入力単位が異なる場合に指定する。
+            sigma: ``tables`` を使用する場合に必須。全ペアに共通する有限の
+                正数で、出力する表のエネルギースケールに対応した重み。
+            energy_scale: ``tables`` を使用する場合に必須。第2列の eV 値に
+                掛ける有限の正数。eV のまま出力するときは 1.0。
+                表の値を c 倍して同じ重みを保つには sigma を sqrt(c) 倍する。
             cutoff: tabulated potential cutoff [Å]。省略時は RMC_POT 既定値。
             temperature: K。マニュアル上、U/kT 表示用でアルゴリズム上の意味はない。
             auto_write: 更新後に保存するか。
@@ -3381,14 +3381,36 @@ class RmcPotDatFree:
             ``[ BPOT ]`` または ``[ AENET ]`` がある場合は設定できない。
 
         References:
-            RMC_POT Linux v2023.1 の Source/FNC_POT.cpp:2757–2759 は表の
-            第2列を換算せず格納する。同ファイルの :2813–2821 が補間し、
-            Source/HistoSet.cpp:2057–2059 が補間値をペアごとに加算する。
-            Source/RunParams.cpp:2445 と Source/History.cpp:1308 は
-            エネルギーに 1000 を掛けてから k_BOLTZMANN × T で割る。
-            Source/units.h:11 の k_BOLTZMANN は J/K なので、入力は
-            モルあたりではなく原子ペア1組あたりの kJ である。
-            1 eV = 1.602176634e-19 J = 1.602176634e-22 kJ。
+            RMC_POT Linux v2023.1 のマニュアル I.Q.1.3 および II.I
+            に外部の距離・エネルギー表の形式がある。
+            Source/FNC_POT.cpp:2757–2759, 2813–2821 は第2列を無換算で
+            読み込み、補間する。Source/HistoSet.cpp:3502–3525 と
+            Source/units.h:74–75 は絶対値が 1e-10 より小さい値を
+            別配列に入れる。Source/RMC_POT.cpp:2322–2342 の試行時の
+            合算は LJ 用で、TABULATED の U / sigma² は
+            Source/ChiSquared.cpp:3453–3460 で主配列から計算される。
+            v0.1.13 の原子ペアあたりの kJ 換算では今回の SHIK の値が
+            この下限を下回る。Source/RunParams.cpp:2445 と
+            Source/units.h:11 の E/kT 表示は原子ペアあたりの kJ を仮定する
+            （1 eV = 1.602176634e-22 kJ）。eV や kJ/mol の表では、
+            この表示から物理的な E/kT は得られない。
+
+            O. Gereben and L. Pusztai, “RMC_POT: A computer code for reverse
+            monte carlo modeling the structure of disordered systems containing
+            molecules of arbitrary complexity,” Journal of Computational
+            Chemistry 33, 2285–2291 (2012). DOI: 10.1002/jcc.23058.
+            p. 2287 のポテンシャル受理確率に用いる U / sigma² の出典。
+            液体ジメチルトリスルフィドの精密化には OPLS-AA の
+            結合・非結合項を用いる。
+
+            同著者の “Conformational analysis of bis(methylthio)methane
+            and diethyl sulfide molecules in the liquid phase: reverse Monte
+            Carlo studies using classical interatomic potential functions,”
+            Journal of Physics: Condensed Matter 25, 454201 (2013).
+            DOI: 10.1088/0953-8984/25/45/454201.
+            EncadS と OPLS-AA の結合・非結合項を用いた RMC の応用例。
+            マニュアル I.Q.1.3 には bis(methylthio)methane のエネルギーを
+            外部表から評価した例がある。
         """
         if self._find_sections("AENET"):
             raise ValueError("pair potential と AENET ANN potential は併用できません。")
@@ -3508,7 +3530,7 @@ class RmcPotDatFree:
         if sigma is None or not isfinite(sigma) or sigma <= 0:
             raise ValueError("tables には有限の正数の sigma が必要です。")
         if energy_scale is None:
-            energy_scale = _EV_TO_RMC_POT_TABLE_KJ
+            raise ValueError("tables には energy_scale を明示してください。")
         if not isfinite(energy_scale) or energy_scale <= 0:
             raise ValueError("energy_scale には有限の正数を指定してください。")
 
@@ -3574,9 +3596,9 @@ class RmcPotDatFree:
         """RMC_POT tabulated potential ファイルを作成する。
 
         1 行目は点数、2 行目はコメント、3 行目以降は等間隔の ``r U(r)``。
-        距離は Å で指定する。エネルギーは使用バイナリの入力単位で渡す。
-        RMC_POT Linux v2023.1 では原子ペア 1 組あたりの kJ。
-        このメソッドは数値を入力単位のまま出力する。
+        距離は Å で指定する。エネルギーは対応する重みと合わせて
+        呼び出し側で数値スケールを選ぶ。
+        このメソッドは渡された値を換算せずに書き出す。
         """
         values = [(float(r), float(u)) for r, u in points]
         if len(values) < 2:

@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.14
+
+- Fixed automatic energy conversion when registering computed tables in free-format DAT. The SHIK values written in kJ per pair by v0.1.13 fell below the internal threshold for trial updates in RMC_POT Linux v2023.1, so energy changes did not reach the potential acceptance test. Specify `energy_scale` with `tables=` and choose `sigma` for the output scale. The bundled `rmc_init.py` writes eV tables with `energy_scale=1.0` and uses `sigma=0.237009665774`. Use `partials=` to refer to existing tables.
+- Verified that the eV table affected the potential acceptance test in the completed `05_chik_ev` run. The tutorial records the source locations, the caveat for `E/kT`, and references for the force field and RMC_POT. [SHIK input and bug report](docs/en/tutorial/constraints.md#shik-zeolite)
+
 ## v0.1.13
 
 - Added `ShikPotential` to derive the oxygen partial charge from Na–Si–Al–O atom counts and generate SHIK pair-potential tables.

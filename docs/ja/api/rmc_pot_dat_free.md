@@ -832,11 +832,13 @@ Notes:
 
 - `tables` を使う場合は、辞書順の元素ペア（例 `("O", "Si")`）ごとに、昇順・等間隔の `(距離 [Å], エネルギー [eV])` の点列を渡します。ペア番号には `CHEMICAL-SYMBOLS` の原子種順を用います。
 - `sigma` は `tables` で指定した全ペアに共通する、通常モードのポテンシャル項の重みです。有限の正数を指定します。
-- `energy_scale` の既定値 `1.602176634e-22` は、Linux 版 RMC_POT v2023.1 用に eV を原子ペア1組あたりの kJ に換算します。異なる入力単位の場合は、1 eV に相当するその単位での値を指定します。換算根拠の C++ ソース参照は自動生成 API の docstring に記載しています。
+- `energy_scale` は `tables` を使うときに必須です。第2列の eV 値に掛ける係数を指定します。eV のままなら `1.0`、kJ/mol なら `96.4853321233` です。表の値を `c` 倍して同じ重みを保つには `sigma` を `sqrt(c)` 倍します。eV や kJ/mol の表を使った場合、Linux 版 v2023.1 の `E/kT` 表示は物理値として読めません。
 - `partials` を使う場合は、既存の表を参照する `(partial_index, filename, sigma, sigma_mode)` の列を渡します。ペア番号は1始まりで、`sigma_mode` は `normal`、`master`、`scalable` です。既存ファイルは入力単位で用意します。
 - `cutoff` は表ポテンシャルの評価距離 [Å]、`temperature` は `U/kT` の表示に用いる温度 [K] です。`auto_write=False` の場合も `.tabpot` は `.dat` と同じディレクトリに生成され、`.dat` は `write()` で保存できます。
 
-[Na ゼオライトの SHIK 入力例](../tutorial/constraints.md#shik-zeolite)
+v0.1.13 から `tables=` の呼び出しを移行するときは、出力のエネルギースケールと `sigma` を組で指定します。配布版の eV 表の例は Linux 版 RMC_POT v2023.1 の完了ランで確認しています。`.tabpot` は `rmc_util` が作る入力です。ファイル名の末尾は表の内容に由来するため、同じペアでも出力スケールを変えると別名の表が生成されます。使用する表は DAT の `IND_SIGMA_FILE` で確認できます。
+
+[SHIK の外部表入力例と不具合報告](../tutorial/constraints.md#shik-zeolite)
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None)`
 
@@ -844,7 +846,7 @@ TABULATED ``[ NBPOT ]`` pair potential を削除する。
 
 ### `write_pair_potential_file(cls, filename: Union[str, Path], points: Sequence[Tuple[Union[int, float], Union[int, float]]], *, comment: str='')`
 
-等間隔の距離 [Å] とポテンシャル値を書き出します。1 行目は点数、2 行目はコメント、3 行目以降は `r U(r)` です。エネルギーは使用バイナリの入力単位で渡します。Linux 版 RMC_POT v2023.1 では原子ペア1組あたりの kJ です。このメソッドは渡された数値を入力単位のまま書き出します。
+等間隔の距離 [Å] とポテンシャル値を書き出します。1 行目は点数、2 行目はコメント、3 行目以降は `r U(r)` です。出力したい数値スケールに揃えたエネルギーを渡します。このメソッドは数値を換算せずに書き出します。
 
 ### `get_cos_constraints(self)`
 
