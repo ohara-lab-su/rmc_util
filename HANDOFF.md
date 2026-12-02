@@ -1,6 +1,6 @@
 # RMC_Util 開発引継書
 
-更新日 2026-11-27。開発時の継続ルールは [AGENTS.md](AGENTS.md) に記載する。
+更新日 2026-12-02。開発時の継続ルールは [AGENTS.md](AGENTS.md) に記載する。
 
 ## 分離の経緯と現在地
 
@@ -8,14 +8,14 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 現作業ツリーの `pyproject.toml` は 0.1.12。ローカル HEAD は `11568ce`、最新ローカルタグは `v0.1.11` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.13。比較元のローカルタグは `v0.1.12` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
 - RMC 機能の分離元は `rmc_dft` v0.6.13。現リポジトリの [CHANGELOG.ja.md](CHANGELOG.ja.md) v0.0.0 と添付 `rmc_dft/CHANGELOG.ja.md` v0.7.0 が対応する。VASP の分離元は添付 `vasp_util/README.ja.md` の記載では RMC-DFT 0.7.10。
 - 添付 `rmc_dft` は `rmc-util` と `vasp-util` に依存し、添付 `vasp_util` は `rmc-util` に依存する。現行 RMC_Util の配布依存にこの二つは含まれない。v0.1.10 の循環 import 修正では `RmcPotLog` の `Config` を `rmc_util.config` に戻した。現行パッケージの公開名は [__init__.py](src/rmc_util/__init__.py) で明示的に import している。
 - 添付 `rmc_dft/src/rmc_dft/__init__.py` と `rmc_pot/__init__.py` は一部の旧 import を再公開する。後者のサブモジュール別名を `sys.modules` に登録するループはコメントアウトされている。移行時は旧 import の経路ごとに可否を確認する。
-- v0.1.0 で固定・自由形式の入力対応を拡張し、v0.1.5 で CLI を `rmc_util install` に整理。v0.1.6 以降に起動ファイルと runner の分離を進め、v0.1.11 で `config.yml` を同梱。v0.1.12 の作業差分は plot 4本と CLI の一覧・個別配置を追加している。v0.1.6 の履歴には「起動ファイルを配布」と「init のみを配布」の記載が併存する。各版の配布内容を説明する際は該当版の設定を確認する。
+- v0.1.0 で固定・自由形式の入力対応を拡張し、v0.1.5 で CLI を `rmc_util install` に整理。v0.1.6 以降に起動ファイルと runner の分離を進め、v0.1.11 で `config.yml` を同梱。v0.1.12 では plot 4 本と CLI の一覧・個別配置を追加した。v0.1.13 では SHIK の表生成と、自由形式 DAT への計算済みポテンシャル表の登録を追加した。v0.1.6 の履歴には「起動ファイルを配布」と「init のみを配布」の記載が併存する。各版の配布内容を説明する際は該当版の設定を確認する。
 
 ## 入口から結果まで
 
@@ -28,15 +28,28 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 仕様調査は [日英 README の日本語版](README.ja.md)、[Pages の作業別案内](docs/ja/guide/task_map.md)、[入力・出力の詳説](docs/ja/reference/index.md)、[API](docs/ja/api/index.md) から始め、対象ファイルと実装に戻って確認する。統合側の移行経緯は添付 `rmc_dft/README.ja.md` と `CHANGELOG.ja.md`、VASP 単独実行は添付 `vasp_util/README.ja.md` と `CHANGELOG.ja.md` が入口。
 
+## Na–Si–Al–O の SHIK 入力
+
+`rmc_util.potential.ShikPotential` が原論文の式 1–3、表 1–2
+（DOI: 10.1063/1.5079663）に従い、原子数から酸素の電荷と10ペアのエネルギー表
+（Å、eV）を計算する。`RmcPotDatFree.set_pair_potential(tables=...)` は、計算済みの表を
+`CHEMICAL-SYMBOLS` 順に登録し、既定では 1.602176634e-22 を掛けて原子ペア1組あたりの
+kJ に換算する。異なる入力単位には `energy_scale` を明示できる。既存の `partials` による
+ファイル参照にも対応する。表が異なる場合は別名で保存する。
+メモリ上の確認では10ペアの代表値と打ち切り、別の表の登録、既存 partials と COORD・SNC の保持を確認した。
+表の入力単位は Mac にある Linux v2023.1 のソースで確認した。読込・表示の根拠の行番号は `set_pair_potential()` の docstring に記載した。
+配布版 [rmc_init.py](scripts/rmc_init.py) の「古典ポテンシャル」欄に Na ゼオライト向けの例がある。モデル1の `03` の試行値として `sigma=3.0e-12` を使用する。操作手順と表の API は [Pages のチュートリアル](docs/ja/tutorial/constraints.md#shik-zeolite) に記載した。実行バイナリを使った読み込みは未実施。
+
 ## 検証状況と次に確認すること
 
 | 項目 | 確認済みと残り |
 | --- | --- |
-| v0.1.11 の配布 | 過去のローカル検証で wheel と sdist の3ファイル収録、wheel を入れた仮想環境で YAML の配置・読込・上書き制御を確認済み。日英 Pages の HTML 生成も確認済み。当時の検証結果であり、現作業ツリーの v0.1.12 には引き継がない。 |
+| v0.1.11 の配布 | 過去のローカル検証で wheel と sdist の3ファイル収録、wheel を入れた仮想環境で YAML の配置・読込・上書き制御を確認済み。日英 Pages の HTML 生成も確認済み。当時の検証結果であり、他の版の配布検証とは区別する。 |
 | v0.1.12 の配布 | 前回の模擬検証で7ファイルの一覧・列揃え、全指定、拡張子あり・なしの個別指定、スキップと上書きを確認。次は実際の wheel/sdist 内容、隔離した環境での CLI、実データでの plot 4本、日英 HTML を確認する。 |
-| 単独起動時の依存 | 現行 `rmc.py` は RMC 側 `Config` を生成するが、`rmc_init.py` は冒頭で `vasp_util` から型注釈の `Config` と未使用の VASP クラスを import する。`vasp-util` は RMC_Util の配布依存にない。単体の新規環境で起動結果を確認し、整理時は統合側の init 互換性も見る。 |
+| v0.1.13 の準備 | メタデータ、7 ファイルの配布設定、日英の SHIK 例と参照先、`vasp_util` を読み込まない配布版 init を確認。書き込みをメモリ上で捕捉し、10 ペアの表、kJ 換算、`[ NBPOT ]` の順序、既存の `partials` と COORD・SNC の扱いを確認した。wheel/sdist と Pages HTML のビルドは未実施。 |
+| 単独起動時の依存 | v0.1.13 で `scripts/rmc_init.py` の未使用の `vasp_util` インポートを除去した。`scripts/rmc.py` と配布版 init は RMC 側の `Config` を使う。ローカルの `vasp_util` は VASP 側の `Config` を持ち、配布メタデータで `rmc-util` に依存する。 |
 | ログと再開 | [next_log_dir_name()](src/rmc_util/util/find_next_log_index.py) は既存の `log<番号>_rmc`・`log<番号>_dft` の両方を走査し、最大の次を採番する。空のディレクトリでは実装上は 0 始まりで、同関数 docstring の「1」と不一致。統合側の再開判定を照合してから説明や仕様を変更する。 |
 | 統合と障害時 | 添付三者の組合せで、通常・手動シーケンス、既存ログからの再開、番号付き init、Ctrl+C や実行失敗時の結果退避は未実行。添付 VASP runner は処理失敗時に `sys.exit(-1)` を呼び、RMC runner の `False` 返却とは扱いが異なる。呼び出し側を含めて確認する。 |
 | 公開 | [Pages workflow](.github/workflows/pages.yml) は main への push または手動起動で [docs/build.sh](docs/build.sh) を実行し、Sphinx の英語出力を公開ルートにも配置する。[PyPI workflow](.github/workflows/publish-pypi.yml) は GitHub Release の公開または手動起動で配布物をビルド・公開する。今回はローカル設定の確認まで。リモートの公開状況は未確認。 |
 
-今回の作業は参照資料の照合とこの引継書・開発規約の追加。既存の v0.1.12 の作業差分とステージ状態は引き継ぐ。今後は作業ごとに、確認した版、設計上の判断、試した入口と結果、残る確認をこの文書で更新する。
+v0.1.13 の変更履歴、README、Pages、関連 docstring をリリース差分に合わせた。タグ付けと公開は利用者が行う。

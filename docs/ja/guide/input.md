@@ -11,6 +11,7 @@ RMC_POT の入力は、原子配置、実行条件、実験データ、および
 | 実験データファイル | 回折・EXAFS などの測定値と必要な係数 | `*.dat` 内で参照 |
 | `*.fnc` | 原子間の固定近接関係と許容距離 | `RmcPotDatFnc` |
 | `*.top` | 分子トポロジー・相互作用の記述 | `RmcPotDatTop` |
+| `*.tabpot` | 自由形式 `[ NBPOT ]` から参照する距離・エネルギー表 | `RmcPotDatFree.set_pair_potential()` |
 
 ファイルの構文、ヘッダー、列の定義は [RMC_POT 入力ファイル詳説](../reference/rmcpot_input_explained.md) にまとめています。RMC_POT user guide 2023.1 の II.C–II.I に対応します。
 

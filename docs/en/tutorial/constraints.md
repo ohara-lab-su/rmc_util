@@ -71,3 +71,25 @@ rmc_dat.set_aenet_potential(
 ```
 
 Place `Si.nn` and `O.nn` in the run directory. RMC_POT must be built with AENET support. `sigma` weights the ANN energy contribution; it is not directly the experimental measurement uncertainty. See the ANN-potential section I.Q.2 of the manual.
+
+(shik-zeolite)=
+## Classical SHIK potential (free format)
+
+The bundled `rmc_init.py` includes a sodium-zeolite example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
+
+```python
+from rmc_util.potential import ShikPotential
+
+shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+rmc_dat.set_pair_potential(
+    tables=shik.tabulate(),
+    cutoff=shik.cutoff,
+    sigma=3.0e-12,
+)
+```
+
+Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality and generates ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. The default table energy unit for RMC_POT Linux v2023.1 is kJ per atom pair.
+
+`sigma=3.0e-12` is the initial value for this trial. It weights the potential term for all pairs in `[ NBPOT ]`. Set the experimental `SIGMA` in `[ EXP ]` independently. In an existing calculation directory, keep the current settings and copy the classical-potential example from the bundled template.
+
+[Free-format DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential) · [SHIK paper](https://doi.org/10.1063/1.5079663)

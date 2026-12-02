@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.13
+
+- `ShikPotential` を追加し、Na–Si–Al–O 系の原子数から酸素の部分電荷を求め、SHIK の二体ポテンシャル表を生成できるようにした。
+- 自由形式 DAT の `set_pair_potential()` に `tables` を追加した。`CHEMICAL-SYMBOLS` 順でペア番号を割り当て、既定で eV から原子ペア1組あたりの kJ に換算し、`.tabpot` と `[ NBPOT ]` の参照を出力する。既存の表を使用する `partials` も引き続き使える。
+- 同梱の `rmc_init.py` に、Na ゼオライトで SHIK を使う自由形式の設定例を追加した。
+- 同梱の `rmc_init.py` が未使用の `vasp_util` を読み込んでいた問題を修正した。RMC 側の `Config` を使い、RMC 単独で起動できるようにした。
+
 ## v0.1.12
 
 - 結果を作図する `plot_fit.py`、`plot_hst.py`、`plot_ppcf.py`、`plot_ppcf2.py` を同梱した。

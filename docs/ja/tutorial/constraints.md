@@ -98,3 +98,25 @@ rmc_dat.set_aenet_potential(
 ```
 
 `Si.nn` と `O.nn` は実行ディレクトリに配置します。RMC_POT 側には AENET 対応ビルドが必要です。`sigma` はANNエネルギー項の重みであり、実験データの誤差を直接表すものではありません。マニュアル I.Q.2 の ANN ポテンシャルの項目と対応します。
+
+(shik-zeolite)=
+## 古典ポテンシャル SHIK（自由形式）
+
+配布版 `rmc_init.py` の「古典ポテンシャル」欄に、Na ゼオライトの設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
+
+```python
+from rmc_util.potential import ShikPotential
+
+shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+rmc_dat.set_pair_potential(
+    tables=shik.tabulate(),
+    cutoff=shik.cutoff,
+    sigma=3.0e-12,
+)
+```
+
+原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求め、距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。Linux 版 RMC_POT v2023.1 向けの既定の表単位は原子ペア1組あたりの kJ です。
+
+`sigma=3.0e-12` はこの試行の初期値です。`[ NBPOT ]` の全ペアに共通するポテンシャル項の重みで、実験データ側の `[ EXP ]` の `SIGMA` は別に設定します。既存の計算ディレクトリには使っている条件を残し、配布版から「古典ポテンシャル」の作例を取り込めます。
+
+[自由形式 DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential) · [SHIK 原論文](https://doi.org/10.1063/1.5079663)
