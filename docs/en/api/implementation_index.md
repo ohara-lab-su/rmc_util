@@ -21,7 +21,7 @@ Classes, functions, methods, and their definition locations are listed by RMC_UT
 ## Classical potentials
 
 - `rmc_util.potential_shik.ShikPotential.make_potential()` creates SHIK distance–energy tables. The original import path `rmc_util.potential.ShikPotential` remains available.
-- `rmc_util.potential_thomas.ThomasPotential` reads the bond list with `from_file()` and prepares TOP and LJ settings with `make_potential()`.
+- `rmc_util.potential_thomas.ThomasPotential` selects periodic bonds with `make_bonds_from_cfg()` and assigns force-field types with `from_cfg()` or `from_file()`. The `make_potential()` method prepares TOP and LJ settings.
 
 See [Classical potentials](../potentials.md) for setup and scope.
 

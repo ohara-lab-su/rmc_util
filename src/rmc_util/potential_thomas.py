@@ -6,16 +6,19 @@ from math import isfinite
 from pathlib import Path
 from typing import Any, Sequence
 
+from networkx import DiGraph, max_flow_min_cost
+
 from rmc_util.rmc_pot_dat_top import RmcPotDatTop
+from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
+from rmc_util.util.zeolite import ZeoliteCutoffs, build_to_bonds
 
 
 class ThomasPotential:
     """Thomas らの骨格・Na の係数から調和結合・角度と LJ/Coulomb を用意する。
 
-    原子番号は CFG の1始まり。周期境界を含む T–O 結合を呼び出し側で
-    決定する。型を距離から推定すると初期骨格が変わり得るため、明示された
-    結合表を使用する。完全架橋、四配位、Al–O–Al がなく、Na/Al=1 の
-    骨格を扱う。純シリカ極限も使用できる。
+    原子番号は CFG の1始まり。確認済みの結合表を渡すか、`from_cfg()`
+    で指定の距離範囲から周期 T–O 結合を選ぶ。完全架橋、四配位、
+    Al–O–Al がなく、Na/Al=1 の骨格を扱う。純シリカ極限も使用できる。
 
     References:
         Angela Mary Thomas, Shubhadeep Nag, Dileep Kumar Yadav,
@@ -53,6 +56,15 @@ class ThomasPotential:
         "O_Al": (149.5, 20.9),
     }
 
+    @staticmethod
+    def _validate_elements(elements: Sequence[str]) -> None:
+        if any(not isinstance(element, str) for element in elements):
+            raise ValueError("elements は原子の元素記号を文字列で指定してください。")
+        if not {"Si", "O"} <= set(elements) <= {"Si", "Al", "O", "Na"}:
+            raise ValueError("Thomas の骨格には Si と O、および任意の Al と Na が必要です。")
+        if elements.count("Na") != elements.count("Al"):
+            raise ValueError("Thomas の電荷中性条件には Na/Al=1 が必要です。")
+
     def __init__(
         self,
         elements: Sequence[str],
@@ -60,12 +72,7 @@ class ThomasPotential:
     ) -> None:
         """CFG の全原子の元素列と、1始まり原子番号による T–O 結合を受け取る。"""
         self._elements = tuple(elements)
-        if any(not isinstance(element, str) for element in self._elements):
-            raise ValueError("elements は原子の元素記号を文字列で指定してください。")
-        if not {"Si", "O"} <= set(self._elements) <= {"Si", "Al", "O", "Na"}:
-            raise ValueError("Thomas の骨格には Si と O、および任意の Al と Na が必要です。")
-        if self._elements.count("Na") != self._elements.count("Al"):
-            raise ValueError("Thomas の電荷中性条件には Na/Al=1 が必要です。")
+        self._validate_elements(self._elements)
 
         neighbours: dict[int, set[int]] = {
             index: set() for index in range(1, len(elements) + 1)
@@ -86,13 +93,21 @@ class ThomasPotential:
 
         atom_types = dict(enumerate(elements, start=1))
         expected_degree = {"Si": 4, "Al": 4, "O": 2, "Na": 0}
+        mismatches = []
+        for index, element in enumerate(elements, start=1):
+            actual = len(neighbours[index])
+            expected = expected_degree[element]
+            if actual != expected:
+                mismatches.append(f"{index} ({element} {actual}/{expected})")
+        if mismatches:
+            examples = ", ".join(mismatches[:20])
+            raise ValueError(
+                f"原子 {len(mismatches)} 個の骨格結合数が不一致です "
+                f"(原子番号、元素、実数/必要数): {examples}"
+            )
+
         for index, element in enumerate(elements, start=1):
             connected = neighbours[index]
-            if len(connected) != expected_degree[element]:
-                raise ValueError(
-                    f"原子 {index} ({element}) の骨格結合数が "
-                    f"{expected_degree[element]} ではありません: {len(connected)}"
-                )
             if element == "O":
                 al_count = sum(elements[other - 1] == "Al" for other in connected)
                 if al_count == 2:
@@ -103,6 +118,110 @@ class ThomasPotential:
 
         self._atom_types = atom_types
         self._neighbours = neighbours
+
+    @classmethod
+    def make_bonds_from_cfg(
+        cls,
+        filename: str | Path,
+        element_info: Sequence[str],
+        *,
+        cutoffs: ZeoliteCutoffs,
+    ) -> tuple[list[str], list[tuple[int, int]]]:
+        """周期 T–O 候補から、Thomas の結合表をメモリ上で作る。
+
+        距離範囲内から各 T に4本、各 O に2本、各 O に接続する Al は
+        最大1個となるように選ぶ。成立する組合せの中で、原論文の調和結合項
+        による距離のずれの費用を最小にする。角度項や非結合項による最適化
+        は行わない。同じ費用になる結合表が複数あり得る。v0.1.17 で追加。
+
+        Args:
+            filename: 原子系 RMC_POT CFG v3 ファイル。
+            element_info: CFG の原子種番号順の元素記号。
+            cutoffs: Si–O と Al–O を結合候補とする距離範囲 [Å]。
+
+        Returns:
+            CFG 順の全元素と、1始まりの (T, O) 原子番号対。
+
+        Raises:
+            ValueError: 組成が対象外、または指定範囲内に条件を満たす結合表がない。
+        """
+        structure = read_atomic_cfg_structure(filename, element_info)
+        elements = [site.specie.symbol for site in structure]
+        cls._validate_elements(elements)
+        tetrahedra = [i for i, element in enumerate(elements) if element in cls._BONDS]
+        oxygens = [i for i, element in enumerate(elements) if element == "O"]
+        required = 4 * len(tetrahedra)
+        if 2 * len(oxygens) != required:
+            raise ValueError(
+                f"{filename}: 完全架橋には O が T の2倍必要です "
+                f"(T {len(tetrahedra)}, O {len(oxygens)})。"
+            )
+
+        graph = DiGraph()
+        for index in tetrahedra:
+            graph.add_edge("source", index, capacity=4)
+        for index in oxygens:
+            graph.add_edge(index, "sink", capacity=2)
+            graph.add_edge(("Al", index), index, capacity=1)
+
+        candidates = build_to_bonds(structure, cutoffs)
+        destinations = []
+        for edge in candidates:
+            t_index = edge.node_u
+            o_index = edge.node_v
+            element = elements[t_index]
+            length, stiffness = cls._BONDS[element]
+            distance = structure.get_distance(t_index, o_index, jimage=edge.shift)
+            # NetworkX の最小費用流に、0.001 kJ/mol 単位の整数を渡す。
+            cost = round(1000 * stiffness * (distance - length) ** 2)
+            destination = o_index
+            if element == "Al":
+                destination = ("Al", o_index)
+            graph.add_edge(t_index, destination, capacity=1, weight=cost)
+            destinations.append(destination)
+
+        flow = max_flow_min_cost(graph, "source", "sink")
+        count = sum(flow["source"].values())
+        if count != required:
+            missing = [
+                f"{index + 1} ({elements[index]} {flow['source'][index]}/4)"
+                for index in tetrahedra
+                if flow["source"][index] < 4
+            ]
+            missing.extend(
+                f"{index + 1} (O {flow[index]['sink']}/2)"
+                for index in oxygens
+                if flow[index]["sink"] < 2
+            )
+            raise ValueError(
+                f"{filename}: Si–O {cutoffs.si_o} Å, Al–O {cutoffs.al_o} Å の"
+                f"周期 T–O 候補 {len(candidates)} 本から最大 {count}/{required} 本を"
+                f"選択できました。原子 {len(missing)} 個で結合が不足しています "
+                f"(原子番号、元素、選択数/必要数): {', '.join(missing[:20])}"
+            )
+
+        bonds = [
+            (edge.node_u + 1, edge.node_v + 1)
+            for edge, destination in zip(candidates, destinations)
+            if flow[edge.node_u][destination]
+        ]
+        return elements, bonds
+
+    @classmethod
+    def from_cfg(
+        cls,
+        filename: str | Path,
+        element_info: Sequence[str],
+        *,
+        cutoffs: ZeoliteCutoffs,
+    ) -> "ThomasPotential":
+        """CFG の周期結合表を作り、Thomas の酸素型と電荷を割り当てる。"""
+        elements, bonds = cls.make_bonds_from_cfg(
+            filename,
+            element_info,
+            cutoffs=cutoffs,
+        )
+        return cls(elements, bonds)
 
     @classmethod
     def from_file(cls, filename: str | Path) -> "ThomasPotential":

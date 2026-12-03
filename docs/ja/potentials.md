@@ -107,18 +107,31 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 (thomas-zeolite)=
 ## 古典ポテンシャル Thomas（自由形式）
 
-**既知の周期結合を保ちながら、四面体と架橋角を緩和したいときに選びます。** Thomas らは結合・角度・Urey–Bradley 項を持つ柔軟骨格と LJ＋Coulomb を使い、FAU の格子定数の Si/Al 依存性を MD と実験で比較しました。高シリカ FAU の格子定数の検証はありますが、任意の骨格型や細孔開口の再現を保証する結果ではありません。力場に結合リストを渡すため、未知の連結を探索する用途には制約があります。 [Thomas, Nag, Yadav, Uniyal, Uma, Subramanian (2020), §2・Table 3](https://doi.org/10.1016/j.micromeso.2020.110119)
+**指定した周期結合を使って、RMC の試行移動に結合・角度のエネルギーを加えます。** Thomas らは結合・角度・Urey–Bradley 項を持つ柔軟骨格と LJ＋Coulomb を使い、FAU の格子定数の Si/Al 依存性を MD と実験で比較しました。高シリカ FAU の格子定数の検証はありますが、任意の骨格型や細孔開口の再現を保証する結果ではありません。RMC_POT では TOP に定義した結合相手が試行中も使われます。 [Thomas, Nag, Yadav, Uniyal, Uma, Subramanian (2020), §2・Table 3](https://doi.org/10.1016/j.micromeso.2020.110119)
 
 `potential_thomas.ThomasPotential` は式 (1) の調和結合・角度、式 (2) の LJ＋Coulomb、式 (3)–(4) と表 1–2 の係数・組成関係を使います。酸素は結合相手により Si–O–Si（−0.750 e）と Si–O–Al（−0.925 e）に分け、Na は +1.00 e です。T の四配位、O が二つの T を架橋、Al–O–Al を含まないこと、Na と Al の原子数が等しいことを入力で確認します。CFG の散乱元素型はそのまま使い、酸素2型は TOP の力場型として区別します。RMC_POT の調和項の `1/2` と TOP の距離単位（nm）に合わせて係数を変換します。 [Thomas らの式と表](https://doi.org/10.1016/j.micromeso.2020.110119)
 
-周期境界をまたぐ結合も CFG と同じ原子番号で指定します。酸素の近接数が2にならない場合や、第4近接 O が第一近接の距離域から外れる場合は、結合表を用意する前に元の結合情報や構造を照合します。クラスは座標から結合先を推定しません。
+### CFG から結合を定義する
 
-配布版 `rmc_init.py` の Thomas 節を選びます。新規計算では自由形式 DAT を初期化し、AENET や表ポテンシャルの例を併用しません。CFG 全原子の元素列 `elements` と、確認済みの周期 T–O 原子番号対（1 始まり）の配列 `bonds` を `thomas_network.json` に用意します。計算で使う全ポテンシャルの重み `thomas_potential_sigma` を `config.yml` に明記します。
+v0.1.17 で追加した `ThomasPotential.make_bonds_from_cfg()` は原子系 CFG v3 を直接読み、最も近い周期像の距離が指定範囲に入る Si–O と Al–O を候補にします。全候補から、各 T に4本、各 O に2本を割り当て、同じ O への Al の割り当ては最大1本とします。組合せが複数あれば、Thomas の調和結合項で測った距離のずれの合計が最小になるものを選びます。これは結合表を選ぶ基準です。角度・非結合エネルギーや散乱との一致は、この選択には使いません。同じ費用の解が複数ある場合もあります。
+
+メソッドは CFG 順の元素列と1始まりの `(T, O)` の組を返します。指定範囲内で結合表を完成できない場合は、選べた本数と不足のある原子番号を示すエラーになります。距離範囲の指定は、結合表にどの候補を入れるかを決めます。RMC の配位数拘束とは別の設定です。
+
+元の結合情報がある場合は `ThomasPotential(elements, bonds)` に直接渡すか、`thomas_network.json` の `elements` と `bonds` に記載して `from_file()` で読みます。いずれも元素列と原子番号は使用する CFG の順に合わせます。
+
+### 配布版 rmc_init.py で使う
+
+下記の `from_cfg()` は CFG の読み込み、結合表の作成、酸素型・電荷の割り当てを一度に行います。配布版の Thomas 節を選び、自由形式 DAT の新規初期化を使います。重み `thomas_potential_sigma` は `config.yml` に指定します。例の距離窓は結合候補の選択用です。非結合の打ち切り距離は `cutoff=12.0` で別に指定します。
 
 ```python
 from rmc_util.potential_thomas import ThomasPotential
+from rmc_util.util.zeolite import ZeoliteCutoffs
 
-potential = ThomasPotential.from_file("thomas_network.json")
+potential = ThomasPotential.from_cfg(
+    f"{config.cfg_name}.cfg",
+    config.element_info,
+    cutoffs=ZeoliteCutoffs(si_o=(1.40, 1.90), al_o=(1.55, 2.10)),
+)
 topology, lj_settings = potential.make_potential(
     config.cfg_name,
     cutoff=12.0,
