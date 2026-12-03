@@ -66,7 +66,7 @@ CFG の元素順で、キーとペア参照を作る。`prefer_existing=True` �
 Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・[Classical potentials](docs/en/potentials.md) を直接開ける。標準項と外部表の入力、SHIK と Thomas の使い方、検証範囲をこのページで案内する。
 
 - SHIK の定義元は `rmc_util.potential_shik.ShikPotential`。`rmc_util.potential.ShikPotential` は既存 import の互換経路。`make_potential()` の式・係数・出力スケールは従来どおり。第2列を無換算で読む v2023.1 と、極小の値を試行受理が拾わない経路は従来の SHIK 節を参照する。
-- SHIK の外部表は既存の `RmcPotDatFree.set_pair_potential()` と `write_pair_potential_file()` で部分番号の対応・整形・保存を行う。Thomas は既存の `RmcPotDatTop` と `set_lj_potential()` を使う。Thomas 用に追加した DAT の指定は LJ の距離パラメーターの混合則とポテンシャル全体の重みだけ。
+- SHIK の外部表は既存の `RmcPotDatFree.set_pair_potential()` と `write_pair_potential_file()` で部分番号の対応・整形・保存を行う。Thomas は論文係数を既存の `RmcPotDatTop` と `set_lj_potential()` に渡し、RMC_POT 標準の `NB-TYPE = LJ` で LJ＋Coulomb、`[ BPOT ]` で調和結合・角度を評価する。SHIK は計算済みの距離–エネルギー表を `NB-TYPE = TABULATED` に渡して補間する。Thomas 用に追加した DAT の指定は LJ の距離パラメーターの混合則とポテンシャル全体の重みだけ。
 - `ThomasPotential.make_bonds_from_cfg()` は CFG v3 の周期 T–O 候補から、T に4本・O に2本、各 O の Al は最大1本という条件で結合表を選ぶ。候補の距離範囲を保持し、調和結合項の費用が最小の組合せを選ぶ。成立しない場合は選べた本数と不足した原子番号を報告する。CFG 読込みは `cfg2poscar` と共有し、選択には NetworkX の最小費用最大流を使う。
 - `from_cfg()` または既知の結合表の `from_file()` で酸素型と電荷を割り当てる。 `make_potential()` は Table 1・2 の係数から保存前の TOP と標準 LJ の設定を返す。配布版 init の Thomas 節では `from_cfg()` を使い、重みを `config.yml` の `thomas_potential_sigma` に明記する。非結合設定と Urey–Bradley 項の扱いは Pages を参照。
 - **結合選択の入力検証**。周期境界をまたぐ合成 CFG、候補が競合する場合の Al–O–Al 除外、必要本数に届かない CFG のエラーを確認した。既存の CFG→VASP 変換結果は同一入力で旧実装と照合した。本番の RMC 計算は未実施。英語版 `docs/en/potentials.md` はローカルにあり、Git の追跡対象にはまだ含まれていない。

@@ -116,8 +116,8 @@ Python は RMC_POT の入力を準備し、試行中のエネルギー評価は 
 | 入力 | 適した用途と `rmc_util` の対応 |
 | --- | --- |
 | **RMC_POT 標準の結合・非結合項** | `RmcPotDatTop` で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を記述し、`set_lj_potential()` で組み込みの LJ と Coulomb を指定できます。既知の結合を柔軟に保つ分子・ネットワークに使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058) |
-| **Thomas（外部文献の係数）** | 定義した周期 T–O 結合に対し、結合・角度と標準 LJ＋Coulomb のエネルギーを使います。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
-| **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の eV 表を生成し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
+| **Thomas（論文係数を RMC_POT 標準項に指定）** | 非結合項は `NB-TYPE = LJ` で、RMC_POT 標準の LJ＋Coulomb に Thomas らの係数・電荷を使います。調和結合・角度には `[ BPOT ]` と TOP で論文の係数と対象原子を指定します。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
+| **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の距離–エネルギー表を eV で計算し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。RMC_POT は `NB-TYPE = TABULATED` で表を補間します。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
 | **学習済み AENET** | `set_aenet_potential()` で対応する外部モデルを参照します。入力には学習済みファイルと AENET 対応の RMC_POT 実行ファイルが必要です。 [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047) |
 
 v0.1.17 から、`ThomasPotential.make_bonds_from_cfg()` で CFG から結合表だけを作って確認できます。候補範囲内で結合表を完成できなければ、選べた本数と不足した原子番号を表示します。

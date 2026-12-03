@@ -342,7 +342,8 @@ def run_rmc_init(
 
     # ------------------------------------------------------------------
     # 古典ポテンシャル(free-format)
-    #   [ NBPOT ] / NB-TYPE = TABULATED または [ BPOT ] と NB-TYPE = LJ
+    #   SHIK: 距離–エネルギー表を作り、[ NBPOT ] / NB-TYPE = TABULATED に渡す。
+    #   Thomas: 論文係数を [ NBPOT ] / NB-TYPE = LJ と [ BPOT ] / TOP に渡す。
     # ------------------------------------------------------------------
     # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
     # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
@@ -361,7 +362,9 @@ def run_rmc_init(
     #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     #     )
 
-    # --- Zeolite: Thomas（結合・角度 + LJ/Coulomb、UB を省く初回比較）---
+    # --- Zeolite: Thomas（論文係数で RMC_POT 標準のポテンシャルを使う）---
+    # NB-TYPE = LJ で標準の LJ＋Coulomb を評価する。
+    # [ BPOT ] / TOP は調和結合・角度を指定する。Urey–Bradley 項は省く。
     # 新規計算用。上の Zeolite の元素設定を使い、SiO2 の AENET 呼び出しは
     # コメントアウトする。下の独立した角度・Qn 拘束の重複にも注意。
     # 計算で使う CFG を読み、下の距離範囲 [Å] 内から周期 T–O 結合表を作る。
@@ -386,8 +389,8 @@ def run_rmc_init(
     #         sigma=config.thomas_potential_sigma,
     #     )
     #     topology.write()  # この行を呼ぶまで TOP は保存されない
-    #     rmc_dat.set_fnc_switch(4)
-    #     rmc_dat.set_lj_potential(**lj_settings)
+    #     rmc_dat.set_fnc_switch(4)  # [ BPOT ] で TOP の結合・角度を使う
+    #     rmc_dat.set_lj_potential(**lj_settings)  # [ NBPOT ] / NB-TYPE = LJ
 
     # ------------------------------------------------------------------
     # 角度拘束(free-format)

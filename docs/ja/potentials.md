@@ -15,7 +15,7 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 | 使う方法 | RMC_POT と `rmc_util` の対応 |
 | --- | --- |
 | **組み込みの古典ポテンシャル** | `[ BPOT ]` と TOP/ITP で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を指定できます。`[ NBPOT ] / NB-TYPE = LJ` は Lennard–Jones と Coulomb、近接対の除外・1–4 相互作用を扱います。`rmc_util` では `RmcPotDatTop`、`set_fnc_switch(4)`、`set_lj_potential()` を使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058)・[公式マニュアル I.Q.1.1–1.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf) |
-| **外部文献の係数を標準項に割り当てる** | {ref}`Thomas の入力例 <thomas-zeolite>`は、文献の係数と確認済み結合を標準の TOP と LJ/Coulomb 入力に変換します。既知の結合を保つ骨格緩和に使います。 |
+| **外部文献の係数を標準項に割り当てる** | {ref}`Thomas の入力例 <thomas-zeolite>`は、文献の係数を `NB-TYPE = LJ` の標準 LJ＋Coulomb と `[ BPOT ]` の調和結合・角度に割り当てます。TOP に指定した結合を試行中の評価に使います。 |
 | **任意の有限範囲の二体距離表** | `[ NBPOT ] / NB-TYPE = TABULATED` に等間隔の距離–エネルギー表を指定します。{ref}`SHIK の例 <shik-zeolite>`には表を評価するクラスがあります。既存の表は `set_pair_potential(partials=...)`、Python で評価済みの点列は `tables=` で登録できます。他の解析式も、各元素対で距離だけに依存する範囲なら同じ形式で渡せます。 |
 | **学習済み AENET** | `[ AENET ]` の設定を `set_aenet_potential()` で準備できます。モデルの学習は外部で行い、AENET 対応ビルドで評価します。この入力経路は古典ポテンシャルと排他的です。 [Artrith と Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN の入力例 <ann-input>` |
 
@@ -107,7 +107,9 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 (thomas-zeolite)=
 ## 古典ポテンシャル Thomas（自由形式）
 
-**指定した周期結合を使って、RMC の試行移動に結合・角度のエネルギーを加えます。** Thomas らは結合・角度・Urey–Bradley 項を持つ柔軟骨格と LJ＋Coulomb を使い、FAU の格子定数の Si/Al 依存性を MD と実験で比較しました。高シリカ FAU の格子定数の検証はありますが、任意の骨格型や細孔開口の再現を保証する結果ではありません。RMC_POT では TOP に定義した結合相手が試行中も使われます。 [Thomas, Nag, Yadav, Uniyal, Uma, Subramanian (2020), §2・Table 3](https://doi.org/10.1016/j.micromeso.2020.110119)
+**Thomas は RMC_POT 標準の式に論文の係数を入れる設定です。** 非結合の計算方式は `[ NBPOT ] / NB-TYPE = LJ` です。DAT が LJ の係数を、TOP が原子ごとの電荷と型を渡し、RMC_POT が距離から LJ＋Coulomb を計算します。`[ BPOT ]` と TOP で指定した原子の組には、RMC_POT が調和結合・角度の式を適用します。Thomas を選んでも同じ標準ルーチンが使われます。 {ref}`SHIK <shik-zeolite>` では、距離ごとのエネルギーを入力準備時に計算し、`NB-TYPE = TABULATED` に `.tabpot` を渡します。
+
+Thomas らは結合・角度・Urey–Bradley 項を持つ柔軟骨格と LJ＋Coulomb を使い、FAU の格子定数の Si/Al 依存性を MD と実験で比較しました。高シリカ FAU の格子定数の検証はありますが、任意の骨格型や細孔開口の再現を保証する結果ではありません。RMC_POT では TOP に定義した結合相手が試行中も使われます。 [Thomas, Nag, Yadav, Uniyal, Uma, Subramanian (2020), §2・Table 3](https://doi.org/10.1016/j.micromeso.2020.110119)
 
 `potential_thomas.ThomasPotential` は式 (1) の調和結合・角度、式 (2) の LJ＋Coulomb、式 (3)–(4) と表 1–2 の係数・組成関係を使います。酸素は結合相手により Si–O–Si（−0.750 e）と Si–O–Al（−0.925 e）に分け、Na は +1.00 e です。T の四配位、O が二つの T を架橋、Al–O–Al を含まないこと、Na と Al の原子数が等しいことを入力で確認します。CFG の散乱元素型はそのまま使い、酸素2型は TOP の力場型として区別します。RMC_POT の調和項の `1/2` と TOP の距離単位（nm）に合わせて係数を変換します。 [Thomas らの式と表](https://doi.org/10.1016/j.micromeso.2020.110119)
 
