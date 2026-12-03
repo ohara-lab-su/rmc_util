@@ -3728,9 +3728,23 @@ class RmcPotDatFree:
         scale_14_vdw: Union[int, float] = 1.0,
         scale_14_coul: Optional[Union[int, float]] = None,
         chi_lowlimit_ratio: Optional[Union[int, float]] = None,
+        sigma_mixing: str = "geometric",
+        overall_sigma: Optional[Union[int, float, str]] = None,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """マニュアルの ``[ NBPOT ] / NB-TYPE=LJ`` を設定する。"""
+        """マニュアルの ``[ NBPOT ] / NB-TYPE=LJ`` を設定する。
+
+        ``sigma_mixing="arithmetic"`` は Lorentz–Berthelot 則、
+        ``"geometric"`` は従来の幾何平均を使う。いずれも epsilon は幾何平均。
+        ``overall_sigma`` を指定すると結合項も含めた共通の重みを使う。
+        RMC_POT v2023.1 Source/RunParams.cpp:6628–6632,6644–6668。
+        """
+        mixing_keys = {"arithmetic": "LJ-SIG-AMEAN", "geometric": "LJ-SIG-GMEAN"}
+        if sigma_mixing not in mixing_keys:
+            raise ValueError("sigma_mixing は arithmetic または geometric を指定してください。")
+        if overall_sigma is not None:
+            if coul_sigma is not None or vdw_sigma != 1.0:
+                raise ValueError("overall_sigma と vdW/Coulomb の個別重みは併用できません。")
         if int(ngr_types) < 1:
             raise ValueError("ngr_types は1以上で指定してください。")
         sigma_values = list(lj_sigma)
@@ -3754,15 +3768,18 @@ class RmcPotDatFree:
             "CUTOFF-VDW_COUL": [
                 self._fmt_number(cutoff_vdw) + " " + self._fmt_number(coul_cutoff_value)
             ],
-            "LJ-SIG-GMEAN": [self._fmt_sequence(sigma_values)],
+            mixing_keys[sigma_mixing]: [self._fmt_sequence(sigma_values)],
             "LJ-EPS-GMEAN": [self._fmt_sequence(epsilon_values)],
-            "VDW-SIGMA": [str(vdw_sigma)],
-            "COUL-SIGMA": [str(coul_sigma_value)],
-            "LJ-POW": [str(int(lj_power))],
-            "1-4-SCALE-VDW_COUL": [
-                self._fmt_number(scale_14_vdw) + " " + self._fmt_number(scale_14_coul_value)
-            ],
         }
+        if overall_sigma is None:
+            section["VDW-SIGMA"] = [str(vdw_sigma)]
+            section["COUL-SIGMA"] = [str(coul_sigma_value)]
+        else:
+            section["SIGMA-OVERALLPOT"] = [str(overall_sigma)]
+        section["LJ-POW"] = [str(int(lj_power))]
+        section["1-4-SCALE-VDW_COUL"] = [
+            self._fmt_number(scale_14_vdw) + " " + self._fmt_number(scale_14_coul_value)
+        ]
         if chi_lowlimit_ratio is None:
             section["CHI-LOWLIMIT-RATIO"] = ["NONE"]
         else:

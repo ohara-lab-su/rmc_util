@@ -72,13 +72,29 @@ rmc_dat.set_aenet_potential(
 
 Place `Si.nn` and `O.nn` in the run directory. RMC_POT must be built with AENET support. `sigma` weights the ANN energy contribution; it is not directly the experimental measurement uncertainty. See the ANN-potential section I.Q.2 of the manual.
 
+(classical-potential-options)=
+## Selecting an RMC_POT potential
+
+| Route | RMC_POT and `rmc_util` support |
+| --- | --- |
+| **Built-in classical terms** | `[ BPOT ]` and TOP/ITP specify harmonic bonds and angles and periodic, harmonic, or Ryckaert–Bellemans dihedrals. `[ NBPOT ] / NB-TYPE = LJ` evaluates Lennard–Jones and Coulomb interactions with exclusions and 1–4 options. Use `RmcPotDatTop`, `set_fnc_switch(4)`, and `set_lj_potential()` in Python. [RMC_POT paper](https://doi.org/10.1002/jcc.23058) · [Official manual I.Q.1.1–1.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf) |
+| **Published parameters mapped to standard terms** | The [Thomas example](#thomas-zeolite) maps published coefficients and verified bonds to TOP and standard LJ and Coulomb inputs. Use it to relax a framework with known connectivity. |
+| **Custom finite-range radial pair tables** | `[ NBPOT ] / NB-TYPE = TABULATED` reads equally spaced distance–energy values. The [SHIK example](#shik-zeolite) includes a generator. Register existing files with `set_pair_potential(partials=...)`, or computed values with `tables=`. Other pair interactions can use the same format if their energy depends only on the pair type and distance. |
+| **Pretrained AENET** | `set_aenet_potential()` prepares `[ AENET ]` input. Train the model externally and use an AENET-enabled executable for evaluation. This input route is mutually exclusive with the classical potential routes. [Artrith and Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) |
+
+`set_lj_potential()` writes input that mixes the LJ distance and well-depth parameters by atom type. RMC_POT also reads explicit pair coefficients through `LJ-C6-EACH` and `LJ-CPOW-EACH`. Those keys are outside this method's argument list. [v2023.1 source, `RunParams.cpp` lines 6628–6632](https://www.szfki.hu/~nphys/rmc%2B%2B/downloads.html)
+
+Standard LJ and external tables are separate `NB-TYPE` choices. In v2023.1, tabulation does not apply bonded-neighbor exclusions, so the `rmc_util` table API rejects combined use with `[ BPOT ]`. A single radial pair table cannot represent three-body angles, polarization, reactive bond order, or periodic electrostatic summation. Check any mapping to the built-in bonded terms against the original force field term by term, including units. [Official manual I.Q.1.3 and II.I](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
 (shik-zeolite)=
 ## Classical SHIK potential (free format)
+
+**Choose SHIK for oxide glasses or melts when no bond list is prescribed.** SHIK combines distance-dependent Buckingham and short-range repulsion terms with Wolf electrostatics. The bundled generator covers the four-element Na–Si–Al–O system. Crystalline zeolite frameworks and their pores require separate validation. [SHIK paper](https://doi.org/10.1063/1.5079663)
 
 The bundled `rmc_init.py` includes an external-table example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
 
 ```python
-from rmc_util.potential import ShikPotential
+from rmc_util.potential_shik import ShikPotential
 
 # Set atom_counts to the atom counts by element in the CFG.
 shik = ShikPotential(atom_counts)
@@ -92,7 +108,7 @@ rmc_dat.set_pair_potential(
 
 Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality. `make_potential()` evaluates the published equations to generate ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. This trial explicitly sets `energy_scale=1.0` to write eV values in the second column.
 
-[Free-format DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential)
+{ref}`Free-format DAT API <tabulated-pair-potential>`
 
 ### New and continued calculations
 
@@ -132,3 +148,29 @@ The per-pair potential terms in `.hst` stayed constant for `04_shik_kj_per_pair`
 - **Inherited parameters and electrostatics.** The Si charge and Si–Si, Si–O, and O–O short-range parameters come from the same authors' 2018 oxide-glass force field. Eq. (2) in the 2019 paper cites Wolf's truncation method and its application to silica by Carré and colleagues. [Sundararaman et al. (2018)](https://doi.org/10.1063/1.5023707) · [Wolf et al. (1999)](https://doi.org/10.1063/1.478738) · [Carré et al. (2007)](https://doi.org/10.1063/1.2777136)
 - **SHIK in MD.** The authors publish a LAMMPS input for sodium silicate glass. F. Lodesani and colleagues independently benchmarked SHIK for Na/K aluminosilicate glasses and reported limitations in reproducing the experimental resistivity trend with mixed alkalis. [Authors' LAMMPS example](https://github.com/compmatscirpi/SHIK-potential) · [Lodesani et al. (2020)](https://doi.org/10.1038/s41598-020-59875-7)
 The papers and bundled examples reviewed here did not yield a peer-reviewed application that supplied SHIK as external tables in RMC_POT TABULATED mode.
+
+(thomas-zeolite)=
+## Classical Thomas force field (free format)
+
+**Choose Thomas to relax tetrahedra and bridging angles with known periodic connectivity.** Thomas et al. used a flexible framework with bonds, angles, and Urey–Bradley terms, plus LJ and Coulomb interactions. They compared the composition dependence of the FAU lattice parameter against experiment using MD. The lattice comparison includes high-silica FAU. Other topologies and their pore openings require independent validation. The force field requires a bond list, which limits its use for discovering new connectivity. [Thomas, Nag, Yadav, Uniyal, Uma, and Subramanian (2020), Section 2 and Table 3](https://doi.org/10.1016/j.micromeso.2020.110119)
+
+`potential_thomas.ThomasPotential` uses the harmonic bonds and angles of Eq. (1), the LJ and Coulomb form of Eq. (2), and the oxygen typing and composition rules of Eqs. (3)–(4) and Tables 1–2. The oxygen charge is −0.750 e for Si–O–Si or −0.925 e for Si–O–Al, and Na has charge +1.00 e. The class checks fourfold T coordination, two framework neighbors per oxygen, absence of Al–O–Al, and equal Na and Al counts. The two oxygen types are distinct in TOP and share the same elemental scattering type in CFG. The force constants account for RMC_POT's harmonic factor of one-half and the TOP distance unit of nm. [Thomas equations and tables](https://doi.org/10.1016/j.micromeso.2020.110119)
+
+Select the Thomas section of the bundled `rmc_init.py`. Initialize a new free-format DAT and use the Thomas example on its own. Supply `thomas_network.json` with an `elements` array in CFG atom order and a `bonds` array of verified periodic T–O pairs using one-based indices. Specify the potential weight as `thomas_potential_sigma` in `config.yml`.
+
+```python
+from rmc_util.potential_thomas import ThomasPotential
+
+potential = ThomasPotential.from_file("thomas_network.json")
+topology, lj_settings = potential.make_potential(
+    config.cfg_name,
+    cutoff=12.0,
+    exclusions=2,
+    sigma=config.thomas_potential_sigma,
+)
+topology.write()
+rmc_dat.set_fnc_switch(4)
+rmc_dat.set_lj_potential(**lj_settings)
+```
+
+`make_potential()` prepares the TOP and LJ settings in memory. Save the TOP explicitly with `write()`. The preparation refuses an existing TOP with the same name. The example uses a 12 Å cutoff, excludes 1–2 and 1–3 pairs, and selects Lorentz–Berthelot mixing for the initial comparison. The paper does not specify all nonbonded settings needed for exact reproduction, and the v2023.1 angle reader has no Urey–Bradley distance term. The example omits that term. Full force-field equivalence and an actual Thomas RMC run remain unverified. [Free-format DAT API](../api/rmc_pot_dat_free.md) · [Official manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)

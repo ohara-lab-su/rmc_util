@@ -636,7 +636,7 @@ When migrating a `tables=` call from v0.1.13, set the output energy scale and `s
 
 For a new calculation, generate the DAT with `RmcPotDat.init(prefer_existing=False)`. With `prefer_existing=True`, the requested tabulated potential must match the saved `[ NBPOT ]` settings and use the referenced table files. The run stops if the settings differ or a referenced table is missing or empty.
 
-[SHIK table input and bug report](../tutorial/constraints.md#shik-zeolite)
+{ref}`SHIK table input and bug report <shik-zeolite>`
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
@@ -678,11 +678,15 @@ Defined at line 3620.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None) -> None`
+### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None) -> None`
 
 Defined at line 3634.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
+
+`sigma_mixing="arithmetic"` writes `LJ-SIG-AMEAN` and uses geometric epsilon mixing. The default `"geometric"` writes `LJ-SIG-GMEAN`. `overall_sigma` writes `SIGMA-OVERALLPOT`, a shared weight for the bonded and nonbonded terms. Use either the shared weight or individual van der Waals and Coulomb weights.
+
+`set_lj_potential()` writes input that mixes the LJ distance and well-depth parameters by atom type. RMC_POT also reads explicit pair coefficients through `LJ-C6-EACH` and `LJ-CPOW-EACH`. Those keys are outside this method's argument list.
 
 ### `get_custom_move(self) -> Optional[Dict[str, Any]]`
 

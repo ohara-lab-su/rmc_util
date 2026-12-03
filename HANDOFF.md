@@ -8,7 +8,7 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.15。比較元のローカルタグは `v0.1.14` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.16。比較元のローカルタグは `v0.1.15` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
@@ -61,6 +61,14 @@ CFG の元素順で、キーとペア参照を作る。`prefer_existing=True` �
 検証は既存 DAT がない状態からの入力生成と、継続時の欠損・不一致を含めてメモリ上で
 実施した。RMC バイナリと HPC 側のインストールへの反映は未確認。
 
+## 外部古典ポテンシャルの入力を作るクラス
+
+- SHIK の定義元は `rmc_util.potential_shik.ShikPotential`。`rmc_util.potential.ShikPotential` は既存 import の互換経路。`make_potential()` の式・係数・出力スケールは従来どおり。第2列を無換算で読む v2023.1 と、極小の値を試行受理が拾わない経路は従来の SHIK 節を参照する。
+- SHIK の外部表は既存の `RmcPotDatFree.set_pair_potential()` と `write_pair_potential_file()` で部分番号の対応・整形・保存を行う。Thomas は既存の `RmcPotDatTop` と `set_lj_potential()` を使う。Thomas 用に追加した DAT の指定は LJ の距離パラメーターの混合則とポテンシャル全体の重みだけ。
+- `ThomasPotential` は CFG 原子順と明示的な周期 T–O 結合を受け取り、架橋酸素型と電荷を割り当てる。`make_potential()` は保存前の TOP と標準 LJ の設定を返し、配布版 init の Thomas 節で呼び出す。Table 1・2 の係数を使い、UB を省いた近似で、Lorentz–Berthelot と指定した除外・カットオフを使用する。未知の結合は補わない。
+- **今回の確認**。SHIK の原著係数・代表距離での値、10 ペア、8 Å・10 Å の打ち切りをメモリ上で確認した。Thomas の型付け、RMC 原子番号、結合・角度の係数と件数、LJ キーは合成結合表で確認した。配布テンプレートでは結合を `thomas_network.json` に、試行重みを `config.yml` の `thomas_potential_sigma` に明記する。
+- **残る確認**。著者の MD 入力で非結合の混合則・除外・静電打ち切りを確認し、周期境界をまたぐ参照構造でエネルギー差を比較する。RMC の実行や試験入力の実ファイル出力はこの修正で行っていない。
+
 ## 検証状況と次に確認すること
 
 | 項目 | 確認済みと残り |
@@ -74,3 +82,5 @@ CFG の元素順で、キーとペア参照を作る。`prefer_existing=True` �
 | 公開 | [Pages workflow](.github/workflows/pages.yml) は main への push または手動起動で [docs/build.sh](docs/build.sh) を実行し、Sphinx の英語出力を公開ルートにも配置する。[PyPI workflow](.github/workflows/publish-pypi.yml) は GitHub Release の公開または手動起動で配布物をビルド・公開する。今回はローカル設定の確認まで。リモートの公開状況は未確認。 |
 
 v0.1.15 のバージョンと日英の変更履歴を作業ツリーで更新した。README、Pages、関連 docstring を `v0.1.14` からの差分と照合した。今回の確認は入力例・実装・文書の静的確認。パッケージと Pages のビルドおよび RMC 計算は未実施。ステージング、コミット、タグ作成、公開は利用者が行う。
+
+v0.1.16 は論文係数からの Thomas 入力、既存 SHIK 入力の選択、組み込み項・外部二体表・AENET の対応範囲を日英の README、変更履歴、Pages に反映した。実データでの Thomas RMC 実行と物性の検証は未実施。

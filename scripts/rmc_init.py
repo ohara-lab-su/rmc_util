@@ -342,13 +342,13 @@ def run_rmc_init(
 
     # ------------------------------------------------------------------
     # 古典ポテンシャル(free-format)
-    #   [ NBPOT ] / NB-TYPE = TABULATED
+    #   [ NBPOT ] / NB-TYPE = TABULATED または [ BPOT ] と NB-TYPE = LJ
     # ------------------------------------------------------------------
     # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
     # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
     # FNC-TYPE=NONE の入力で、上の SiO2 用 AENET 呼び出しはコメントアウトする。
     # if rmc_dat.is_free_format:
-    #     from rmc_util.potential import ShikPotential
+    #     from rmc_util.potential_shik import ShikPotential
     #
     #     shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
     #     rmc_dat.set_pair_potential(
@@ -360,6 +360,26 @@ def run_rmc_init(
     #         energy_scale=1.0,  # 第2列に eV の値を出力
     #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     #     )
+
+    # --- Zeolite: Thomas（結合・角度 + LJ/Coulomb、UB を省く初回比較）---
+    # 新規計算用。上の Zeolite の元素設定を使い、SiO2 の AENET 呼び出しは
+    # コメントアウトする。下の独立した角度・Qn 拘束の重複にも注意。
+    # thomas_network.json の elements は CFG 全原子順、bonds は周期境界を
+    # 含む確認済みの T–O ペア（1始まりの原子番号の組）。
+    # config.yml の thomas_potential_sigma に、この試験で使う数値を明示する。
+    # if rmc_dat.is_free_format:
+    #     from rmc_util.potential_thomas import ThomasPotential
+    #
+    #     thomas = ThomasPotential.from_file("thomas_network.json")
+    #     topology, lj_settings = thomas.make_potential(
+    #         config.cfg_name,
+    #         cutoff=12.0,
+    #         exclusions=2,
+    #         sigma=config.thomas_potential_sigma,
+    #     )
+    #     topology.write()  # この行を呼ぶまで TOP は保存されない
+    #     rmc_dat.set_fnc_switch(4)
+    #     rmc_dat.set_lj_potential(**lj_settings)
 
     # ------------------------------------------------------------------
     # 角度拘束(free-format)
