@@ -364,13 +364,21 @@ def run_rmc_init(
     # --- Zeolite: Thomas（結合・角度 + LJ/Coulomb、UB を省く初回比較）---
     # 新規計算用。上の Zeolite の元素設定を使い、SiO2 の AENET 呼び出しは
     # コメントアウトする。下の独立した角度・Qn 拘束の重複にも注意。
-    # thomas_network.json の elements は CFG 全原子順、bonds は周期境界を
-    # 含む確認済みの T–O ペア（1始まりの原子番号の組）。
-    # config.yml の thomas_potential_sigma に、この試験で使う数値を明示する。
+    # 計算で使う CFG を読み、下の距離範囲 [Å] 内から周期 T–O 結合表を作る。
+    # T の4本・O の2本を同時に満たせない場合は TOP の作成前に停止する。
+    # 結合表が既知なら、同じ CFG 順の元素と結合を記した JSON も使用できる。
+    # config.yml の thomas_potential_sigma に、この試験で使う重みを明示する。
     # if rmc_dat.is_free_format:
     #     from rmc_util.potential_thomas import ThomasPotential
+    #     from rmc_util.util.zeolite import ZeoliteCutoffs
     #
-    #     thomas = ThomasPotential.from_file("thomas_network.json")
+    #     thomas = ThomasPotential.from_cfg(
+    #         f"{config.cfg_name}.cfg",
+    #         config.element_info,  # set_element_info() と同じ CFG 型順
+    #         cutoffs=ZeoliteCutoffs(si_o=(1.40, 1.90), al_o=(1.55, 2.10)),
+    #     )
+    #     # 確認済みの結合表を使う場合:
+    #     # thomas = ThomasPotential.from_file("thomas_network.json")
     #     topology, lj_settings = thomas.make_potential(
     #         config.cfg_name,
     #         cutoff=12.0,

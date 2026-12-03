@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-util"
-version = "0.1.16"
+version = "0.1.17"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
@@ -22,6 +22,7 @@ dependencies = [
     "packmol-util",
     # fnc
     "pymatgen",
+    "networkx",
     "matplotlib",
     # basic
     "dataclasses",

@@ -8,7 +8,7 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.16。比較元のローカルタグは `v0.1.15` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.17。今回の比較元はローカルタグ `v0.1.16` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
@@ -67,8 +67,9 @@ Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・
 
 - SHIK の定義元は `rmc_util.potential_shik.ShikPotential`。`rmc_util.potential.ShikPotential` は既存 import の互換経路。`make_potential()` の式・係数・出力スケールは従来どおり。第2列を無換算で読む v2023.1 と、極小の値を試行受理が拾わない経路は従来の SHIK 節を参照する。
 - SHIK の外部表は既存の `RmcPotDatFree.set_pair_potential()` と `write_pair_potential_file()` で部分番号の対応・整形・保存を行う。Thomas は既存の `RmcPotDatTop` と `set_lj_potential()` を使う。Thomas 用に追加した DAT の指定は LJ の距離パラメーターの混合則とポテンシャル全体の重みだけ。
-- `ThomasPotential` は CFG 原子順と明示的な周期 T–O 結合を受け取り、架橋酸素型と電荷を割り当てる。`make_potential()` は保存前の TOP と標準 LJ の設定を返し、配布版 init の Thomas 節で呼び出す。Table 1・2 の係数を使い、UB を省いた近似で、Lorentz–Berthelot と指定した除外・カットオフを使用する。未知の結合は補わない。
-- **今回の確認**。SHIK の原著係数・代表距離での値、10 ペア、8 Å・10 Å の打ち切りをメモリ上で確認した。Thomas の型付け、RMC 原子番号、結合・角度の係数と件数、LJ キーは合成結合表で確認した。配布テンプレートでは結合を `thomas_network.json` に、試行重みを `config.yml` の `thomas_potential_sigma` に明記する。
+- `ThomasPotential.make_bonds_from_cfg()` は CFG v3 の周期 T–O 候補から、T に4本・O に2本、各 O の Al は最大1本という条件で結合表を選ぶ。候補の距離範囲を保持し、調和結合項の費用が最小の組合せを選ぶ。成立しない場合は選べた本数と不足した原子番号を報告する。CFG 読込みは `cfg2poscar` と共有し、選択には NetworkX の最小費用最大流を使う。
+- `from_cfg()` または既知の結合表の `from_file()` で酸素型と電荷を割り当てる。 `make_potential()` は Table 1・2 の係数から保存前の TOP と標準 LJ の設定を返す。配布版 init の Thomas 節では `from_cfg()` を使い、重みを `config.yml` の `thomas_potential_sigma` に明記する。非結合設定と Urey–Bradley 項の扱いは Pages を参照。
+- **結合選択の入力検証**。周期境界をまたぐ合成 CFG、候補が競合する場合の Al–O–Al 除外、必要本数に届かない CFG のエラーを確認した。既存の CFG→VASP 変換結果は同一入力で旧実装と照合した。本番の RMC 計算は未実施。英語版 `docs/en/potentials.md` はローカルにあり、Git の追跡対象にはまだ含まれていない。
 - **残る確認**。著者の MD 入力で非結合の混合則・除外・静電打ち切りを確認し、周期境界をまたぐ参照構造でエネルギー差を比較する。RMC の実行や試験入力の実ファイル出力はこの修正で行っていない。
 
 ## 検証状況と次に確認すること
@@ -86,3 +87,7 @@ Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・
 v0.1.15 のバージョンと日英の変更履歴を作業ツリーで更新した。README、Pages、関連 docstring を `v0.1.14` からの差分と照合した。今回の確認は入力例・実装・文書の静的確認。パッケージと Pages のビルドおよび RMC 計算は未実施。ステージング、コミット、タグ作成、公開は利用者が行う。
 
 v0.1.16 は論文係数からの Thomas 入力、既存 SHIK 入力の選択、組み込み項・外部二体表・AENET の対応範囲を日英の README、変更履歴、Pages に反映した。実データでの Thomas RMC 実行と物性の検証は未実施。
+
+v0.1.17 は CFG からの Thomas 周期結合表の選択、配布版 init の CFG 入力例、日英のポテンシャル専用節を追加した。バージョンと日英の変更履歴を揃えた。英語 Pages 原稿 `docs/en/potentials.md` は未追跡のため、リリース時に追跡対象へ含める必要がある。本番 RMC の実行や物性の検証は未実施。
+
+0.1.17 の wheel・sdist を隔離した一時ディレクトリで作成した。配布メタデータの版と NetworkX 依存、wheel の同梱7ファイルと Thomas の CFG 入力例を確認した。日英 Pages は英語の未追跡原稿を含めてローカルで生成し、目次とコード例を確認した。公開反映は未実施。

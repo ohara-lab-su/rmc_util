@@ -79,27 +79,27 @@ Conditions shared by fixed and free formats are handled through the same API. Wh
 
 `RmcPot` handles RMC_POT execution. The current implementation supports preprocessing, input validation, running RMC_POT, collecting and archiving results after calculation, and checking consistency between FNC distance constraints and interspecies cutoffs.
 
-#### Free-Format Constraints and Potentials
+#### Free-Format Constraints
 
-In free-format `.dat` files, the following constraints and potential-related settings can be created and edited from Python:
+The following free-format `.dat` structural constraints can be configured from Python.
 
 - angle constraint
 - coordination constraint
 - SNC / Qn constraint
 - BVS constraint
-- pair potential
-- AENET potential
 
-#### Selecting a classical force field or an external potential
+#### Potentials
 
 Python prepares the inputs and RMC_POT evaluates the energies during trial moves. Select an input in the bundled `rmc_init.py` according to the calculation.
 
 | Input | Suitable uses and `rmc_util` support |
 | --- | --- |
 | **Standard RMC_POT bonded and nonbonded terms** | `RmcPotDatTop` describes harmonic bonds and angles and periodic, harmonic, or Ryckaert–Bellemans dihedrals. `set_lj_potential()` configures built-in LJ and Coulomb interactions. This suits molecules and networks with known flexible connectivity. [RMC_POT paper](https://doi.org/10.1002/jcc.23058) |
-| **Thomas (parameters from the literature)** | Use for geometry relaxation of a known sodium aluminosilicate framework. `ThomasPotential` assigns two oxygen types from periodic T–O bonds and prepares a TOP and standard LJ and Coulomb settings. The example approximates the published force field by omitting Urey–Bradley terms. [Thomas et al., Eqs. (1)–(4) and Tables 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
+| **Thomas (parameters from the literature)** | Uses a defined periodic T–O bond list for bonded and angular terms alongside standard LJ and Coulomb. `ThomasPotential.from_cfg()` selects four bonds per T and two per O within the specified distance intervals and assigns two oxygen types. You can also supply a verified bond list. The example approximates the published force field by omitting Urey–Bradley terms. [Thomas et al., Eqs. (1)–(4) and Tables 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
 | **SHIK or custom external pair tables** | Supply distance-dependent energies for an atomic system without a fixed bond list. `ShikPotential.make_potential()` derives Na–Si–Al–O tables in eV, and `set_pair_potential(tables=...)` writes `.tabpot` files and DAT references. Use `partials=` for existing tables. The SHIK paper validates oxide glasses and melts. [SHIK paper, Eqs. (1)–(3) and Tables 1–2](https://doi.org/10.1063/1.5079663) |
 | **Pretrained AENET** | `set_aenet_potential()` references an external model. This requires trained files and an AENET-enabled RMC_POT executable. [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047) |
+
+Starting in v0.1.17, use `ThomasPotential.make_bonds_from_cfg()` to build and inspect the bond list from a CFG. When the distance intervals cannot support a complete list, the method reports the number of selected bonds and the indices of atoms missing bonds.
 
 The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
 

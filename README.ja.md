@@ -100,27 +100,27 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 `RmcPot` は RMC_POT の実行を扱います。現在の実装では、preprocess、入力検証、RMC_POT の実行、計算後の結果回収・退避に加え、FNC
 の距離制約と原子種間 cutoff の整合性確認などを行えます。
 
-### 自由形式の構造制約とポテンシャル
+### 自由形式の構造制約
 
-自由形式 `.dat` では、Python から次のような制約・potential 関連設定を作成・編集できます。
+自由形式 `.dat` では、Python から次のような構造制約を設定できます。
 
 - angle constraint
 - coordination constraint
 - SNC / Qn constraint
 - BVS constraint
-- pair potential
-- AENET potential
 
-#### 古典力場・外部ポテンシャルの選択
+### ポテンシャル
 
 Python は RMC_POT の入力を準備し、試行中のエネルギー評価は RMC_POT が行います。配布版 `rmc_init.py` の設定例から、目的に合う入力を選べます。
 
 | 入力 | 適した用途と `rmc_util` の対応 |
 | --- | --- |
 | **RMC_POT 標準の結合・非結合項** | `RmcPotDatTop` で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を記述し、`set_lj_potential()` で組み込みの LJ と Coulomb を指定できます。既知の結合を柔軟に保つ分子・ネットワークに使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058) |
-| **Thomas（外部文献の係数）** | 既知の Na アルミノケイ酸塩骨格を緩和する選択肢です。`ThomasPotential` が周期 T–O 結合から酸素を2型に分け、TOP と標準 LJ＋Coulomb の設定を用意します。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
+| **Thomas（外部文献の係数）** | 定義した周期 T–O 結合に対し、結合・角度と標準 LJ＋Coulomb のエネルギーを使います。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
 | **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の eV 表を生成し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
 | **学習済み AENET** | `set_aenet_potential()` で対応する外部モデルを参照します。入力には学習済みファイルと AENET 対応の RMC_POT 実行ファイルが必要です。 [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047) |
+
+v0.1.17 から、`ThomasPotential.make_bonds_from_cfg()` で CFG から結合表だけを作って確認できます。候補範囲内で結合表を完成できなければ、選べた本数と不足した原子番号を表示します。
 
 SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/potentials.md)を参照してください。
 

@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.17
+
+- **CFG から Thomas 用の周期結合表を作成**。`ThomasPotential.make_bonds_from_cfg()` が原子系 CFG v3 と元素順を読み、指定した Si–O・Al–O の距離範囲内で、T に4本、O に2本、各 O に Al は最大1個となるように結合を選ぶ。NetworkX の最小費用最大流を使い、成立する組合せの中から原論文の式 (1)・表 1 の調和結合項を基準に選ぶ。成立しない場合は距離範囲を保持し、選択できた本数と不足した原子番号を報告する。 [Thomas らの原論文](https://doi.org/10.1016/j.micromeso.2020.110119)
+- **配布版 `rmc_init.py` の Thomas 例を更新**。`ThomasPotential.from_cfg()` で結合表を作り、式 (3)–(4)・表 2 に従って酸素型と電荷を割り当てる。確認済みの結合表を `from_file()` またはコンストラクターで渡す経路も利用できる。CFG の格子・座標の読み取りを `cfg2poscar()` と共有する。 [Thomas の設定](docs/ja/potentials.md#thomas-zeolite)
+- **ポテンシャルの専用文書を整備**。日英 README と Pages に、RMC_POT 標準の結合・非結合項、外部二体表、SHIK、Thomas の使い分けと入力例をまとめた。結合表作成時の候補距離、RMC の配位数拘束、ポテンシャルの重みを区別した。 [古典ポテンシャル](docs/ja/potentials.md)
+- **確認範囲**。周期境界をまたぐ結合、候補が競合するときの結合選択、結合不足の診断、TOP・LJ 設定のメモリ上での生成を確認した。Thomas を使った RMC 計算や物性の検証は未実施。
+
 ## v0.1.16
 
 - **Thomas 力場の入力を追加**。既知の Na アルミノケイ酸塩骨格について、CFG 順の元素と確認済みの周期 T–O 結合から、`ThomasPotential` が架橋酸素の型、電荷、調和結合・角度を組み立てる。既存の TOP 出力と RMC_POT 標準の LJ＋Coulomb を使い、与えた骨格の結合を保ちながら形状を緩和する。Thomas, Nag, Yadav, Uniyal, Uma, Subramanian, *A new empirical potential for zeolite with variable Si/Al ratio: Simulations vs. experiments*, *Microporous and Mesoporous Materials* **300**, 110119 (2020) の式 (1) の結合・角度、式 (2) の非結合項、式 (3)–(4) の酸素型と表 1–2 を使用。RMC_POT の調和形式に合わせて係数の 1/2 と距離単位を換算した。配布例は Urey–Bradley 項を省き、Lorentz–Berthelot 則と明示した除外・カットオフを使う近似である。 [Thomas らの原論文](https://doi.org/10.1016/j.micromeso.2020.110119)
