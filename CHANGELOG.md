@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.15
+
+- Renamed the SHIK potential generation method to `ShikPotential.make_potential()`. It evaluates the published equations to produce distance–energy tables in eV. The old `tabulate()` name remains an alias for the same implementation.
+- The bundled `rmc_init.py` explicitly sets `prefer_existing=False` for new calculations. When `CHEMICAL-SYMBOLS` is unset in a fresh DAT, the species order in `config.yml` under `element_info` is used to generate the key and pair-table references.
+- Continued calculations that specify a tabulated potential (`prefer_existing=True`) use the saved `[ NBPOT ]` settings and referenced tables. Missing or mismatched settings and missing or empty table files cause an error.
+- In RMC_POT Linux v2023.1, trial contributions from the old kJ-per-atom-pair tables that fall below the `1e-10` threshold do not reach the array used for the acceptance test. The threshold is applied before `U / sigma²` is evaluated, so changing `sigma` alone cannot correct the old tables. [SHIK input and source references](docs/en/tutorial/constraints.md#shik-zeolite)
+
 ## v0.1.14
 
 - Fixed automatic energy conversion when registering computed tables in free-format DAT. The SHIK values written in kJ per pair by v0.1.13 fell below the internal threshold for trial updates in RMC_POT Linux v2023.1, so energy changes did not reach the potential acceptance test. Specify `energy_scale` with `tables=` and choose `sigma` for the output scale. The bundled `rmc_init.py` writes eV tables with `energy_scale=1.0` and uses `sigma=0.237009665774`. Use `partials=` to refer to existing tables.

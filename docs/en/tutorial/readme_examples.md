@@ -45,7 +45,7 @@ rmc_dat = RmcPotDat(
 
 rmc_dat.init(
     use_free_format=True,
-    prefer_existing=True,
+    prefer_existing=False,
 )
 
 rmc_dat.set_comment("SiO2 sample", auto_write=False)
@@ -68,7 +68,7 @@ rmc_dat = RmcPotDat(
 
 rmc_dat.init(
     use_free_format=True,
-    prefer_existing=True,
+    prefer_existing=False,
 )
 
 rmc_dat.set_element_info(["Si", "O"])

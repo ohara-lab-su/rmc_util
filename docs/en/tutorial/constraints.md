@@ -83,16 +83,26 @@ from rmc_util.potential import ShikPotential
 # Set atom_counts to the atom counts by element in the CFG.
 shik = ShikPotential(atom_counts)
 rmc_dat.set_pair_potential(
-    tables=shik.tabulate(),
+    tables=shik.make_potential(),
     cutoff=shik.cutoff,
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
-Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality and generates ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. This trial explicitly sets `energy_scale=1.0` to write eV values in the second column.
+Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality. `make_potential()` evaluates the published equations to generate ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. This trial explicitly sets `energy_scale=1.0` to write eV values in the second column.
 
 [Free-format DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential)
+
+### New and continued calculations
+
+For a new calculation, call `rmc_dat.init(use_free_format=True, prefer_existing=False)`. The init script generates a fresh DAT, and `set_pair_potential(tables=...)` writes the tables. If `CHEMICAL-SYMBOLS` is unset, the species order from the CFG, as declared by `element_info` in `config.yml`, gives the DAT key and the pair references. The name `tabulate()` remains an alias for existing scripts.
+
+Set `prefer_existing=True` for a continuation using saved DAT settings and tables. The requested potential must match the saved `[ NBPOT ]` settings, and all referenced files must be present. Missing or mismatched settings and missing or empty table files cause an error. The continuation does not regenerate any missing table.
+
+### SHIK tables and cutoffs
+
+Section 2.1 of the original paper truncates the short-range term at 8 Å and the Wolf electrostatic term at 10 Å. In the bundled example, `cutoff=shik.cutoff` writes `CUTOFF-TAB = 10` to match the last distance in the SHIK tables. Setting the DAT cutoff alone to 8 Å discards the tabulated Wolf contribution from 8 to 10 Å. With the existing tables, a setting above 10 Å still leaves the range limited to 10 Å. To change the Wolf interaction range, regenerate the tables using the new cutoff in Eq. (2) and use the same distance for `CUTOFF-TAB`. The scattering calculation uses `XMAX-FACTOR` for its distance range. [Original SHIK paper](https://doi.org/10.1063/1.5079663)
 
 ### External tables and the acceptance test in RMC_POT
 
@@ -101,7 +111,7 @@ Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the 
 
 #### Bug in the v0.1.13 table conversion
 
-In v0.1.13, `set_pair_potential(tables=...)` automatically converted eV to kJ per atom pair (1 eV = `1.602176634e-22` kJ). The resulting SHIK values at the distances evaluated during the run were below an internal threshold in RMC_POT Linux v2023.1. The executable loaded the tables and printed initial energies, but the values used in the potential acceptance test stayed constant during the trial moves.
+In v0.1.13, `set_pair_potential(tables=...)` automatically converted eV to kJ per atom pair (1 eV = `1.602176634e-22` kJ). The resulting SHIK values at the distances evaluated during the run were below an internal threshold in RMC_POT Linux v2023.1. The executable loaded the tables and printed initial energies, but the values used in the potential acceptance test stayed constant during the trial moves. The `sigma` weight is applied when the main array is evaluated as `U / sigma²`. Changing `sigma` alone cannot recover the trial energy differences that were routed to a separate array before this step.
 
 | Linux v2023.1 source | Observed behavior |
 | --- | --- |
@@ -114,7 +124,7 @@ The input-generation fix requires an explicit `energy_scale` and its matching `s
 
 #### Verification of the acceptance test
 
-The per-pair potential terms in `.hst` stayed constant for `04_shik_bug`, and the potential test rejected 0 / 7,678,050 moves. With the eV tables in `05_chik_ev`, the potential terms varied and the potential test rejected 463,984 / 8,045,241 moves (5.77%).
+The per-pair potential terms in `.hst` stayed constant for `04_shik_kj_per_pair`, and the potential test rejected 0 / 7,678,050 moves. With the eV tables in `05_shik_ev`, the potential terms varied and the potential test rejected 463,984 / 8,045,241 moves (5.77%).
 
 ### SHIK parameters and use in MD
 

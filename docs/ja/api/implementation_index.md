@@ -20,7 +20,7 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 
 ## `potential`
 
-SHIK の距離–エネルギー表を計算する `ShikPotential` と `tabulate()`。 {doc}`API 自動生成ドキュメント <generated/rmc_util.potential>`
+SHIK の距離–エネルギー表を計算する `ShikPotential` と `make_potential()`。 {doc}`API 自動生成ドキュメント <generated/rmc_util.potential>`
 
 ## [`rmc_pot`](rmc_pot.md)
 

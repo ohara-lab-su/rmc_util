@@ -10,7 +10,11 @@ class ShikPotential:
 
     距離を 0.01 Å 刻みで評価する。最初の点は 0.01 Å、最後は
     Wolf 型静電項の打ち切り距離 10.0 Å。短距離項は 8.0 Å 未満で評価する。
-    戻り値の表は ``RmcPotDatFree.set_pair_potential(tables=...)`` に渡せる。
+    表は ``RmcPotDatFree.set_pair_potential(tables=..., cutoff=shik.cutoff)``
+    に渡し、RMC_POT の ``CUTOFF-TAB`` を表の終点と揃える。既定の表のまま
+    DAT 側だけを 8 Å にすると、8 Å 以上に残る Wolf 項が切り捨てられる。
+    Wolf 項の打ち切り距離を変更する場合は、式 (2) の打ち切り距離を
+    新しい値にして表を再生成し、DAT に同じ距離を指定する。
 
     References:
         Siddharth Sundararaman, Liping Huang, Simona Ispas, Walter Kob,
@@ -91,8 +95,12 @@ class ShikPotential:
         charges["O"] = -cation_charge / atom_counts["O"]
         self._charges = charges
 
-    def tabulate(self) -> dict[tuple[str, str], list[tuple[float, float]]]:
-        """距離 [Å] とエネルギー [eV] の表を生成する。
+    def make_potential(self) -> dict[tuple[str, str], list[tuple[float, float]]]:
+        """原論文の解析式を評価し、SHIK ポテンシャル表を生成する。
+
+        各距離で計算するエネルギーは eV。出力ファイルの数値スケールは
+        DAT 側の ``set_pair_potential()`` に ``energy_scale`` で指定する。
+        ``tabulate()`` はこのメソッドの互換名。
 
         Returns:
             辞書順に並べた元素記号の組をキーとし、距離とエネルギーの点列を
@@ -117,3 +125,6 @@ class ShikPotential:
                 points.append((r, energy))
             tables[pair] = points
         return tables
+
+    # v0.1.13–0.1.14 の呼び出しとの互換名。
+    tabulate = make_potential

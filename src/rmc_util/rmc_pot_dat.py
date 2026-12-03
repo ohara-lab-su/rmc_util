@@ -91,8 +91,9 @@ class RmcPotDat:
             use_free_format: 新規作成時の形式。None の場合はコンストラクタまたは
                 set_free_format() で保持した形式を使う。
             prefer_existing: 既存 *.dat がある場合に既存ファイルを優先する。
-                False の場合は既存ファイルをバックアップし、指定形式の初期値で
-                作り直す。
+                自由形式の表ポテンシャルを登録するときは、True で保存済みの
+                表設定と参照ファイルが必要。False の場合は既存ファイルを
+                バックアップし、指定形式の初期値で作り直す。
         """
         if self._impl is not None:
             format_name = "自由形式" if self.is_free_format else "固定形式"
@@ -132,6 +133,7 @@ class RmcPotDat:
                 logger=self._logger,
                 cfg_name=self._cfg_name,
                 auto_write=self._auto_write,
+                prefer_existing=prefer_existing,
             )
         else:
             self._impl = RmcPotDatFixed(

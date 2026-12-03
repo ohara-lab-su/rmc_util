@@ -1,12 +1,12 @@
 # Calculation parameters: fixed and free formats
 
-`RmcPotDat` operates on fixed-format and free-format `.dat` files through the same Python API. **The setters are shared; `init()` selects the file format.** With `prefer_existing=True`, detection of an existing file takes precedence over `use_free_format`. To select a format for a new file, ensure that the target `.dat` does not already exist. `prefer_existing=False` replaces an existing file after creating a `.bak_init` backup.
+`RmcPotDat` operates on fixed-format and free-format `.dat` files through the same Python API. **The setters are shared; `init()` selects the file format.** With `prefer_existing=True`, detection of an existing file takes precedence over `use_free_format`. For a new calculation, set `prefer_existing=False` and choose the file format. An existing `.dat` is backed up to `.bak_init` before regeneration.
 
 ```python
 from rmc_util import RmcPotDat
 
 rmc_dat = RmcPotDat(cfg_name="sample", auto_write=False)
-rmc_dat.init(use_free_format=True, prefer_existing=True)  # False selects fixed format
+rmc_dat.init(use_free_format=True, prefer_existing=False)  # Set use_free_format=False for fixed format
 rmc_dat.set_comment("comment SiO2")
 rmc_dat.set_density(0.0665715652)
 rmc_dat.set_cutoffs([2.40, 1.25, 2.10])

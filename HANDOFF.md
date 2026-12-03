@@ -1,6 +1,6 @@
 # RMC_Util 開発引継書
 
-更新日 2026-12-02。開発時の継続ルールは [AGENTS.md](AGENTS.md) に記載する。
+更新日 2026-12-03。開発時の継続ルールは [AGENTS.md](AGENTS.md) に記載する。
 
 ## 分離の経緯と現在地
 
@@ -8,7 +8,7 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.14。比較元のローカルタグは `v0.1.13` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの `pyproject.toml` は 0.1.15。比較元のローカルタグは `v0.1.14` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
@@ -30,11 +30,14 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 ## Na–Si–Al–O の SHIK 入力
 
-`ShikPotential` が原論文の式 1–3、表 1–2（DOI 10.1063/1.5079663）から距離 [Å] と
+`ShikPotential.make_potential()` が原論文の式 1–3、表 1–2（DOI 10.1063/1.5079663）から距離 [Å] と
 エネルギー [eV] の表を10ペア分作る。自由形式 DAT の `set_pair_potential(tables=...)`
 で `energy_scale` と、それに対応した `sigma` を明示する。既存表の参照は `partials` を使う。
+標準の SHIK 表は短距離項 8 Å、Wolf 項 10 Å で、`cutoff=shik.cutoff` を指定すると
+`CUTOFF-TAB = 10` を出力する。RMC_POT v2023.1 は指定値と表の最終距離の小さい方を
+実効上限とするため、DAT だけを 8 Å にすると 8 Å 以上の Wolf 項が除外される。
 
-v0.1.13 の自動換算を使った旧 `04_shik_bug` 試行では、原子ペアあたりの kJ の表と
+v0.1.13 の自動換算を使った旧 `04_shik_kj_per_pair` 試行では、原子ペアあたりの kJ の表と
 `sigma=3e-12` を使用した。表は読み込まれ、7,678,050 試行すべてがポテンシャル判定を
 通過した。10 ペアの値は履歴中で初期値から変化しなかった。Linux 版 v2023.1 の試行更新で
 `POT_SPLIT_LOW` 未満の尺度にある値が別配列に入り、今回の TABULATED の判定に使う
@@ -42,12 +45,21 @@ v0.1.13 の自動換算を使った旧 `04_shik_bug` 試行では、原子ペア
 保存済み試行履歴が含まれていなかった。
 
 配布版 [rmc_init.py](scripts/rmc_init.py) の「古典ポテンシャル」に eV 表
-（`energy_scale=1.0`、`sigma=0.237009665774`）を記載した。完了済みの `05_chik_ev` は
+（`energy_scale=1.0`、`sigma=0.237009665774`）を記載した。完了済みの `05_shik_ev` は
 8,045,241 試行中 463,984 件をポテンシャル判定で棄却した。
 kJ/mol で同じ重みになる入力の組は `96.4853321233` と `2.32807359935`。その尺度での
 RMC 試行結果は未確認。ソースの挙動、`E/kT` の注意、文献と公開例の根拠は
 [日英チュートリアルの日本語版](docs/ja/tutorial/constraints.md#shik-zeolite) に記録した。
-入力生成側の修正は日英の変更履歴の `v0.1.14` に記録した。
+単位の修正は日英の変更履歴の `v0.1.14` に記録した。旧単位の値が試行更新時に
+別配列へ振り分けられる処理は `U / sigma²` より先であり、`sigma` だけの変更では
+受理判定への反映は回復しない。
+
+v0.1.15 の配布版 init は `RmcPotDat.init(prefer_existing=False)` で新規 DAT を生成する。
+計算済み表を登録するときに `CHEMICAL-SYMBOLS` が未設定なら `Config.element_info` に指定された
+CFG の元素順で、キーとペア参照を作る。`prefer_existing=True` では保存済みの TABULATED
+設定と表を検証して使用し、欠損・空の表・設定不一致は起動前にエラーにする。
+検証は既存 DAT がない状態からの入力生成と、継続時の欠損・不一致を含めてメモリ上で
+実施した。RMC バイナリと HPC 側のインストールへの反映は未確認。
 
 ## 検証状況と次に確認すること
 
@@ -61,4 +73,4 @@ RMC 試行結果は未確認。ソースの挙動、`E/kT` の注意、文献と
 | 統合と障害時 | 添付三者の組合せで、通常・手動シーケンス、既存ログからの再開、番号付き init、Ctrl+C や実行失敗時の結果退避は未実行。添付 VASP runner は処理失敗時に `sys.exit(-1)` を呼び、RMC runner の `False` 返却とは扱いが異なる。呼び出し側を含めて確認する。 |
 | 公開 | [Pages workflow](.github/workflows/pages.yml) は main への push または手動起動で [docs/build.sh](docs/build.sh) を実行し、Sphinx の英語出力を公開ルートにも配置する。[PyPI workflow](.github/workflows/publish-pypi.yml) は GitHub Release の公開または手動起動で配布物をビルド・公開する。今回はローカル設定の確認まで。リモートの公開状況は未確認。 |
 
-v0.1.14 のバージョンと日英の変更履歴を作業ツリーで更新した。README、Pages、関連 docstring と `v0.1.13` からの差分を照合した。v0.1.14 の wheel/sdist と Pages HTML のビルドは未実施。ステージング、コミット、タグ作成、公開は利用者が行う。
+v0.1.15 のバージョンと日英の変更履歴を作業ツリーで更新した。README、Pages、関連 docstring を `v0.1.14` からの差分と照合した。今回の確認は入力例・実装・文書の静的確認。パッケージと Pages のビルドおよび RMC 計算は未実施。ステージング、コミット、タグ作成、公開は利用者が行う。

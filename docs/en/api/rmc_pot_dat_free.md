@@ -625,13 +625,16 @@ Refer to the implementation for detailed semantics, side effects, and return val
 
 Set `NB-TYPE = TABULATED` in the free-format `[ NBPOT ]` section. Use an atomic system with `FNC-TYPE = NONE` and omit the `[ BPOT ]` and `[ AENET ]` sections.
 
-- For `tables`, pass ascending, equally spaced `(distance [Å], energy [eV])` pairs keyed by alphabetically ordered element tuples such as `("O", "Si")`. Pair indices follow the species order in `CHEMICAL-SYMBOLS`.
+- For `tables`, pass ascending, equally spaced `(distance [Å], energy [eV])` pairs keyed by alphabetically ordered element tuples such as `("O", "Si")`. Pair indices follow the species order in `CHEMICAL-SYMBOLS`. For a fresh DAT with that key unset, use the element order in `config.yml` under `element_info` to generate the key and the table references.
 - `sigma` must be a finite positive number. It sets the normal-mode potential weight for all pairs supplied through `tables`.
-- `energy_scale` is required with `tables`. It multiplies the eV values before writing the second column. Use `1.0` for eV or `96.4853321233` for kJ/mol. When scaling table values by `c`, multiply `sigma` by `sqrt(c)` to preserve the intended weight. With eV or kJ/mol tables, the Linux v2023.1 `E/kT` output has no physical interpretation.
+- `energy_scale` is required with `tables`. It multiplies the eV values before writing the second column. Use `1.0` for eV or `96.4853321233` for kJ/mol. When scaling table values by `c`, multiply `sigma` by `sqrt(c)` to preserve the intended weight. For the old kJ-per-atom-pair tables, changing `sigma` alone cannot restore trial contributions routed away by the threshold before `U / sigma²` is evaluated. With eV or kJ/mol tables, the Linux v2023.1 `E/kT` output has no physical interpretation.
 - For `partials`, pass `(partial_index, filename, sigma, sigma_mode)` tuples that refer to existing tables in the executable's input units. Pair indices start at 1. The supported modes are `normal`, `master`, and `scalable`.
-- `cutoff` is the tabulated-potential evaluation distance in Å. `temperature` in K is used for the `U/kT` display. With `auto_write=False`, the `.tabpot` files are still written next to the DAT file. Call `write()` to save the DAT.
+- `cutoff` writes `CUTOFF-TAB` in Å under `[ NBPOT ]`. RMC_POT Linux v2023.1 takes the smaller of this setting and each table's final distance and excludes contributions at or beyond that limit. The table values and shifts are used as supplied. See `Source/FNC_POT.cpp:2765` and `Source/HistoSet.cpp:3502–3525`.
+- `temperature` in K is used for the `U/kT` display. With `auto_write=False`, the `.tabpot` files are still written next to the DAT file. Call `write()` to save the DAT.
 
 When migrating a `tables=` call from v0.1.13, set the output energy scale and `sigma` together. The bundled eV example was checked in a completed run with RMC_POT Linux v2023.1. The `.tabpot` files are inputs written by `rmc_util`. Their filename suffix is derived from the table contents, so a different output scale can create another file for the same pair. Check `IND_SIGMA_FILE` in the DAT file for the files used by that run.
+
+For a new calculation, generate the DAT with `RmcPotDat.init(prefer_existing=False)`. With `prefer_existing=True`, the requested tabulated potential must match the saved `[ NBPOT ]` settings and use the referenced table files. The run stops if the settings differ or a referenced table is missing or empty.
 
 [SHIK table input and bug report](../tutorial/constraints.md#shik-zeolite)
 

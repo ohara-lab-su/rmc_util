@@ -6,7 +6,7 @@
 from rmc_util import RmcPotDat
 
 rmc_dat = RmcPotDat(cfg_name="sample", use_free_format=True)
-rmc_dat.init(use_free_format=True, prefer_existing=True)
+rmc_dat.init(use_free_format=True, prefer_existing=False)
 rmc_dat.set_element_info(["Si", "O"])
 rmc_dat.set_coord_constraint(
     central_type=1,
@@ -110,16 +110,26 @@ from rmc_util.potential import ShikPotential
 # atom_counts に CFG の元素別原子数を指定する。
 shik = ShikPotential(atom_counts)
 rmc_dat.set_pair_potential(
-    tables=shik.tabulate(),
+    tables=shik.make_potential(),
     cutoff=shik.cutoff,
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
-原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求め、距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。この試験では `energy_scale=1.0` を明示し、第2列に eV の値を出力します。
+原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求めます。`make_potential()` は原論文の式から距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。この試験では `energy_scale=1.0` を明示し、第2列に eV の値を出力します。
 
 [自由形式 DAT API](../api/rmc_pot_dat_free.md#tabulated-pair-potential)
+
+### 新規計算と継続計算
+
+新規計算では `rmc_dat.init(use_free_format=True, prefer_existing=False)` を指定します。`rmc_init.py` が DAT を新規生成し、`set_pair_potential(tables=...)` が表を出力します。`CHEMICAL-SYMBOLS` が未設定なら、`config.yml` の `element_info` に記載した CFG の原子種順でキーとペア参照を書きます。`tabulate()` は既存スクリプト向けの互換名です。
+
+保存済みの DAT と表を使う継続計算では `prefer_existing=True` を指定します。要求した表ポテンシャルの設定が保存済みの `[ NBPOT ]` と一致し、参照表が揃っていればそれを使います。設定の欠損・不一致や、参照表の欠損・空ファイルはエラーになります。この場合、既存の表を自動生成で補いません。
+
+### SHIK の表とカットオフ
+
+原論文の第 2.1 節では短距離項を 8 Å、Wolf 型静電項を 10 Å で打ち切ります。配布例の `cutoff=shik.cutoff` は `CUTOFF-TAB = 10` を出力し、SHIK 表の終点と揃えます。DAT 側だけを 8 Å に下げると、表に残っている 8–10 Å の Wolf 型静電項が評価から外れます。10 Å より大きく指定しても、既存の表で使える距離は 10 Å までです。Wolf 項の作用範囲を変える場合は、式 (2) の打ち切り距離を変えて表を再生成し、`CUTOFF-TAB` にも同じ距離を指定します。散乱側の距離範囲は `XMAX-FACTOR` で指定します。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
 
 ### RMC_POT の外部表と受理判定
 
@@ -128,7 +138,7 @@ rmc_dat.set_pair_potential(
 
 #### v0.1.13 の表換算で起きた不具合
 
-v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたりの kJ に自動換算していました（1 eV = `1.602176634e-22` kJ）。この換算で試行中に評価される距離の SHIK 値が、Linux 版 RMC_POT v2023.1 の内部しきい値を下回りました。表は読まれ、初期エネルギーも出力されましたが、ポテンシャル判定に使う値は試行中に変化しませんでした。
+v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたりの kJ に自動換算していました（1 eV = `1.602176634e-22` kJ）。この換算で試行中に評価される距離の SHIK 値が、Linux 版 RMC_POT v2023.1 の内部しきい値を下回りました。表は読まれ、初期エネルギーも出力されましたが、ポテンシャル判定に使う値は試行中に変化しませんでした。`sigma` が効くのは、主配列に入った値を `U / sigma²` で評価する段階です。その前に別配列へ振り分けられた試行エネルギーは、`sigma` だけを変えても主配列に戻らず、受理判定に反映されません。
 
 | Linux 版 v2023.1 ソース | 確認した処理 |
 | --- | --- |
@@ -141,7 +151,7 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 
 #### 受理判定の動作確認
 
-旧 `04_shik_bug` では `.hst` の各ペアのポテンシャル項が一定で、ポテンシャル判定による棄却は 0 / 7,678,050 件でした。eV 表を使った `05_chik_ev` ではポテンシャル項が変化し、463,984 / 8,045,241 件（5.77%）がポテンシャル判定で棄却されました。
+旧 `04_shik_kj_per_pair` では `.hst` の各ペアのポテンシャル項が一定で、ポテンシャル判定による棄却は 0 / 7,678,050 件でした。eV 表を使った `05_shik_ev` ではポテンシャル項が変化し、463,984 / 8,045,241 件（5.77%）がポテンシャル判定で棄却されました。
 
 ### SHIK の係数と MD での利用例
 

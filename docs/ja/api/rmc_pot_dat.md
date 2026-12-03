@@ -43,9 +43,10 @@ Notes:
 Args:
     use_free_format: 新規作成時の形式。None の場合はコンストラクタまたは
         set_free_format() で保持した形式を使う。
-    prefer_existing: 既存 *.dat がある場合に既存ファイルを優先する。
-        False の場合は既存ファイルをバックアップし、指定形式の初期値で
-        作り直す。
+    prefer_existing: 新規計算では False を指定する。既存ファイルは
+        .bak_init に退避し、指定形式の初期値で作り直す。
+        True は既存 DAT を優先する。表ポテンシャルを指定する場合は
+        保存済みの設定と参照表が必要。
 
 ### `is_free_format(self)`
 
