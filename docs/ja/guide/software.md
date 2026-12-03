@@ -104,7 +104,7 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 - pair potential
 - AENET potential
 
-配布版 `rmc_init.py` には、SHIK 古典ポテンシャルを外部表で指定する入力例があります。`ShikPotential.make_potential()` で生成した表を `RmcPotDat.set_pair_potential(tables=...)` に渡し、自由形式 `[ NBPOT ]` とペアごとの `.tabpot` を作ります。例では `energy_scale=1.0` で eV 表を出力し、その尺度に合わせた `sigma` を指定します。`cutoff=shik.cutoff` は、Wolf 項の終点に合わせて `CUTOFF-TAB=10`（Å）を出力します。新規計算では `prefer_existing=False` で DAT と表を生成し、継続では `True` で保存済みの表を検証して使います。Linux 版 RMC_POT v2023.1 では、旧 kJ/原子ペア表のエネルギーが `U / sigma²` の評価前に内部しきい値で振り分けられるため、`sigma` の変更だけでは試行差が反映されません。 [SHIK 入力例と不具合報告](../tutorial/constraints.md#shik-zeolite)
+配布版 `rmc_init.py` で使う SHIK の外部表と Thomas の TOP・LJ 入力は、[古典ポテンシャル](../potentials.md) にまとめています。
 
 そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
 

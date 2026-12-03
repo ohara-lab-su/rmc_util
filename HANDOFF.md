@@ -49,7 +49,7 @@ v0.1.13 の自動換算を使った旧 `04_shik_kj_per_pair` 試行では、原�
 8,045,241 試行中 463,984 件をポテンシャル判定で棄却した。
 kJ/mol で同じ重みになる入力の組は `96.4853321233` と `2.32807359935`。その尺度での
 RMC 試行結果は未確認。ソースの挙動、`E/kT` の注意、文献と公開例の根拠は
-[日英チュートリアルの日本語版](docs/ja/tutorial/constraints.md#shik-zeolite) に記録した。
+[Pages の古典ポテンシャル](docs/ja/potentials.md#shik-zeolite) に記録した。
 単位の修正は日英の変更履歴の `v0.1.14` に記録した。旧単位の値が試行更新時に
 別配列へ振り分けられる処理は `U / sigma²` より先であり、`sigma` だけの変更では
 受理判定への反映は回復しない。
@@ -62,6 +62,8 @@ CFG の元素順で、キーとペア参照を作る。`prefer_existing=True` �
 実施した。RMC バイナリと HPC 側のインストールへの反映は未確認。
 
 ## 外部古典ポテンシャルの入力を作るクラス
+
+Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・[Classical potentials](docs/en/potentials.md) を直接開ける。標準項と外部表の入力、SHIK と Thomas の使い方、検証範囲をこのページで案内する。
 
 - SHIK の定義元は `rmc_util.potential_shik.ShikPotential`。`rmc_util.potential.ShikPotential` は既存 import の互換経路。`make_potential()` の式・係数・出力スケールは従来どおり。第2列を無換算で読む v2023.1 と、極小の値を試行受理が拾わない経路は従来の SHIK 節を参照する。
 - SHIK の外部表は既存の `RmcPotDatFree.set_pair_potential()` と `write_pair_potential_file()` で部分番号の対応・整形・保存を行う。Thomas は既存の `RmcPotDatTop` と `set_lj_potential()` を使う。Thomas 用に追加した DAT の指定は LJ の距離パラメーターの混合則とポテンシャル全体の重みだけ。

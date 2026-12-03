@@ -18,9 +18,12 @@ Classes, functions, methods, and their definition locations are listed by RMC_UT
 - Function `install_scripts()` (line 53)
 - Function `main()` (line 114)
 
-## `potential`
+## Classical potentials
 
-`ShikPotential` and `make_potential()` for generating SHIK distance–energy tables. {doc}`Generated API <generated/rmc_util.potential>`
+- `rmc_util.potential_shik.ShikPotential.make_potential()` creates SHIK distance–energy tables. The original import path `rmc_util.potential.ShikPotential` remains available.
+- `rmc_util.potential_thomas.ThomasPotential` reads the bond list with `from_file()` and prepares TOP and LJ settings with `make_potential()`.
+
+See [Classical potentials](../potentials.md) for setup and scope.
 
 ## [`rmc_pot`](rmc_pot.md)
 

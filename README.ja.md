@@ -122,7 +122,7 @@ Python は RMC_POT の入力を準備し、試行中のエネルギー評価は 
 | **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の eV 表を生成し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
 | **学習済み AENET** | `set_aenet_potential()` で対応する外部モデルを参照します。入力には学習済みファイルと AENET 対応の RMC_POT 実行ファイルが必要です。 [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047) |
 
-SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/tutorial/constraints.md)を参照してください。
+SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/potentials.md)を参照してください。
 
 そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
 

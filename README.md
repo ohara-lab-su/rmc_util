@@ -101,7 +101,7 @@ Python prepares the inputs and RMC_POT evaluates the energies during trial moves
 | **SHIK or custom external pair tables** | Supply distance-dependent energies for an atomic system without a fixed bond list. `ShikPotential.make_potential()` derives Na–Si–Al–O tables in eV, and `set_pair_potential(tables=...)` writes `.tabpot` files and DAT references. Use `partials=` for existing tables. The SHIK paper validates oxide glasses and melts. [SHIK paper, Eqs. (1)–(3) and Tables 1–2](https://doi.org/10.1063/1.5079663) |
 | **Pretrained AENET** | `set_aenet_potential()` references an external model. This requires trained files and an AENET-enabled RMC_POT executable. [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047) |
 
-The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/tutorial/constraints.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
+The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
 

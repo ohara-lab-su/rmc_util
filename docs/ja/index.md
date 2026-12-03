@@ -14,6 +14,7 @@ RMC_UTIL は、RMC_POT の入力ファイルの作成・編集、計算実行、
 
 利用ガイド <guide/index>
 チュートリアル <tutorial/index>
+古典ポテンシャル <potentials>
 API リファレンス <api/index>
 RMC 理論・ファイル形式 <reference/index>
 ```
