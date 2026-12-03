@@ -30,7 +30,7 @@ rmc_util install
 
 `rmc_init.py` の `run_rmc_init()` は、`RmcPotDat` に計算条件を設定します。`rmc_dat.init()` で固定形式または自由形式の `.dat` を初期化し、数密度、cutoff、最大移動幅、構造制約などを同じ Python API から指定します。
 
-`prefer_existing=True` は既存の `.dat` を優先して扱うための指定です。既存ファイルを再利用する場合は、その形式と計算条件を確認してください。物質系ごとの記述例は [計算条件の設定](configure.md)、[入力ファイルの編集](input_editing.md)、[構造制約の例](constraints.md) に示します。
+配布版は新規計算用の `prefer_existing=False` で毎回 DAT を生成します。既存の `.dat` を使う継続では `prefer_existing=True` を明示し、形式と計算条件を確認してください。物質系ごとの記述例は [計算条件の設定](configure.md)、[入力ファイルの編集](input_editing.md)、[構造制約の例](constraints.md) に示します。
 
 ## 5. 計算を実行する
 

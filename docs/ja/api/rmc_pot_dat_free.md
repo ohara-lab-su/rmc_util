@@ -830,13 +830,16 @@ Notes:
 
 自由形式 `[ NBPOT ]` に `NB-TYPE = TABULATED` を設定します。原子系の `.dat` で `FNC-TYPE = NONE` を使います。`[ BPOT ]` と `[ AENET ]` がある入力には設定できません。
 
-- `tables` を使う場合は、辞書順の元素ペア（例 `("O", "Si")`）ごとに、昇順・等間隔の `(距離 [Å], エネルギー [eV])` の点列を渡します。ペア番号には `CHEMICAL-SYMBOLS` の原子種順を用います。
+- `tables` を使う場合は、辞書順の元素ペア（例 `("O", "Si")`）ごとに、昇順・等間隔の `(距離 [Å], エネルギー [eV])` の点列を渡します。ペア番号には `CHEMICAL-SYMBOLS` の原子種順を用います。新規 DAT でこのキーが未設定なら、`config.yml` の `element_info` の元素順でキーと表の参照を生成します。
 - `sigma` は `tables` で指定した全ペアに共通する、通常モードのポテンシャル項の重みです。有限の正数を指定します。
-- `energy_scale` は `tables` を使うときに必須です。第2列の eV 値に掛ける係数を指定します。eV のままなら `1.0`、kJ/mol なら `96.4853321233` です。表の値を `c` 倍して同じ重みを保つには `sigma` を `sqrt(c)` 倍します。eV や kJ/mol の表を使った場合、Linux 版 v2023.1 の `E/kT` 表示は物理値として読めません。
+- `energy_scale` は `tables` を使うときに必須です。第2列の eV 値に掛ける係数を指定します。eV のままなら `1.0`、kJ/mol なら `96.4853321233` です。表の値を `c` 倍して同じ重みを保つには `sigma` を `sqrt(c)` 倍します。旧 kJ/原子ペア表では、試行値のしきい値による振り分けが `U / sigma²` より前に起こるため、`sigma` だけを変えても判定に届きません。eV や kJ/mol の表を使った場合、Linux 版 v2023.1 の `E/kT` 表示は物理値として読めません。
 - `partials` を使う場合は、既存の表を参照する `(partial_index, filename, sigma, sigma_mode)` の列を渡します。ペア番号は1始まりで、`sigma_mode` は `normal`、`master`、`scalable` です。既存ファイルは入力単位で用意します。
-- `cutoff` は表ポテンシャルの評価距離 [Å]、`temperature` は `U/kT` の表示に用いる温度 [K] です。`auto_write=False` の場合も `.tabpot` は `.dat` と同じディレクトリに生成され、`.dat` は `write()` で保存できます。
+- `cutoff` は `[ NBPOT ]` の `CUTOFF-TAB` [Å] を書きます。Linux 版 RMC_POT v2023.1 は、指定値と各表の最終距離のうち小さい方までを評価範囲とし、その上限以上の寄与を除外します。表の値やシフトは再計算しません。根拠は `Source/FNC_POT.cpp:2765` と `Source/HistoSet.cpp:3502–3525` です。
+- `temperature` は `U/kT` の表示に用いる温度 [K] です。`auto_write=False` の場合も `.tabpot` は `.dat` と同じディレクトリに生成され、`.dat` は `write()` で保存できます。
 
 v0.1.13 から `tables=` の呼び出しを移行するときは、出力のエネルギースケールと `sigma` を組で指定します。配布版の eV 表の例は Linux 版 RMC_POT v2023.1 の完了ランで確認しています。`.tabpot` は `rmc_util` が作る入力です。ファイル名の末尾は表の内容に由来するため、同じペアでも出力スケールを変えると別名の表が生成されます。使用する表は DAT の `IND_SIGMA_FILE` で確認できます。
+
+新規計算では `RmcPotDat.init(prefer_existing=False)` で DAT を生成します。`prefer_existing=True` で表ポテンシャルを指定すると、保存済み DAT の `[ NBPOT ]` と同じ設定・参照表を使用します。設定が異なる場合や、参照表がないか空の場合は停止します。
 
 [SHIK の外部表入力例と不具合報告](../tutorial/constraints.md#shik-zeolite)
 

@@ -1,12 +1,12 @@
 # 計算条件の設定例：固定形式・自由形式
 
-`RmcPotDat` は固定形式と自由形式の `.dat` を同じ Python API で操作します。**同じ setter を使い、ファイル形式の選択は `init()` で行います。** 既存ファイルを優先する `prefer_existing=True` では、指定した `use_free_format` より既存ファイルの形式判定が優先されます。新規作成時に形式を指定する場合は、対象の `.dat` が存在しないことを確認してください。既存ファイルを置き換える `prefer_existing=False` は `.bak_init` を作成します。
+`RmcPotDat` は固定形式と自由形式の `.dat` を同じ Python API で操作します。**同じ setter を使い、ファイル形式の選択は `init()` で行います。** 既存ファイルを優先する `prefer_existing=True` では、指定した `use_free_format` より既存ファイルの形式判定が優先されます。新規計算では `prefer_existing=False` とファイル形式を指定します。対象の `.dat` があれば `.bak_init` に退避して再生成します。
 
 ```python
 from rmc_util import RmcPotDat
 
 rmc_dat = RmcPotDat(cfg_name="sample", auto_write=False)
-rmc_dat.init(use_free_format=True, prefer_existing=True)  # False なら固定形式
+rmc_dat.init(use_free_format=True, prefer_existing=False)  # 固定形式にする場合は use_free_format=False
 rmc_dat.set_comment("comment SiO2")
 rmc_dat.set_density(0.0665715652)
 rmc_dat.set_cutoffs([2.40, 1.25, 2.10])

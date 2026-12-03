@@ -13,7 +13,7 @@ rmc_dat.set_maximum_moves([0.01, 0.01])
 rmc_dat.write()
 ```
 
-For a new fixed-format input, specify `use_free_format=False`. When `prefer_existing=True` and a `.dat` file already exists, its detected format takes precedence over `use_free_format`. Confirm the existing file before choosing an initialization mode.
+For a new fixed-format input, specify `use_free_format=False, prefer_existing=False`. When `prefer_existing=True` and a `.dat` file already exists, its detected format takes precedence over `use_free_format`. Confirm the existing file before choosing an initialization mode.
 
 The format-specific implementations are organized in `rmc_pot_dat_fixed` and `rmc_pot_dat_free`, but ordinary input editing should use the common `RmcPotDat` interface. FNC and topology settings are handled by the corresponding support modules. Free-format sections such as coordination and SNC constraints require the free-format functionality; they are not interchangeable with fixed-format text records.
 

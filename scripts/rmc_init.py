@@ -57,12 +57,12 @@ def run_rmc_init(
     ##########################################
     # Free Format / Fixed Format の指定
     #
-    # 繰り返し動作しても、一度intしたら次はintしない
+    # 新規計算は DAT を毎回生成する。保存済み DAT を使う継続では True。
     rmc_dat.init(
         # use_free_format=use_free_format,
         # use_free_format=False, # for FNC/TOP
         use_free_format=True,  # for SNC / ANN
-        prefer_existing=True,
+        prefer_existing=False,
     )
 
     ######################################
@@ -352,8 +352,11 @@ def run_rmc_init(
     #
     #     shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
     #     rmc_dat.set_pair_potential(
-    #         tables=shik.tabulate(),
-    #         cutoff=shik.cutoff,
+    #         tables=shik.make_potential(),
+    #         cutoff=shik.cutoff,  # CUTOFF-TAB = 10 Å（Wolf 項と表の終点）
+    #         # 8 Å は短距離項の上限。Wolf の上限を変える場合は表も再生成する。
+    #         # 旧 kJ/原子ペア表は試行時の内部しきい値を下回るため、
+    #         # sigma の変更だけでは受理判定に反映されない。
     #         energy_scale=1.0,  # 第2列に eV の値を出力
     #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     #     )

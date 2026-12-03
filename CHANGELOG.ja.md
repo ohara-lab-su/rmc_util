@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.15
+
+- SHIK のポテンシャル生成メソッドを `ShikPotential.make_potential()` に改名した。原論文の式から距離・エネルギーの eV 表を生成する。旧名 `tabulate()` は同じ実装を呼ぶ互換名として残した。
+- 配布版 `rmc_init.py` は新規計算に `prefer_existing=False` を明示する。新規 DAT で `CHEMICAL-SYMBOLS` が未設定の場合は、`config.yml` の `element_info` の原子種順でキーと表参照を生成する。
+- 表ポテンシャルを指定した継続計算（`prefer_existing=True`）は、保存済みの `[ NBPOT ]` 設定と参照表を使用する。設定の欠損・不一致や参照表の欠損・空ファイルはエラーになる。
+- Linux 版 RMC_POT v2023.1 では、旧 kJ/原子ペア表の寄与が試行更新の `1e-10` しきい値を下回ると、受理判定が使う配列に反映されない。しきい値は `U / sigma²` の評価より前に適用されるため、`sigma` だけを変更しても旧表の問題は解消しない。 [SHIK の入力例と根拠](docs/ja/tutorial/constraints.md#shik-zeolite)
+
 ## v0.1.14
 
 - 自由形式 DAT の計算済み表に対するエネルギーの自動換算を修正。v0.1.13 が原子ペアあたりの kJ で出力した SHIK の表は、Linux 版 RMC_POT v2023.1 の試行時の内部しきい値を下回り、エネルギー差がポテンシャル判定に反映されなかった。`tables=` では `energy_scale` を明示し、そのスケールに合わせて `sigma` を指定する。配布版の `rmc_init.py` は `energy_scale=1.0` で eV 表を出力し、`sigma=0.237009665774` を使う。既存の表は `partials=` で参照できる。

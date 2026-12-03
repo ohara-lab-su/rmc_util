@@ -88,6 +88,7 @@ class RmcPotDatFree:
         cfg_name: Optional[str] = None,
         auto_write: bool = True,
         version: str = "#003",
+        prefer_existing: bool = False,
     ) -> None:
         """自由形式 RMC_POT 入力ファイル編集クラスを初期化する。
 
@@ -99,6 +100,8 @@ class RmcPotDatFree:
             auto_write: setter 実行後に自動保存する既定動作。
             version: 自由形式ファイル先頭へ書く形式識別子。
                 ``#002`` または ``#003`` を想定する。
+            prefer_existing: 継続計算として、表ポテンシャル登録時に保存済みの
+                DAT の設定と参照表を検証する。
 
         Notes:
             自由形式のセクション名とキーワードを直接読み書きする。
@@ -117,6 +120,7 @@ class RmcPotDatFree:
         self._cfg_name = cfg_name or self._config.cfg_name
         self._auto_write = auto_write
         self._version = version
+        self._prefer_existing_pair_potential = prefer_existing
         self._sections: List[Tuple[str, Dict[str, List[str]]]] = []
 
         path = Path(f"{self._cfg_name}.dat")
@@ -3363,13 +3367,16 @@ class RmcPotDatFree:
             tables: 計算済みの (距離 [Å], エネルギー [eV]) の点列を、
                 辞書順の元素ペアごとに指定する。距離は昇順で等間隔の 2 点以上。
                 ペア番号は ``CHEMICAL-SYMBOLS`` の原子種順で決まる。
+                新規 DAT で未設定なら、Config の ``element_info`` の元素順を使う。
                 ``partials`` または ``tables`` のいずれかを指定する。
             sigma: ``tables`` を使用する場合に必須。全ペアに共通する有限の
                 正数で、出力する表のエネルギースケールに対応した重み。
             energy_scale: ``tables`` を使用する場合に必須。第2列の eV 値に
                 掛ける有限の正数。eV のまま出力するときは 1.0。
                 表の値を c 倍して同じ重みを保つには sigma を sqrt(c) 倍する。
-            cutoff: tabulated potential cutoff [Å]。省略時は RMC_POT 既定値。
+            cutoff: ``[ NBPOT ]`` の ``CUTOFF-TAB`` [Å]。省略時は RMC_POT
+                の既定値。実際の上限は各表の最終距離との小さい方。表の値や
+                シフトは変更せず、上限以上の寄与を評価対象から外す。
             temperature: K。マニュアル上、U/kT 表示用でアルゴリズム上の意味はない。
             auto_write: 更新後に保存するか。
 
@@ -3377,20 +3384,29 @@ class RmcPotDatFree:
             ``tables`` の ``.tabpot`` は ``auto_write=False`` でも DAT と同じ
             ディレクトリに出力する。``auto_write`` は DAT の保存だけを制御する。
             ``partials`` で既存ファイルを参照する場合は単位換算を行わない。
+            ``prefer_existing=False`` で新規 DAT を生成し、``tables`` を
+            指定すると表と参照設定を書き出す。``prefer_existing=True`` で
+            継続する場合は、指定と一致する保存済みの表設定と参照表を使う。
+            設定の欠損・不一致や参照表の欠損・空ファイルはエラーにする。
             原子系の自由形式入力で、``FNC-TYPE = NONE`` を使う。
             ``[ BPOT ]`` または ``[ AENET ]`` がある場合は設定できない。
 
         References:
             RMC_POT Linux v2023.1 のマニュアル I.Q.1.3 および II.I
             に外部の距離・エネルギー表の形式がある。
+            Source/RunParams.cpp:6896–6900 が ``CUTOFF-TAB`` を読み、
+            Source/FNC_POT.cpp:2765 が表ごとの実効上限を決める。
+            Source/HistoSet.cpp:3502–3525 は有効範囲内だけを評価する。
             Source/FNC_POT.cpp:2757–2759, 2813–2821 は第2列を無換算で
             読み込み、補間する。Source/HistoSet.cpp:3502–3525 と
             Source/units.h:74–75 は絶対値が 1e-10 より小さい値を
             別配列に入れる。Source/RMC_POT.cpp:2322–2342 の試行時の
             合算は LJ 用で、TABULATED の U / sigma² は
             Source/ChiSquared.cpp:3453–3460 で主配列から計算される。
-            v0.1.13 の原子ペアあたりの kJ 換算では今回の SHIK の値が
-            この下限を下回る。Source/RunParams.cpp:2445 と
+            v0.1.13 の原子ペアあたりの kJ 換算では SHIK の試行値が
+            この下限を下回る。振り分けは U / sigma² の評価より前なので、
+            sigma だけを変更しても試行差は受理判定に反映されない。
+            Source/RunParams.cpp:2445 と
             Source/units.h:11 の E/kT 表示は原子ペアあたりの kJ を仮定する
             （1 eV = 1.602176634e-22 kJ）。eV や kJ/mol の表では、
             この表示から物理的な E/kT は得られない。
@@ -3418,14 +3434,37 @@ class RmcPotDatFree:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"
             )
+        existing = None
+        if self._prefer_existing_pair_potential:
+            existing = self.get_pair_potential_settings()
+            if existing is None:
+                raise ValueError("継続計算に必要な [ NBPOT ] TABULATED がありません。")
+            for entry in existing["partials"]:
+                path = Path(entry["filename"])
+                if not path.is_file() or path.stat().st_size == 0:
+                    raise FileNotFoundError(f"継続計算に必要な表がありません: {path}")
+
         files = []
+        configured_elements = None
         if tables is not None:
             if partials is not None:
                 raise ValueError("partials と tables はどちらか一方を指定してください。")
+            elements = self._first_value("GENERAL", "CHEMICAL-SYMBOLS").split()
+            if not elements and existing is None:
+                order = self._config.element_info
+                if isinstance(order, Sequence) and not isinstance(order, str):
+                    configured_elements = [str(symbol).strip() for symbol in order]
+                    elements = configured_elements
+            if not elements or "" in elements or len(set(elements)) != len(elements):
+                raise ValueError(
+                    "CHEMICAL-SYMBOLS または Config.element_info に"
+                    "重複のない CFG の元素順を指定してください。"
+                )
             partials, files = self._set_pair_potential_prepare_tables(
                 tables,
                 sigma,
                 energy_scale,
+                elements,
             )
         elif sigma is not None or energy_scale is not None:
             raise ValueError("sigma と energy_scale は tables に対して指定してください。")
@@ -3446,7 +3485,7 @@ class RmcPotDatFree:
             section["CUTOFF-TAB"] = [self._fmt_number(cutoff_value)]
         section["TEMPERATURE"] = [self._fmt_number(temperature_value)]
 
-        seen_partials = set()
+        requested = {}
         for entry in partials:
             if len(entry) != 4:
                 raise ValueError(
@@ -3456,9 +3495,8 @@ class RmcPotDatFree:
             partial_value = int(partial_index)
             if partial_value < 1:
                 raise ValueError("partial_index は 1 以上で指定してください。")
-            if partial_value in seen_partials:
+            if partial_value in requested:
                 raise ValueError(f"partial_index は重複指定できません: {partial_value}")
-            seen_partials.add(partial_value)
 
             filename_value = str(filename).strip()
             if not filename_value:
@@ -3470,6 +3508,7 @@ class RmcPotDatFree:
                 "scalable": "IND_SIGMA-SCALABLE_FILE",
             }[mode]
 
+            sigma_prefix = ""
             if isinstance(sigma, str):
                 sigma_token = sigma.strip()
                 if not sigma_token:
@@ -3477,6 +3516,7 @@ class RmcPotDatFree:
                 numeric_token = sigma_token.lower()
                 for candidate in ("ms", "m", "s"):
                     if numeric_token.startswith(candidate):
+                        sigma_prefix = candidate
                         numeric_token = numeric_token[len(candidate) :]
                         break
                 try:
@@ -3492,21 +3532,44 @@ class RmcPotDatFree:
                 if sigma_numeric <= 0.0:
                     raise ValueError("sigma は 0 より大きい値を指定してください。")
                 sigma_token = self._fmt_number(sigma_numeric)
+                sigma_numeric = float(sigma_token)
 
+            requested[partial_value] = (
+                mode, sigma_prefix, sigma_numeric, Path(filename_value),
+            )
             section.setdefault(key, []).append(
                 f"{partial_value} {sigma_token} {filename_value}"
             )
+
+        if existing is not None:
+            saved = {
+                entry["partial_index"]: (
+                    entry["sigma_mode"], entry["sigma_prefix"],
+                    entry["sigma"], Path(entry["filename"]),
+                )
+                for entry in existing["partials"]
+            }
+            if (
+                len(saved) != len(existing["partials"])
+                or existing["cutoff"] != cutoff_value
+                or existing["temperature"] != temperature_value
+                or saved != requested
+            ):
+                raise ValueError("継続計算の [ NBPOT ] 設定と指定された表が一致しません。")
+            return
 
         for path, points in files:
             self.write_pair_potential_file(path, points)
 
         previous_sections = self._sections
         self._sections = [
-            (name, values) for name, values in self._sections if name != "NBPOT"
+            (name, values.copy()) for name, values in self._sections if name != "NBPOT"
         ]
         self._sections.append(("NBPOT", section))
 
         try:
+            if configured_elements is not None:
+                self.set_element_info(configured_elements, auto_write=False)
             if self._resolve_auto_write(auto_write):
                 self.write()
         except Exception:
@@ -3522,6 +3585,7 @@ class RmcPotDatFree:
         tables: Mapping[Tuple[str, str], Sequence[Tuple[float, float]]],
         sigma: Optional[float],
         energy_scale: Optional[float],
+        elements: Sequence[str],
     ) -> Tuple[
         List[Tuple[int, str, float, str]],
         List[Tuple[Path, List[Tuple[float, float]]]],
@@ -3534,9 +3598,6 @@ class RmcPotDatFree:
         if not isfinite(energy_scale) or energy_scale <= 0:
             raise ValueError("energy_scale には有限の正数を指定してください。")
 
-        elements = self._first_value("GENERAL", "CHEMICAL-SYMBOLS").split()
-        if not elements or len(set(elements)) != len(elements):
-            raise ValueError("CHEMICAL-SYMBOLS に重複のない元素順を指定してください。")
         dat_path = Path(f"{self._cfg_name}.dat")
         if any(char.isspace() or char == "!" for char in dat_path.stem):
             raise ValueError("表の名前に使用する cfg_name に空白や ! は指定できません。")

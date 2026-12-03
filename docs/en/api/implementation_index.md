@@ -20,7 +20,7 @@ Classes, functions, methods, and their definition locations are listed by RMC_UT
 
 ## `potential`
 
-`ShikPotential` and `tabulate()` for generating SHIK distance–energy tables. {doc}`Generated API <generated/rmc_util.potential>`
+`ShikPotential` and `make_potential()` for generating SHIK distance–energy tables. {doc}`Generated API <generated/rmc_util.potential>`
 
 ## [`rmc_pot`](rmc_pot.md)
 

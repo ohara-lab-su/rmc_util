@@ -13,7 +13,7 @@ rmc_dat.set_maximum_moves([0.01, 0.01])
 rmc_dat.write()
 ```
 
-新規の固定形式ファイルを作成する場合は `use_free_format=False` を指定します。`prefer_existing=True` で既存の `.dat` ファイルがある場合、`use_free_format` の指定よりも既存ファイルの形式判定が優先されます。初期化方法を選ぶ前に既存ファイルを確認してください。
+新規の固定形式ファイルを作成する場合は `use_free_format=False, prefer_existing=False` を指定します。`prefer_existing=True` で既存の `.dat` ファイルがある場合、`use_free_format` の指定よりも既存ファイルの形式判定が優先されます。初期化方法を選ぶ前に既存ファイルを確認してください。
 
 形式別の処理は `rmc_pot_dat_fixed` と `rmc_pot_dat_free` に分かれていますが、通常の入力編集には共通の `RmcPotDat` インターフェースを使用します。FNC とトポロジーの設定には対応する補助モジュールを使用します。配位数や SNC 制約などの自由形式セクションは自由形式の機能を必要とし、固定形式のテキストレコードと互換ではありません。
 
