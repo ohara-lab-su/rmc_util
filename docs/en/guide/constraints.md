@@ -30,7 +30,7 @@ RMC_POT also supports advanced geometric constraints such as common-neighbour co
 
 Section I.Q also describes GROMACS-like interactions and tabulated nonbonding potentials. These are not equivalent to geometric constraints. In particular, check exclusions and possible double counting of intramolecular interactions.
 
-For a tabulated-potential setup, see the [SHIK external-table example](../tutorial/constraints.md#shik-zeolite).
+Use the {ref}`potential selection table <classical-potential-options>` to find the {ref}`SHIK external-table setup <shik-zeolite>` or the {ref}`Thomas TOP and LJ setup <thomas-zeolite>`.
 
 ## Configuration and evaluation
 

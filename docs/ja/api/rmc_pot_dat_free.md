@@ -841,7 +841,7 @@ v0.1.13 から `tables=` の呼び出しを移行するときは、出力のエ�
 
 新規計算では `RmcPotDat.init(prefer_existing=False)` で DAT を生成します。`prefer_existing=True` で表ポテンシャルを指定すると、保存済み DAT の `[ NBPOT ]` と同じ設定・参照表を使用します。設定が異なる場合や、参照表がないか空の場合は停止します。
 
-[SHIK の外部表入力例と不具合報告](../tutorial/constraints.md#shik-zeolite)
+{ref}`SHIK の外部表入力例と不具合報告 <shik-zeolite>`
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None)`
 
@@ -871,9 +871,13 @@ TABULATED ``[ NBPOT ]`` pair potential を削除する。
 
 ``[ NBPOT ]`` の Lennard-Jones 非結合ポテンシャル設定を返す。
 
-### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None)`
+### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None)`
 
 マニュアルの ``[ NBPOT ] / NB-TYPE=LJ`` を設定する。
+
+`sigma_mixing="arithmetic"` は `LJ-SIG-AMEAN` と epsilon の幾何平均を指定します。既定の `"geometric"` は `LJ-SIG-GMEAN` を出力します。`overall_sigma` は結合・非結合の共通の重み `SIGMA-OVERALLPOT` を設定します。vdW・Coulomb の個別重みとはいずれか一方を指定します。
+
+`set_lj_potential()` が生成するのは、原子型別の LJ の距離パラメーターと井戸の深さから混合する入力です。RMC_POT は `LJ-C6-EACH` と `LJ-CPOW-EACH` によるペア別係数の直接入力も受け付けますが、このメソッドにはそれらを指定する引数がありません。
 
 ### `get_custom_move(self)`
 
@@ -2265,6 +2269,8 @@ Notes:
 | `scale_14_vdw` | `Union[int, float]` |
 | `scale_14_coul` | `Optional[Union[int, float]]` |
 | `chi_lowlimit_ratio` | `Optional[Union[int, float]]` |
+| `sigma_mixing` | `str` |
+| `overall_sigma` | `Optional[Union[int, float, str]]` |
 | `auto_write` | `Optional[bool]` |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3634`。

@@ -30,7 +30,7 @@ RMC_POT には共通近接原子などの高度な幾何学的制約があり、
 
 また、マニュアル I.Q には GROMACS 型の相互作用や表形式の非結合ポテンシャルを用いる機能が記載されています。これらは幾何学的制約と同一の扱いではありません。特に分子内相互作用の二重計上や排除相互作用の扱いを確認してください。
 
-表形式ポテンシャルの設定手順は [SHIK の外部表入力例](../tutorial/constraints.md#shik-zeolite) を参照してください。
+{ref}`ポテンシャルの選択表 <classical-potential-options>` から、{ref}`SHIK の外部表入力 <shik-zeolite>` と {ref}`Thomas の TOP・LJ 入力 <thomas-zeolite>` の手順に進めます。
 
 ## 設定と評価の注意
 
