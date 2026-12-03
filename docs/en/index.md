@@ -14,6 +14,7 @@ RMC_UTIL is a Python library for preparing and editing RMC_POT input files, runn
 
 User Guide <guide/index>
 Tutorial <tutorial/index>
+Classical potentials <potentials>
 API Reference <api/index>
 RMC Theory and File Formats <reference/index>
 ```

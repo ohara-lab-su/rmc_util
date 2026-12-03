@@ -11,7 +11,7 @@
 
 - **Thomas 力場の入力を追加**。既知の Na アルミノケイ酸塩骨格について、CFG 順の元素と確認済みの周期 T–O 結合から、`ThomasPotential` が架橋酸素の型、電荷、調和結合・角度を組み立てる。既存の TOP 出力と RMC_POT 標準の LJ＋Coulomb を使い、与えた骨格の結合を保ちながら形状を緩和する。Thomas, Nag, Yadav, Uniyal, Uma, Subramanian, *A new empirical potential for zeolite with variable Si/Al ratio: Simulations vs. experiments*, *Microporous and Mesoporous Materials* **300**, 110119 (2020) の式 (1) の結合・角度、式 (2) の非結合項、式 (3)–(4) の酸素型と表 1–2 を使用。RMC_POT の調和形式に合わせて係数の 1/2 と距離単位を換算した。配布例は Urey–Bradley 項を省き、Lorentz–Berthelot 則と明示した除外・カットオフを使う近似である。 [Thomas らの原論文](https://doi.org/10.1016/j.micromeso.2020.110119)
 - **SHIK の定義元を明示**。`rmc_util.potential_shik.ShikPotential` で、Sundararaman, Huang, Ispas, Kob, *New interaction potentials for alkali and alkaline-earth aluminosilicate glasses*, *J. Chem. Phys.* **150**, 154505 (2019) の式 (1)–(3) と表 1–2 に基づく Na–Si–Al–O の距離表を生成する。Buckingham 型短距離項、短距離反発、Wolf 型静電項を使い、骨格結合の指定がない酸化物ガラス・融体などに適する。式、係数、外部表の出力方式および旧 import・`tabulate()` の互換性は維持した。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
-- **既存の入力クラスを再利用**。自由形式の `set_lj_potential()` で LJ の距離パラメーターに算術平均を指定でき、結合・非結合に共通の `SIGMA-OVERALLPOT` も選べる。従来の幾何平均・個別重みを既定で維持し、配布版 `rmc_init.py` に Thomas と SHIK の選択例を併記した。標準の結合・非結合項、外部距離表、学習済み AENET の入力範囲を文書化した。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058)・[選択と入力の手順](docs/ja/tutorial/constraints.md)
+- **既存の入力クラスを再利用**。自由形式の `set_lj_potential()` で LJ の距離パラメーターに算術平均を指定でき、結合・非結合に共通の `SIGMA-OVERALLPOT` も選べる。従来の幾何平均・個別重みを既定で維持し、配布版 `rmc_init.py` に Thomas と SHIK の選択例を併記した。標準の結合・非結合項、外部距離表、学習済み AENET の入力範囲を文書化した。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058)・[選択と入力の手順](docs/ja/potentials.md)
 - **確認範囲**。両力場の入力準備をメモリ上で確認した。Thomas の RMC 実行や物性の再現は未確認。
 
 ## v0.1.15
@@ -19,12 +19,12 @@
 - SHIK のポテンシャル生成メソッドを `ShikPotential.make_potential()` に改名した。原論文の式から距離・エネルギーの eV 表を生成する。旧名 `tabulate()` は同じ実装を呼ぶ互換名として残した。
 - 配布版 `rmc_init.py` は新規計算に `prefer_existing=False` を明示する。新規 DAT で `CHEMICAL-SYMBOLS` が未設定の場合は、`config.yml` の `element_info` の原子種順でキーと表参照を生成する。
 - 表ポテンシャルを指定した継続計算（`prefer_existing=True`）は、保存済みの `[ NBPOT ]` 設定と参照表を使用する。設定の欠損・不一致や参照表の欠損・空ファイルはエラーになる。
-- Linux 版 RMC_POT v2023.1 では、旧 kJ/原子ペア表の寄与が試行更新の `1e-10` しきい値を下回ると、受理判定が使う配列に反映されない。しきい値は `U / sigma²` の評価より前に適用されるため、`sigma` だけを変更しても旧表の問題は解消しない。 [SHIK の入力例と根拠](docs/ja/tutorial/constraints.md#shik-zeolite)
+- Linux 版 RMC_POT v2023.1 では、旧 kJ/原子ペア表の寄与が試行更新の `1e-10` しきい値を下回ると、受理判定が使う配列に反映されない。しきい値は `U / sigma²` の評価より前に適用されるため、`sigma` だけを変更しても旧表の問題は解消しない。 [SHIK の入力例と根拠](docs/ja/potentials.md#shik-zeolite)
 
 ## v0.1.14
 
 - 自由形式 DAT の計算済み表に対するエネルギーの自動換算を修正。v0.1.13 が原子ペアあたりの kJ で出力した SHIK の表は、Linux 版 RMC_POT v2023.1 の試行時の内部しきい値を下回り、エネルギー差がポテンシャル判定に反映されなかった。`tables=` では `energy_scale` を明示し、そのスケールに合わせて `sigma` を指定する。配布版の `rmc_init.py` は `energy_scale=1.0` で eV 表を出力し、`sigma=0.237009665774` を使う。既存の表は `partials=` で参照できる。
-- 完了ラン `05_chik_ev` で eV 表がポテンシャル判定に反映されたことを確認した。ソースの該当箇所、`E/kT` 表示の注意、採用した力場と RMC_POT の文献を記録した。 [SHIK 入力例と不具合報告](docs/ja/tutorial/constraints.md#shik-zeolite)
+- 完了ラン `05_chik_ev` で eV 表がポテンシャル判定に反映されたことを確認した。ソースの該当箇所、`E/kT` 表示の注意、採用した力場と RMC_POT の文献を古典ポテンシャルのページに記録した。 [SHIK 入力例と不具合報告](docs/ja/potentials.md#shik-zeolite)
 
 ## v0.1.13
 

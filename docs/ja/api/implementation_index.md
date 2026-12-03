@@ -18,9 +18,12 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 - 関数 `install_scripts()`（定義行 53）
 - 関数 `main()`（定義行 114）
 
-## `potential`
+## 古典ポテンシャル
 
-SHIK の距離–エネルギー表を計算する `ShikPotential` と `make_potential()`。 {doc}`API 自動生成ドキュメント <generated/rmc_util.potential>`
+- `rmc_util.potential_shik.ShikPotential.make_potential()` は SHIK の距離–エネルギー表を生成します。`rmc_util.potential.ShikPotential` は従来の import パスです。
+- `rmc_util.potential_thomas.ThomasPotential` は `from_file()` で結合表を読み、`make_potential()` で TOP と LJ の設定を用意します。
+
+設定手順と適用範囲は [古典ポテンシャル](../potentials.md) を参照してください。
 
 ## [`rmc_pot`](rmc_pot.md)
 
