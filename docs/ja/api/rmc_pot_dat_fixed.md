@@ -623,23 +623,11 @@ Args:
 
 ### `get_scale_factor(self)`
 
-13 行目（scale factor）を取得する。
-
-Notes:
-    - 実験 S(Q) や F(Q) に対してスケールを合わせるための係数。
-      シミュレーション出力を実験データと正規化するために使用される。
-    - 一般的な初期値は 1.0。
-
-Returns:
-    float: スケーリング因子。
+標準の X 線1件の配置で、物理13行目にある実験値から引く定数を返します。
 
 ### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None)`
 
-13 行目（scale factor）を設定する。
-
-Args:
-    value (float): スケーリング因子。
-    auto_write (bool | None): True で即時保存。
+標準の X 線1件の配置で、物理13行目に減算定数を設定します。通常ビルドでは、実験ファイルの第2列が `S(Q)` なら `1.0`、`S(Q)-1` なら `0.0` を指定します。`auto_write=True` で即時保存します。
 
 ### `get_sigma_factor(self)`
 
@@ -1034,8 +1022,8 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `set_exp_filename()` | 1160 | 11 行目（実験データファイル名）を更新する（旧来固定フォーマット）。 |
 | `get_exp_range()` | 1193 | 12 行目（実験データの読み込み範囲）を取得する。 |
 | `set_exp_range()` | 1239 | 12 行目（実験データの読み込み範囲）を更新する。 |
-| `get_scale_factor()` | 1270 | 13 行目（scale factor）を取得する。 |
-| `set_scale_factor()` | 1284 | 13 行目（scale factor）を設定する。 |
+| `get_scale_factor()` | 1290 | 標準 X 線1件の物理13行目から減算定数を取得する。 |
+| `set_scale_factor()` | 1294 | 標準 X 線1件の物理13行目に減算定数を設定する。 |
 | `get_sigma_factor()` | 1299 | 14 行目（standard deviation / temperature factor）を取得する。 |
 | `set_sigma_factor()` | 1327 | 14 行目（standard deviation / temperature factor）を設定する。 |
 | `get_flag_15()` | 1343 | 15 行目（boolean flag 1）を取得する。 |

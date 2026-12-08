@@ -31,7 +31,20 @@ rmc_dat.set_qn_constraint(
 
 [API: 自由形式](../api/rmc_pot_dat_free.md) / [FNC](../api/rmc_pot_dat_fnc.md) / [topology](../api/rmc_pot_dat_top.md)
 
+<a id="snc-dat"></a>
+
 ## SNC / Qn：ネットワーク形成
+
+SNC を使うには `_ADVANCED_GEOM_CONST` を有効にした本体と自由形式 DAT が必要です。次は SiO₂ の配布例にある Q4 の直接編集です。Q5、Q3 も指定する場合は `[ SNC ]` を別々に追加し、それぞれ `5 0.002 0.04`、`3 0.004 0.04` を `COORDNUM_FRACT_SIGMA` に書きます。
+
+```text
+[ SNC ]
+CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80
+STYPE_FROM_TO = 1 1.45 1.80
+COORDNUM_FRACT_SIGMA = 4 0.994 0.04
+```
+
+最初のレコードは中心型、第一近接型、距離の下限・上限 [Å] です。 `STYPE_FROM_TO` は第二近接の型と距離の範囲を表し、Si、Al の両方を候補とする場合は型ごとに記述します。
 
 SNC は単なる第一近接配位数とは異なり、中心原子―第一近接原子―第二近接原子の連結を評価します。`coordination_number` は条件を満たす第一近接原子の数、`fraction` は条件を満たす中心原子の目標割合（0～1）です。各 `index` は独立した `[ SNC ]` セクションに対応します。
 
@@ -83,8 +96,21 @@ rmc_dat.set_qn_constraint(
 
 Al–O–Al の連結を SNC の第二近接候補から除外する場合は、Al 中心の `second_neighbors` を `[(1, 1.40, 1.90)]` とします。これは第二近接候補の指定であり、結合相手の個別原子番号を固定する FNC とは異なります。RMC_POT マニュアル I.O.2、自由形式 `[ SNC ]` を参照してください。
 
+<a id="aenet-dat"></a>
+
 (ann-input)=
 ## ANNポテンシャル（自由形式）
+
+次の自由 DAT は下の Python 呼び出しと同じ設定です。型番号は1始まりで `CHEMICAL-SYMBOLS` および CFG の順に合わせます。`CUTOFF-AENET` を省略すると学習済みモデルのカットオフを使います。固定形式にはこの入力セクションがありません。
+
+```text
+[ AENET ]
+IND_ANN-FILE_TYPE-NAME = 1 Si.nn Si
+IND_ANN-FILE_TYPE-NAME = 2 O.nn O
+WRITE-ATOMIC-ENERGY = 1
+AENET-STEP = 1
+SIGMA = 1.0
+```
 
 ```python
 rmc_dat.set_aenet_potential(

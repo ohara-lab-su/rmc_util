@@ -7,10 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-## Unreleased
+## v0.1.19
 
-- Expanded direct fixed- and free-format DAT examples and their Python equivalents. Documented how periodic and non-periodic calculations differ in density, initial configuration, and radial histograms.
+- **Register X-ray partial scattering weights.** `RmcPotDat.set_xray_weights()` uses the supplied atom-type count to validate point counts, columns, and normalization in an experimental file with Q-dependent coefficients. In fixed format it sets the filename when X-ray is the first experimental block. In free format it sets the filename and `READ-COEFFS = 1` on the chosen XRD dataset. The experimental file is preserved. [X-ray input examples](docs/en/tutorial/input_editing.md)
+- **Added examples for weighted data.** The bundled `rmc_init.py` and bilingual documentation cover direct fixed- and free-format DAT editing, the Python API, subtraction constants, sigma, partial weights, and comparison of `.expt`, `.pfq`, and `.fit` output.
+- Added bilingual README mappings between fixed DAT, free DAT, and Python for the bundled `rmc_init.py` settings, including commented examples. They cover periodic and non-periodic inputs, experimental data, swaps and history, FNC and TOP, geometric constraints, and potentials.
 - Free-format `set_fnc_switch(3)` writes `FNC-TYPE = MOVE_IN`, the spelling accepted by v2023.1. The Python reader also accepts the previous `MOVE-IN` spelling.
+- **Validation scope.** Python checks used all 1,065 points of an experimental file to verify registration in fixed format and free `#002` and `#003`, independent updates of multiple XRD datasets, and rejection of invalid input. RMC_POT was not rerun for this change.
 
 ## v0.1.18
 

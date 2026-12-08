@@ -50,6 +50,12 @@ Args:
 
 既存 DAT を開くときは、ファイル内の値を保持します。Config は新規作成時の初期値です。
 
+### `set_xray_weights(path, *, number_of_types, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+
+外部の部分散乱重み付き X 線 F(Q) ファイルを検証して DAT に登録します。相対パスは計算ディレクトリを基準とします。`number_of_types` は係数の作成に使った原子型数、`sum_tolerance` は各行の重みの和と1との差の絶対許容差です。`auto_write=None` は編集オブジェクトの既定に従います。不正な実験ファイル形式や対象セットの設定は `ValueError` になります。
+
+自由形式は XRD を `xrd_index`（0始まり）で選び、`DATAFILE` と `READ-COEFFS = 1` を書きます。固定形式は先頭の実験ブロックが X 線の場合にファイル名を書きます。元の実験データ、点範囲、減算定数、σは維持します。 {ref}`X 線の設定例 <xray-weights>`
+
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
 指定した球半径 [Å] と初期配置の中心合わせを DAT に設定し、原子系 CFG v3 の総原子数から球密度も書きます。同じ呼び出しで固定・自由の両形式を設定します。固定形式の自動配置は、追加の拘束レコードがない実験0件・標準X線1件に対応します。
@@ -85,11 +91,12 @@ Notes:
 | `set_free_format()` | 55 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
 | `set_cfg_name()` | 71 | 読み書き対象の構成名を変更する。 |
 | `init()` | 82 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
-| `is_free_format()` | 155 | 現在使用中の実体が自由形式かどうかを返す。 |
+| `set_xray_weights()` | 163 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
+| `is_free_format()` | 354 | 現在使用中の実体が自由形式かどうかを返す。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：181 行
+- 定義位置：379 行
 - 説明：自由形式 DAT を選択し、基本設定を書き込む利用例。
 
 ## ソースコードに基づく引数・戻り値一覧

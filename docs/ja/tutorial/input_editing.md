@@ -130,6 +130,119 @@ rmc_dat.write()
 
 球状非周期試料の固定・自由 DAT の直接編集と Python 設定は、{ref}`非周期入力ガイド <noper>` を参照してください。
 
+<a id="xray-dat"></a>
+
+(xray-weights)=
+## X 線実験ファイルの部分散乱重みを使う
+
+RMC_POT v2023.1 の X 線 F(Q) フィットでは、実験ファイルの1行目に点数、2行目にタイトル、3行目以降に `Q [Å⁻¹]  実験値  w11  w12 ...` を書きます。原子型数を `t` とすると重みは `t(t+1)/2` 列です。2型なら `11, 12, 22`、3型なら `11, 12, 13, 22, 23, 33` の順。型数と型順は係数の作成条件と CFG で揃えます。たとえば Ni、Fe の順で作成した2型のファイルは Ni–Ni、Ni–Fe、Fe–Fe の順です。
+
+各 Q で、本体は `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]` を計算します。外部係数は濃度の掛け直し、異種ペアの2倍化、自動規格化を行わずに使います。通常は各行で係数の和を1に揃えます。`SIGMA` はこの全計算値と実験値の残差に対するデータセット単位の設定です。通常の χ² は残差二乗和を `SIGMA²` で割ります。このファイル形式に Q ごとの測定誤差を追加する欄はありません。
+
+### 固定 DAT を直接編集する
+
+通常ビルドで X 線1件だけなら、物理10行目の件数から次のように書きます。実際の DAT ではこの後に拘束・計算条件を続けます。先行データセットがある場合は件数と X 線ブロックの実際の位置を確かめます。
+
+```text
+0 0 1 0          ! GR, ND, XRD, EXAFS の件数
+Ni3Fe1_08W.xsq
+1 1065          ! 使用点範囲、1始まりで両端を含む
+1.0             ! 実験値から引く定数
+0.01            ! SIGMA の例
+.false.         ! 振幅の再規格化
+.false.         ! 定数背景
+.false.         ! 一次背景
+.false.         ! 二次背景
+```
+
+固定形式の X 線 F(Q) は常に実験ファイルから係数を読みます。モード指定の行は追加しません。
+
+### 自由 DAT を直接編集する
+
+`#003` の対象 `[ EXP ]` に次を書きます。`SIGMA` は例の値なので比較するデータと制約に合わせます。
+
+```text
+[ EXP ]
+TYPE = XRD
+DATAFILE = Ni3Fe1_08W.xsq
+READ-COEFFS = 1
+POINT-RANGE = 1 1065
+CONST-SUBTRACT = 1.0
+SIGMA = 0.01
+RENORM = 0
+POLY-BACK-FLAGS = 0 0 0 0
+```
+
+`READ-COEFFS` の省略時は `#002` が外部係数、`#003` が内蔵計算です。明示するなら `1` が外部、`0` が内蔵です。内蔵計算は `[ GENERAL ]` に CFG 型順の `CHEMICAL-SYMBOLS` を指定し、CFG の型別濃度と内蔵の原子散乱因子から係数を求めます。`0` の場合、F(Q) ファイルの右列は読み飛ばされ、2列のファイルも使えます。`FPRIME-INDEX_FPRIME` は内蔵計算の固定異常分散補正で、外部の F(Q) 係数とは併用できません。I(Q) フィットで `READ-COEFFS = 1` を使う場合、右列に書くのは部分係数ではなく原子型ごとの未規格化散乱因子です。
+
+### Python で登録する
+
+既存の X 線1件の DAT を開く例です。配布版テンプレートから新規生成する場合も、X 線ブロックを用意してから同じ setter を呼びます。
+
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=False)
+dat.init()  # 準備済み DAT の固定・自由形式を引き継ぐ
+dat.set_xray_weights("Ni3Fe1_08W.xsq", number_of_types=2)
+dat.set_exp_range(1, 1065, auto_write=False)
+dat.set_scale_factor(1.0, auto_write=False)  # 実験値から引く定数
+dat.set_sigma_factor(0.01, auto_write=False)
+dat.write()
+```
+
+`set_xray_weights()` は、点数、列数、有限値、正で昇順の Q、重みの和を先に検証し、実験ファイル名を DAT に設定します。和の既定許容差は `1e-5` で `sum_tolerance` で指定できます。試料の CFG を読み取らず、原子型数を明示して検証します。元ファイルは保持します。自由形式の複数セットでは、XRD だけを数えた `xrd_index=1` が2件目に当たります。`set_exp_range()` 等の従来 API は最初の `[ EXP ]` が対象なので、他のセットの範囲・減算・σ は対象のセクションで設定します。固定形式で先頭の実験ブロック以外を設定するときは DAT を直接編集します。
+
+**第2列の規約**。通常ビルドでは第2列が `S(Q)` なら減算定数を1、すでに `S(Q)-1` なら0とします。元ファイルに減算を適用済みなら DAT で重ねて引きません。`MULQ=0` でビルドした本体は `Q[S(Q)-1]` に対応する入力を使うため、`S(Q)` から1を引くだけではその量に変換できません。
+
+**実行後の確認**。同じセットと保存時点で `.expt` の採用した係数と減算後の観測値を確認します。`.expt` の係数と `.pfq` の部分値を Q ごとに内積した結果が `.fit` の全計算値に合うことを確認できます。出力の丸めを考慮し、Q とペア列の順序を揃えます。根拠はマニュアル I.A（E2–E4）、II.C、II.E.3 と v2023.1 の `ExptsData.cpp`、`CalcData.cpp`、`ChiSquared.cpp` です。
+
+<a id="fnc-top-settings"></a>
+
+## 距離 FNC と TOP の設定を切り替える
+
+固定形式の標準 X 線1件・追加拘束なしの DAT では、物理23行目が FNC スイッチです。`0` で無効、`3` で距離 FNC、`4` で TOP を使う設定です。実験・拘束のレコードが増えるとスイッチの位置が移ります。固定の `set_fnc_switch()` は物理23行目を編集するため、標準外の並びは実際の位置を確認して手編集します。
+
+自由形式の距離 FNC は `[ GENERAL ]` に `FNC-TYPE = MOVE_IN` を書き、`[ BPOT ]` を外します。TOP は `[ GENERAL ]` に `FNC-TYPE = NONE` を設定し、`[ BPOT ]` を追加します。本体に必要な追加オプションがある場合は固定のスイッチ行、または自由の `[ BPOT ] COMP-OPTION` に指定します。無効にする場合は `FNC-TYPE = NONE` とし、`[ BPOT ]` を外します。
+
+```python
+# 距離 FNC を使う例。sample.fnc を計算ディレクトリに用意する。
+dat.set_fnc_switch(3, auto_write=False)
+dat.set_fnc_distance_ranges({1: (1.20, 1.80)})  # FNC 型1の rmin・rmax [Å]。
+dat.write()
+```
+
+`.fnc` を直接編集する場合は、`No. of possible rmin-rmax pairs:` の次が型数、その次の2行が型順の `rmin` と `rmax` です。型1だけなら次のように書きます。既存の原子番号、近接番号、型番号は保持します。
+
+```text
+No. of possible rmin-rmax pairs:
+1
+1.20
+1.80
+```
+
+距離 FNC に代えて TOP を使うときは `dat.set_fnc_switch(4)` を指定し、結合・角度などを `.top` に用意します。DAT の設定はファイルを選ぶ操作です。 [FNC の入出力 API](../api/rmc_pot_dat_fnc.md)・[TOP の入出力 API](../api/rmc_pot_dat_top.md)・[Thomas の TOP と LJ の例](../potentials.md#thomas-zeolite)
+
+<a id="history-swap-settings"></a>
+
+## 履歴と移動を設定する
+
+標準の X 線1件の固定 DAT では、26行目が1回に動かす原子数、27行目が履歴バッファのサイズ、28行目が履歴保存の倍率です。自由形式で通常の1原子移動を使う場合は `[ CUSTMOVE ]` を置きません。`set_num_atoms_per_move(1)` は通常の自由 DAT にこのセクションを追加しません。複数原子を動かすカスタム移動では `[ CUSTMOVE ] NMOVED-ATOMS` と、本体側で対応する移動の定義が必要です。
+
+自由 DAT の `[ GENERAL ]` に `HST_BUFFSIZE = 200` と `HST-STEP-FACTOR = 1` を置く設定は `set_history_buffer_size(200)` と `set_display_update_interval(1)` に対応します。履歴の倍率は `SAVE-TIME` を基準とします。
+
+交換を無効にする固定レコードは `0 0`（2型の場合）、自由 DAT は `[ SWAP ]` を省略します。両形式の Python は `set_swap_settings(0.0, 0)` を使えます。自由形式で `set_swap_settings(0.1, 1)` を呼ぶと、次の設定を出力します。
+
+```text
+[ SWAP ]
+FRACT = 0.1
+PAIRS = ALL
+```
+
+固定の同名 setter は割合を整数化します。固定 DAT の2型で小数の割合を使うなら、標準 X 線1件の物理32行目に `0.1 1` と書きます。型が増える場合は異種ペアごとのフラグを型順に並べます。
+
+<a id="geometry-dat"></a>
+
 ## 角度分布と配位数を追加する
 
 上の SiO₂ 例で、型1の Si に型2の O が4配位する設定例です。近接距離の範囲は Å、配位の割合は0〜1です。角度は度で指定し、ガウス幅は `cos θ` 空間の値です。

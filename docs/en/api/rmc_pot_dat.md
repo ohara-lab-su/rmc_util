@@ -50,6 +50,12 @@ Args:
 
 Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
 
+### `set_xray_weights(path, *, number_of_types, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+
+Validate an X-ray F(Q) file with external partial scattering weights and register it in a DAT. Relative paths are resolved from the run directory. `number_of_types` is the type count used to prepare the weights. `sum_tolerance` is the absolute tolerance for each row's weight sum relative to 1. `auto_write=None` uses the editor's default. Invalid data or incompatible dataset settings raise `ValueError`.
+
+For free format, select the XRD dataset with `xrd_index` (zero-based) and write `DATAFILE` and `READ-COEFFS = 1`. For fixed format, set the filename when X-ray is the first experimental block. The original experimental file, point range, subtraction constant, and sigma are preserved. {ref}`X-ray setup examples <xray-weights>`
+
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
 Set the radius in Å and the initial centering option, and write the sphere density calculated from the atom count in the atomic CFG v3 file. Use this operation for either DAT format. Automatic fixed-format placement supports zero datasets and the standard one-XRD layout without additional constraint records.
@@ -85,11 +91,12 @@ Notes:
 | `set_free_format()` | 55 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
 | `set_cfg_name()` | 71 | Changes the configuration name used for reading and writing. |
 | `init()` | 82 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
-| `is_free_format()` | 155 | Returns whether the currently used underlying implementation is free-format. |
+| `set_xray_weights()` | 163 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
+| `is_free_format()` | 354 | Returns whether the currently used underlying implementation is free-format. |
 
 ### Module Function `main()`
 
-- Definition line: 181
+- Definition line: 379
 - Description: Usage example that selects free-format DAT and writes basic settings.
 
 ## Argument and Return Type List Based on Source Code

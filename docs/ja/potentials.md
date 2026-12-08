@@ -45,6 +45,16 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 
 配布版 `rmc_init.py` の「古典ポテンシャル」欄に、SHIK の外部表を使う設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
 
+**DAT を直接編集する場合**。計算ディレクトリに表を用意し、次のように登録します。`IND_SIGMA_FILE` の3値は部分ペア番号、表と同じ尺度で選んだ重み、ファイル名です。下は Si–Si（ペア1）の行を示す抜粋です。配布例の4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順で全10ペアの表を参照します。
+
+```text
+[ NBPOT ]
+NB-TYPE = TABULATED
+CUTOFF-TAB = 10
+TEMPERATURE = 298
+IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot
+```
+
 ```python
 from rmc_util.potential_shik import ShikPotential
 
@@ -146,3 +156,21 @@ rmc_dat.set_lj_potential(**lj_settings)
 ```
 
 `make_potential()` はメモリ上で TOP と LJ 設定を組み立てます。TOP の保存は `write()` で明示し、すでに同名 TOP がある場合は新規の生成を拒否します。配布例の 12 Å、1–2/1–3 除外、Lorentz–Berthelot は初回比較の条件です。原著の非結合の全設定は本文だけでは確定できず、v2023.1 の角度入力は Urey–Bradley 距離項を持たないため、省略しています。力場の完全な再現や Thomas の RMC 実行結果の検証は含まれません。 [自由形式 DAT API](api/rmc_pot_dat_free.md)・[公式マニュアル](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
+**DAT を直接編集する場合**。`sample.cfg` に対応する `sample.top` を用意し、`[ GENERAL ]` に `FNC-TYPE = NONE` を設定します。次は力場型が `Si, Al, O_Si, O_Al, Na` の順にすべて現れる TOP の例です。`LJ-SIG-AMEAN` は距離パラメーター [Å] の算術平均、`LJ-EPS-GMEAN` は井戸の深さ [kJ/mol] の幾何平均に対応します。`SIGMA-OVERALLPOT` は結合・非結合に共通する重みで、例の `1.0` は使う計算に合わせて選びます。
+
+```text
+[ BPOT ]
+
+[ NBPOT ]
+NB-TYPE = LJ
+NGR-TYPES = 5
+CUTOFF-VDW_COUL = 12 12
+LJ-SIG-AMEAN = 3.92 3.92 3.15 3.15 2.43
+LJ-EPS-GMEAN = 2.51 2.72 0.64 0.64 0.67
+SIGMA-OVERALLPOT = 1.0
+LJ-POW = 12
+1-4-SCALE-VDW_COUL = 1 1
+```
+
+結合・角度、型ごとの電荷、除外段数は `.top` 側に記載します。TOP の力場型が一部しか現れない場合は、`NGR-TYPES` と両方の LJ 列を、実際に現れる型の数と順序に揃えます。

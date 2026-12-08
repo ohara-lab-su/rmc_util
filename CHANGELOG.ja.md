@@ -7,10 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-## 未リリース
+## v0.1.19
 
-- 固定・自由 DAT の直接編集と Python の設定例を拡充し、周期系と非周期系の密度、初期配置、動径ヒストグラムの違いを記載しました。
+- **X 線部分散乱重みを登録**。`RmcPotDat.set_xray_weights()` は、原子型数を明示して、Q ごとの係数を含む実験ファイルの点数・列数・規格化を検証します。固定形式では先頭の実験ブロックが X 線の場合にファイル名を設定し、自由形式では選択した XRD セットにファイル名と `READ-COEFFS = 1` を書きます。元の実験ファイルは保持します。 [X 線の入力例](docs/ja/tutorial/input_editing.md)
+- **重み付きデータの設定例を追加**。配布版 `rmc_init.py` と日英の文書に、固定・自由 DAT の直接編集と Python の手順、減算定数・σ・部分重みの意味、`.expt`・`.pfq`・`.fit` の照合方法を記載しました。
+- 配布 `rmc_init.py` のコメント例を含め、固定・自由 DAT と Python の対応を日英 README に掲載しました。周期・非周期の基本条件、実験データ、交換・履歴、FNC・TOP、幾何学的制約とポテンシャルの対応形式と入力例を確認できます。
 - 自由形式の `set_fnc_switch(3)` は、v2023.1 が受け付ける `FNC-TYPE = MOVE_IN` を書きます。旧 Python が保存した `MOVE-IN` も読めます。
+- **確認範囲**。実験ファイルの全1,065点を用い、固定と自由 `#002`・`#003` の登録、複数 XRD の個別更新、不正入力の拒否を Python で確認しました。今回の変更に対する RMC_POT 本体の再実行は未実施です。
 
 ## v0.1.18
 

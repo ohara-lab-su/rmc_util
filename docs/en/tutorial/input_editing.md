@@ -130,6 +130,119 @@ For complete parameter examples, including different atom-type counts and struct
 
 For direct fixed- and free-format edits and Python setup for a non-periodic sphere, see the {ref}`non-periodic input guide <noper>`.
 
+<a id="xray-dat"></a>
+
+(xray-weights)=
+## Use partial scattering weights from an X-ray data file
+
+For an X-ray F(Q) fit in RMC_POT v2023.1, put the point count on line 1, a title on line 2, and `Q [Å⁻¹]  observation  w11  w12 ...` on each subsequent line. For `t` atom types, there are `t(t+1)/2` weights per row. The order is `11, 12, 22` for two types and `11, 12, 13, 22, 23, 33` for three. Match the CFG type count and order to those used to prepare the weights. For example, a two-type file prepared in Ni, Fe order has weights for Ni–Ni, Ni–Fe, and Fe–Fe in that order.
+
+At each Q, RMC_POT calculates `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]`. It uses the supplied weights directly, without applying concentrations again, doubling mixed-type terms, or renormalizing. Ordinary normalized weights sum to 1 on each row. `SIGMA` controls the dataset's residual contribution. For ordinary χ², the sum of squared residuals is divided by `SIGMA²`. This file format has no field for a pointwise measurement uncertainty.
+
+### Edit a fixed DAT directly
+
+For one X-ray dataset in a standard build, start at physical line 10. Continue with the constraint and run records in the complete DAT. If there are preceding datasets, check the counts and the actual position of the X-ray block.
+
+```text
+0 0 1 0          ! GR, ND, XRD, EXAFS counts
+Ni3Fe1_08W.xsq
+1 1065          ! First and last points, 1-based and inclusive
+1.0             ! Constant to subtract from the observations
+0.01            ! Example SIGMA
+.false.         ! Amplitude renormalization
+.false.         ! Constant background
+.false.         ! Linear background
+.false.         ! Quadratic background
+```
+
+Fixed-format X-ray F(Q) always reads the weights from the experimental file. The fixed block has no coefficient-mode record.
+
+### Edit a free DAT directly
+
+Add the following to the target `[ EXP ]` in a `#003` file. Choose `SIGMA` for the data and constraints you are fitting. The value here is an example.
+
+```text
+[ EXP ]
+TYPE = XRD
+DATAFILE = Ni3Fe1_08W.xsq
+READ-COEFFS = 1
+POINT-RANGE = 1 1065
+CONST-SUBTRACT = 1.0
+SIGMA = 0.01
+RENORM = 0
+POLY-BACK-FLAGS = 0 0 0 0
+```
+
+When `READ-COEFFS` is omitted, `#002` reads file weights and `#003` calculates weights internally. Set `1` to read the file or `0` to calculate. For internal calculation, supply `CHEMICAL-SYMBOLS` in CFG type order under `[ GENERAL ]`. RMC_POT uses the type concentrations in the CFG and its atomic scattering factor table. With `0`, RMC_POT skips the right-hand columns of an F(Q) file, so two columns suffice. `FPRIME-INDEX_FPRIME` supplies a fixed anomalous dispersion correction for internal calculation and is incompatible with external F(Q) weights. In I(Q) mode, `READ-COEFFS = 1` expects unnormalized atomic scattering factors, one per type.
+
+### Register weights with Python
+
+This example opens an existing one-XRD DAT. For newly generated input, call the same setter after preparing the XRD block.
+
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=False)
+dat.init()  # Use the format of the prepared DAT.
+dat.set_xray_weights("Ni3Fe1_08W.xsq", number_of_types=2)
+dat.set_exp_range(1, 1065, auto_write=False)
+dat.set_scale_factor(1.0, auto_write=False)  # Constant to subtract.
+dat.set_sigma_factor(0.01, auto_write=False)
+dat.write()
+```
+
+`set_xray_weights()` checks the point count, column count, finite values, positive increasing Q, and row sums before setting the experimental file in the DAT. The default absolute sum tolerance is `1e-5`, adjustable through `sum_tolerance`. Supply the number of atom types used to prepare the weights. The check works independently of the CFG and preserves the experimental file. In a free DAT, `xrd_index=1` selects the second XRD dataset, counting only XRD sections. Existing methods such as `set_exp_range()` target the first `[ EXP ]`. Edit the intended section for other datasets' ranges, subtraction constants, or sigma values. For a fixed DAT where X-ray is not the first experimental block, edit the DAT directly.
+
+**Second-column convention.** For a standard build, subtract 1 if column 2 contains `S(Q)`, or 0 if it already contains `S(Q)-1`. Apply this shift once. For a binary built with `MULQ=0`, prepare `Q[S(Q)-1]` before fitting.
+
+**Check a run.** Inspect the applied weights and shifted observations in `.expt`. For the same dataset and output time, take the rowwise dot product of the `.expt` weights with the `.pfq` partial values and compare it with the calculated total in `.fit`. Align Q and pair order, and allow for output rounding. See manual sections I.A (E2–E4), II.C, and II.E.3, and the v2023.1 `ExptsData.cpp`, `CalcData.cpp`, and `ChiSquared.cpp` implementations.
+
+<a id="fnc-top-settings"></a>
+
+## Switch between distance FNC and TOP
+
+In a fixed DAT with one standard XRD dataset and no extra constraints, the FNC switch is on physical line 23. Use `0` to disable it, `3` for distance FNC, or `4` for TOP. Extra experiment and constraint records move the switch. The fixed `set_fnc_switch()` edits physical line 23, so edit a different layout at its actual record position.
+
+For distance FNC in free format, set `FNC-TYPE = MOVE_IN` in `[ GENERAL ]` and omit `[ BPOT ]`. For TOP, set `FNC-TYPE = NONE` in `[ GENERAL ]` and add `[ BPOT ]`. Where the executable requires extra options, add them on the fixed switch line or specify `[ BPOT ] COMP-OPTION` in free format. To disable both modes, use `FNC-TYPE = NONE` and omit `[ BPOT ]`.
+
+```python
+# Distance FNC example. Prepare sample.fnc in the run directory.
+dat.set_fnc_switch(3, auto_write=False)
+dat.set_fnc_distance_ranges({1: (1.20, 1.80)})  # rmin and rmax [Å] for FNC type 1.
+dat.write()
+```
+
+For direct `.fnc` editing, the record after `No. of possible rmin-rmax pairs:` gives the type count. The next two records list `rmin` and `rmax` in type order. Write them as follows for one type. Preserve the existing atom indices, neighbor indices, and constraint type indices.
+
+```text
+No. of possible rmin-rmax pairs:
+1
+1.20
+1.80
+```
+
+To use TOP in place of distance FNC, call `dat.set_fnc_switch(4)` and prepare bonds, angles, and other entries in the `.top` file. The DAT setting selects the input mode. [FNC file API](../api/rmc_pot_dat_fnc.md) · [TOP file API](../api/rmc_pot_dat_top.md) · [Thomas TOP and LJ example](../potentials.md#thomas-zeolite)
+
+<a id="history-swap-settings"></a>
+
+## Configure history and moves
+
+For a standard one-XRD fixed DAT, lines 26, 27, and 28 set the number of atoms per move, the history buffer size, and the history-save factor. In free format, omit `[ CUSTMOVE ]` for ordinary single-atom moves. `set_num_atoms_per_move(1)` leaves the section absent in a standard free DAT. Custom moves of multiple atoms require `[ CUSTMOVE ] NMOVED-ATOMS` and a corresponding move definition in the executable.
+
+In free format, put `HST_BUFFSIZE = 200` and `HST-STEP-FACTOR = 1` in `[ GENERAL ]`. Their Python equivalents are `set_history_buffer_size(200)` and `set_display_update_interval(1)`. The history factor is relative to `SAVE-TIME`.
+
+To disable swaps in fixed format, use `0 0` for two types. In free format, omit `[ SWAP ]`. `set_swap_settings(0.0, 0)` works in both formats. `set_swap_settings(0.1, 1)` writes the following in free format.
+
+```text
+[ SWAP ]
+FRACT = 0.1
+PAIRS = ALL
+```
+
+The fixed setter casts the fraction to an integer. To use a fractional rate for two types in the standard fixed layout, write `0.1 1` on physical line 32. For additional types, supply a flag for each unlike pair in type order.
+
+<a id="geometry-dat"></a>
+
 ## Add bond-angle and coordination constraints
 
 This example gives type-1 Si four type-2 oxygen neighbors. Neighbor distances are in Å and coordination fractions are between 0 and 1. The angle is in degrees, and the Gaussian width is in `cos θ` space.

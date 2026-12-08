@@ -1192,6 +1192,24 @@ class RmcPotDatFixed:
         self._config.rmc_exp_filename = str(Path(path))
         self.set_line(11, str(Path(path)), auto_write=auto_write)
 
+    def _set_xray_weights(
+        self,
+        filename: str,
+        *,
+        xrd_index: int,
+        auto_write: Optional[bool],
+    ) -> None:
+        """先頭の X 線ブロックのファイル名を設定する。係数は本体が読む。"""
+        try:
+            counts = [int(token) for token in self.get_line(10).split()]
+            self.get_line(18)  # 先頭の X 線ブロックは通常8行。
+        except (IndexError, ValueError) as error:
+            raise ValueError("固定形式の実験件数または X 線ブロックが不正です。") from error
+        # 物理11行目が X 線のデータファイルになるのは、先行データがない場合。
+        if xrd_index != 0 or len(counts) < 4 or counts[:2] != [0, 0] or counts[2] < 1:
+            raise ValueError("固定形式では先頭の実験ブロックが X 線の場合に指定できます。")
+        self.set_exp_filename(filename, auto_write=auto_write)
+
     def get_exp_range(self) -> Tuple[int, int]:
         """
         12 行目（実験データの読み込み範囲）を取得する。
@@ -1270,17 +1288,7 @@ class RmcPotDatFixed:
         self.set_line(12, f"{int(start)} {int(end)}", auto_write=auto_write)
 
     def get_scale_factor(self) -> float:
-        """
-        13 行目（scale factor）を取得する。
-
-        Notes:
-            - 実験 S(Q) や F(Q) に対してスケールを合わせるための係数。
-              シミュレーション出力を実験データと正規化するために使用される。
-            - 一般的な初期値は 1.0。
-
-        Returns:
-            float: スケーリング因子。
-        """
+        """標準の X 線1件の配置で、物理13行目の実験値から引く定数を返す。"""
         return float(self.get_line(13).split()[0])
 
     def set_scale_factor(
@@ -1290,10 +1298,11 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """
-        13 行目（scale factor）を設定する。
+        標準の X 線1件の配置で、物理13行目の実験値から引く定数を設定する。
 
         Args:
-            value (float): スケーリング因子。
+            value: 実験値から減算する定数。通常ビルドで S(Q) を与えるなら1、
+                S(Q)-1 を与えるなら0。
             auto_write (bool | None): True で即時保存。
         """
         self.set_line(13, self._fmt_number(value), auto_write=auto_write)

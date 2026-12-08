@@ -160,6 +160,107 @@ class RmcPotDat:
                 auto_write=self._auto_write,
             )
 
+    def set_xray_weights(
+        self,
+        path: Union[str, Path],
+        *,
+        number_of_types: int,
+        xrd_index: int = 0,
+        sum_tolerance: float = 1e-5,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """外部の部分散乱重み付き X 線 F(Q) ファイルを検証し、DAT に登録する。
+
+        Args:
+            path: 実験ファイル。相対パスは RMC の実行ディレクトリを基準とする。
+            number_of_types: 係数を作ったときの原子型数。CFG は読み込まない。
+            xrd_index: 自由形式で XRD だけを数えた 0 始まりの番号。
+                固定形式では最初の実験ブロックが X 線の場合の 0 に対応する。
+            sum_tolerance: 各 Q で係数の合計が 1 となる絶対許容差。
+            auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
+
+        Raises:
+            OSError: 実験ファイルを開けない場合。
+            ValueError: 点数、係数列、Q、規格化または対象の DAT 設定が不正な場合。
+
+        Notes:
+            原子型順の上三角ペアの係数をそのまま使う。利用者が型順と組成を確認する。
+            自由形式には READ-COEFFS = 1 を書き、固定形式は本体の既定どおり読む。
+            実験ファイル、使用点範囲、減算定数、SIGMA は変更しない。
+        """
+        filename = str(Path(path))
+        # 固定形式は空白で区切り、自由形式は ! 以降をコメントとして扱う。
+        if "!" in filename or any(char.isspace() for char in filename):
+            raise ValueError(f"DAT に書く実験ファイル名に空白または ! を使えません: {path}")
+        if type(number_of_types) is not int or number_of_types < 1:
+            raise ValueError("number_of_types は正の整数を指定してください。")
+        if type(xrd_index) is not int or xrd_index < 0:
+            raise ValueError("xrd_index は 0 以上の整数を指定してください。")
+        if not isfinite(sum_tolerance) or sum_tolerance < 0:
+            raise ValueError("sum_tolerance は有限の非負値を指定してください。")
+
+        # 不正な実験ファイルを検出してから DAT の初期化・編集へ進む。
+        self._set_xray_weights_validate_file(
+            Path(filename),
+            number_of_types,
+            sum_tolerance,
+        )
+        self._ensure_initialized()._set_xray_weights(
+            filename,
+            xrd_index=xrd_index,
+            auto_write=auto_write,
+        )
+        self._logger.info(f"[rmc_pot_dat] Registered X-ray weights from {filename}.")
+
+    @staticmethod
+    def _set_xray_weights_validate_file(
+        path: Path,
+        number_of_types: int,
+        sum_tolerance: float,
+    ) -> None:
+        """物理行ごとに点数と上三角の部分係数を検証する。"""
+        lines = path.read_text(encoding="utf-8").splitlines()
+        try:
+            point_count = int(lines[0].split("!", 1)[0].split()[0])
+        except (ValueError, IndexError) as error:
+            raise ValueError(f"{path}: 1行目に正の実験点数が必要です。") from error
+        if point_count < 1:
+            raise ValueError(f"{path}: 1行目の実験点数は正の値が必要です。")
+        if len(lines) < 2:
+            raise ValueError(f"{path}: 2行目にタイトル行が必要です。")
+
+        while len(lines) > 2 and not lines[-1].strip():
+            lines.pop()
+        if len(lines) - 2 != point_count:
+            raise ValueError(
+                f"{path}: 1行目の点数 {point_count} と実データ {len(lines) - 2} 行が一致しません。"
+            )
+
+        # 実験値の右には 11, 12, …, 22, … の順で上三角の係数が並ぶ。
+        column_count = 2 + number_of_types * (number_of_types + 1) // 2
+        previous_q = 0.0
+        for line_number, line in enumerate(lines[2:], start=3):
+            tokens = line.split("!", 1)[0].split()
+            if len(tokens) != column_count:
+                raise ValueError(
+                    f"{path}:{line_number}: {column_count} 列が必要です（実際は {len(tokens)} 列）。"
+                )
+            try:
+                values = [float(token) for token in tokens]
+            except ValueError as error:
+                raise ValueError(f"{path}:{line_number}: 数値を読み込めません。") from error
+            if not all(isfinite(value) for value in values):
+                raise ValueError(f"{path}:{line_number}: 非有限の値があります。")
+            q = values[0]
+            if q <= previous_q:
+                raise ValueError(f"{path}:{line_number}: Q は正で昇順にしてください（Q={q}）。")
+            weight_sum = sum(values[2:])
+            if not isfinite(weight_sum) or abs(weight_sum - 1.0) > sum_tolerance:
+                raise ValueError(
+                    f"{path}:{line_number}: Q={q} の部分重みの和は {weight_sum:.8g} です。"
+                )
+            previous_q = q
+
     def set_density_from_sphere_radius(
         self,
         sphere_radius_angstrom: float,
