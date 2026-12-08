@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## 未リリース
+
+- 固定・自由 DAT の直接編集と Python の設定例を拡充し、周期系と非周期系の密度、初期配置、動径ヒストグラムの違いを記載しました。
+- 自由形式の `set_fnc_switch(3)` は、v2023.1 が受け付ける `FNC-TYPE = MOVE_IN` を書きます。旧 Python が保存した `MOVE-IN` も読めます。
+
 ## v0.1.18
 
 - **非周期の球状試料用 DAT を設定。** 固定・自由形式に共通の `set_sphere_radius()` は、原子系 CFG v3 の総原子数と指定半径から球密度を求め、半径と密度を一緒に保存します。密度だけを更新する場合は `set_density_from_sphere_radius()` を使います。 [非周期入力ガイド](docs/ja/guide/input.md#noper)

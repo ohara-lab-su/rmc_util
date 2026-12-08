@@ -46,7 +46,12 @@ def run_rmc_init(
     use_free_format: bool = True,  # 新規 DAT の形式。True: 自由、False: 固定。
     logger: Optional[Any] = None,  # 呼び出し側とログを共有する場合に渡す。
 ) -> bool:
-    """作業ディレクトリの RMC_POT 入力に計算条件を適用する。"""
+    """作業ディレクトリの RMC_POT 入力に計算条件を適用する。
+
+    新規作成の設定例は、CFG の型順が Si、O で、X 線データが1件の構成を
+    前提とする。別の試料では元素記号、部分順の cutoff、移動幅、実験データを揃える。
+    既存 DAT を使う場合は、先頭の既存 DAT 用ブロックを選ぶ。
+    """
     if logger is None:
         logger = XLogger()
 
@@ -286,12 +291,15 @@ def run_rmc_init(
     # rmc_dat.set_xmax_used(0.5)  # RMC_POT v2023.1 の非周期計算で使う値。
 
     # ************ 新規の非周期 DAT ************
+    # config.yml の rmc_bin には make NOPER=0 で作成した非周期版を指定する。
+    # この設定例は X 線データ1件用。実験0件の公式固定例は本体を直接起動する。
     # 固定・自由とも球半径 [Å] を指定する。recentre=True で初期配置を中心に寄せる。
     # CFG の原子数とこの半径から求めた数密度も一緒に DAT へ書く。
     # rmc_dat.set_sphere_radius(25.0, recentre=False)
 
     ###################################
-    # 10 行目：データ種の使用フラグ（g(r), neutron, x-ray, EXAFS）を設定する
+    # 10 行目：データセット件数（g(r), neutron, x-ray, EXAFS）を設定する
+    # 固定形式では、件数を変える場合に対応する実験レコードも編集する。
     rmc_dat.set_data_flags([0, 0, 1, 0])
 
     ###################################
@@ -318,6 +326,7 @@ def run_rmc_init(
     # [ BPOT ] も作成されないため、FNC も topology も使用しない。
     #
     # aaa.fnc を使用する場合:
+    # 自由形式では FNC-TYPE = MOVE_IN を出力する。
     # rmc_dat.set_fnc_switch(3)
     #
     # aaa.top を使用する場合:

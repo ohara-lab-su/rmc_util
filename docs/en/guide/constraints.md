@@ -22,7 +22,7 @@ Some parameters specify angles in degrees, while others specify widths in $\cos\
 
 FNC preserves molecular connectivity by restricting distances between pairs identified by atom indices. The `*.fnc` file records neighbour indices, constraint types, and permitted distance intervals. Section I.N describes modes that require the initial structure to satisfy the limits, adjust the limits to initial distances, or allow moves that improve initially out-of-range distances.
 
-In free-format `*.dat`, `FNC-TYPE` supports values including `NONE`, `NORMAL`, `ADJUST`, and `MOVE-IN`. See the [FNC API](../api/rmc_pot_dat_fnc.md) for the RMC_UTIL-side file operations.
+In free-format `*.dat`, `FNC-TYPE` uses `NONE`, `NORMAL`, `ADJUST`, or `MOVE_IN`. If an older Python version saved `MOVE-IN`, call `set_fnc_switch(3)` to write the spelling used by v2023.1. See the [FNC API](../api/rmc_pot_dat_fnc.md) for RMC_UTIL file operations.
 
 ## Advanced geometric constraints and potentials
 

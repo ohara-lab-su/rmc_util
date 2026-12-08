@@ -171,7 +171,7 @@ rmc_dat.set_coord_constraint(
 
 ## FNC と分子トポロジー
 
-FNC は既存 `.fnc` に記述された**原子番号で指定する固定近接関係**を用います。`set_fnc_switch(3)` は FNC の `MOVE-IN` モード、`set_fnc_switch(4)` はトポロジーに対応するモードです。**同時に有効化するものではありません。** 自由形式のトポロジーモードでは `[ BPOT ]` が用いられ、`FNC-TYPE` 自体は `NONE` になります。
+FNC は既存 `.fnc` に記述された**原子番号で指定する固定近接関係**を用います。`set_fnc_switch(3)` は FNC の `MOVE_IN` モード、`set_fnc_switch(4)` はトポロジーに対応するモードです。**同時に有効化するものではありません。** 自由形式のトポロジーモードでは `[ BPOT ]` が用いられ、`FNC-TYPE` 自体は `NONE` になります。
 
 ```python
 # 分子の FNC: aaa.fnc を用意した場合

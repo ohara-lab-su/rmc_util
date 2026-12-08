@@ -76,9 +76,10 @@ class RmcPotDatFree:
         0: "NONE",
         1: "NORMAL",
         2: "ADJUST",
-        3: "MOVE-IN",
+        3: "MOVE_IN",
     }
     _FREE_TO_FNC = {value: key for key, value in _FNC_TO_FREE.items()}
+    _FREE_TO_FNC["MOVE-IN"] = 3  # 旧版の Python が保存した表記も読み取る。
 
     def __init__(
         self,
@@ -514,8 +515,8 @@ class RmcPotDatFree:
         """自由形式の ``FNC-TYPE`` を数値表現へ変換する。
 
         Args:
-            value: ``NONE``、``NORMAL``、``ADJUST``、``MOVE-IN``、
-                ``FLEXIBLE`` のいずれかと追加オプション。
+            value: ``NONE``、``NORMAL``、``ADJUST``、``MOVE_IN`` のいずれかと
+                追加オプション。旧版の ``MOVE-IN`` も読み取る。
 
         Returns:
             FNC 番号と追加オプションを空白で連結した文字列。
@@ -1029,7 +1030,7 @@ class RmcPotDatFree:
         *,
         auto_write: Optional[bool] = True,
     ) -> None:
-        """``[ GENERAL ]`` の ``RUN-TIME`` と ``SAVE-TIME`` を設定する。"""
+        """``[ GENERAL ]`` の実行時間と保存間隔を分単位で設定する。"""
         self._config.rmc_time_and_save = (
             float(time_limit_min),
             int(save_interval_step),
@@ -1051,6 +1052,8 @@ class RmcPotDatFree:
     ) -> bool:
         """指定されたデータ種別の ``[ EXP ]`` セクションを残す。
 
+        各データ種で既存の最初の1件を残す。複数の同種データを保持したい場合は、
+        対象の実験セクションを個別に編集する。
         新しい ``[ EXP ]`` は ``TYPE`` だけを持つ。``DATAFILE`` などの必須値を
         空文字やダミー値で補完しない。
         """
@@ -1462,7 +1465,7 @@ class RmcPotDatFree:
             - 0: FNC なし、かつ ``[ BPOT ]`` なし
             - 1: ``FNC-TYPE = NORMAL``
             - 2: ``FNC-TYPE = ADJUST``
-            - 3: ``FNC-TYPE = MOVE-IN``
+            - 3: ``FNC-TYPE = MOVE_IN``
             - 4: ``[ BPOT ]`` による flexible molecule / topology mode
 
         Notes:
@@ -1662,16 +1665,10 @@ class RmcPotDatFree:
         if fnc_tokens:
             fnc_mode = fnc_tokens[0].upper()
 
-        allowed_fnc_modes = {
-            "NONE",
-            "NORMAL",
-            "ADJUST",
-            "MOVE-IN",
-        }
-        if fnc_mode not in allowed_fnc_modes:
+        if fnc_mode not in self._FREE_TO_FNC:
             raise ValueError(
                 "自由形式の FNC-TYPE は NONE、NORMAL、ADJUST、"
-                "MOVE-IN のいずれかです。"
+                "MOVE_IN のいずれかです。"
             )
 
         has_bpot = bool(self._find_sections("BPOT"))
@@ -1679,7 +1676,7 @@ class RmcPotDatFree:
             if fnc_mode != "NONE":
                 raise ValueError(
                     "[ BPOT ] topology mode と FNC-TYPE=NORMAL/ADJUST/"
-                    "MOVE-IN は同時に使用できません。"
+                    "MOVE_IN は同時に使用できません。"
                 )
 
         if self._find_sections("AENET"):

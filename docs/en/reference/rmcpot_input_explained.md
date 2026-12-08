@@ -79,7 +79,7 @@ The following explains each line from top to bottom (line numbers are assigned t
 
 2) 0.0842566414       ! number density
 - Description: number density of the system, in atoms/Å³.
-- Note: it must agree with the atom count and simulation-box volume in the cfg file (the value is specified twice).
+- Note: use the atom count and cell volume for a periodic calculation, or the atom count and sphere volume for a non-periodic sphere. {ref}`Non-periodic input guide <noper>`
 
 3) 1 1 1 1 1 1 ! cut offs
 - Description: field specifying pair cutoff distances (or cutoff-enable flags) for the atomic species. The six entries in this example depend on the number of types and the program’s internal format.
@@ -107,22 +107,20 @@ The following explains each line from top to bottom (line numbers are assigned t
 - Description: interval, in steps, between progress/log outputs.
 
 9) 0 0          ! time limit, step for saving
-- Description: the first value is a time limit (elapsed-time stopping condition, in minutes); the second is the step interval for saving files.
+- Description: the first value is the run time limit and the second is the save interval. Both are in minutes.
 - Note: two zeros often mean disabled/default behavior.
 
 10) 0 0 1 0      ! g(r), neutron, x-ray, EXAFS
-- Description: flags for calculated/output quantities, in the order g(r), neutron scattering, X-ray scattering, and EXAFS.
-- Example: these values request X-ray output but not g(r), neutron, or EXAFS output (verify the ordering and interpretation against the implementation manual).
+- Description: in the standard build, these are input dataset counts for GR, neutron, XRD, and EXAFS. The next records describe one XRD dataset.
 
 11) S_q_fqd_0.3_0.03_40.sq
 - Description: path or filename of the sq dataset containing S(q); relative or absolute paths may be used.
 
 12) 1 991
-- Description: range selection for reading the sq file (possibly first/last line indices or minimum/maximum q indices).
-- Note: the exact meaning depends on the RMC_POT version and input format; consult its manual.
+- Description: the first and last data point indices, starting at 1 and including both endpoints.
 
 13) 1.0
-- Description: the exact definition of this value cannot be established from this example alone. Do not assign a parameter name by conjecture; verify the input specification.
+- Description: the constant subtracted from the XRD dataset. In free format this is `CONST-SUBTRACT`.
 
 14) 5E-3
 - Description: standard deviation for this dataset. It determines the weight of experimental–calculated residuals in the objective function; it is neither a convergence tolerance nor a temperature.
@@ -132,7 +130,7 @@ The following explains each line from top to bottom (line numbers are assigned t
 16) .true.
 17) .false.
 18) .false.
-- Description: Boolean settings associated with the dataset. Their individual names and meanings cannot be established uniquely from this example. They are not arbitrarily labeled as background correction, smoothing, etc.; verify the specification for the version in use.
+- Description: flags for amplitude renormalization and for fitting the constant, linear, and quadratic background terms, in that order. This example fits the constant background term.
 
 19) 0         ! number of cos. distr of bond angles constraint, dcos_theta (spacing in cos(theta) space
 - Description: number of bond-angle-distribution constraints. Zero disables these constraints. The trailing comment refers to dcos_theta, the spacing in cos(theta) space.

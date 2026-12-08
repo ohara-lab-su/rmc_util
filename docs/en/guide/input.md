@@ -38,6 +38,20 @@ Periodic input uses the box volume to determine number density. For a non-period
 
 The following example uses a radius of 25 Å, 5,389 atoms, and a bin width of 0.1 Å. Zero shift gives 250 radial bins. Non-periodic histogram normalization accounts for shells cut by the sphere surface.
 
+### Differences from periodic calculations
+
+| Check | Periodic cell | Non-periodic sphere |
+| --- | --- | --- |
+| Configuration and boundary | Opposite faces of the periodic cell are connected | Prepare coordinates around a sphere center. In v2023.1, a trial position outside the sphere is mapped inside on the opposite side |
+| Number density | Atom count divided by cell volume | Atom count divided by sphere volume. An inconsistent input density changes the effective starting radius |
+| Radial histogram | Uses the cell and the chosen histogram settings | Corrects the shell volume near the surface and uses `xmax = 0.5` |
+
+Place the sphere center at the origin of the reduced CFG coordinates. Use `RECENTRE-SPHERE = 1` to ask the executable to center the initial configuration. The executable can rescale initial coordinates when atoms lie outside the sphere. This mode models a spherical sample and does not preserve an arbitrary isolated shape.
+
+For zero bin shift, choose an integer `R / Δr`. With a fractional bin shift, match it to the fractional part of `R / Δr`. The executable can adjust the bin width when these values disagree. Equation E31 in the manual includes the bin width, while v2023.1 sets the full box length to `4R`. For the first run, check the effective radius, box size, bin width, and any changes to the configuration in the log. Verify the non-periodic startup banner and normal termination separately.
+
+### DAT settings
+
 **Direct free-format editing.** Apply these entries to the corresponding sections of an existing `#003` DAT. Set experimental input and atom types for the actual sample.
 
 ```text
@@ -87,6 +101,8 @@ Leave FNC, bonded and nonbonded potentials, and AENET disabled for a non-periodi
 RMC_POT supports neutron, X-ray, and electron diffraction, EXAFS, and partial or total pair-distribution data. Their data types, abscissae, scattering coefficients, and normalization conventions differ. Check the units in section I.B and the experimental-file specifications in section II.E.
 
 When fitting multiple datasets, each `SIGMA` affects its contribution to the objective function. Distinguish experimental uncertainties from computational weighting; do not copy the same value indiscriminately.
+
+In free format, normally use a separate `[ EXP ]` section per dataset, with a `TYPE` such as `GR`, `ND`, `XRD`, or `EXAFS`. `POINT-RANGE` uses one-based, inclusive point indices. EXAFS requires a coefficient file in addition to the measurement file. In fixed format, match each dataset count to the corresponding records as described in section II.C. Check experimental file columns in section II.E. [One-XRD DAT and Python examples](../tutorial/input_editing.md)
 
 ## Consistency checks before loading
 

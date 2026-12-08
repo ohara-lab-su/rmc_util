@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## Unreleased
+
+- Expanded direct fixed- and free-format DAT examples and their Python equivalents. Documented how periodic and non-periodic calculations differ in density, initial configuration, and radial histograms.
+- Free-format `set_fnc_switch(3)` writes `FNC-TYPE = MOVE_IN`, the spelling accepted by v2023.1. The Python reader also accepts the previous `MOVE-IN` spelling.
+
 ## v0.1.18
 
 - **Prepare DAT files for non-periodic spherical samples.** The shared fixed- and free-format `set_sphere_radius()` calculates the sphere density from the specified radius and the total atom count in an atomic CFG v3 file. It saves the radius and density together. Use `set_density_from_sphere_radius()` to update the density alone. [Non-periodic input guide](docs/en/guide/input.md#noper)

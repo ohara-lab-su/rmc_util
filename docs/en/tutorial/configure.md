@@ -171,7 +171,7 @@ rmc_dat.set_coord_constraint(
 
 ## FNC and molecular topology
 
-FNC uses **fixed neighbor relations identified by atom indices** in an existing `.fnc` file. `set_fnc_switch(3)` selects the FNC `MOVE-IN` mode; `set_fnc_switch(4)` selects topology mode. **These modes are alternatives, not simultaneous settings.** In free-format topology mode, `[ BPOT ]` is used while `FNC-TYPE` itself becomes `NONE`.
+FNC uses **fixed neighbor relations identified by atom indices** in an existing `.fnc` file. `set_fnc_switch(3)` selects the FNC `MOVE_IN` mode; `set_fnc_switch(4)` selects topology mode. **These modes are alternatives, not simultaneous settings.** In free-format topology mode, `[ BPOT ]` is used while `FNC-TYPE` itself becomes `NONE`.
 
 ```python
 # Molecular FNC: with an existing aaa.fnc
