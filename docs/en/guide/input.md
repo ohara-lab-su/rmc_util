@@ -104,6 +104,8 @@ When fitting multiple datasets, each `SIGMA` affects its contribution to the obj
 
 In free format, normally use a separate `[ EXP ]` section per dataset, with a `TYPE` such as `GR`, `ND`, `XRD`, or `EXAFS`. `POINT-RANGE` uses one-based, inclusive point indices. EXAFS requires a coefficient file in addition to the measurement file. In fixed format, match each dataset count to the corresponding records as described in section II.C. Check experimental file columns in section II.E. [One-XRD DAT and Python examples](../tutorial/input_editing.md)
 
+The right-hand columns of an X-ray F(Q) file can supply normalized partial scattering weights at each Q. Fixed format reads these columns, and free format can select them explicitly with `READ-COEFFS = 1`. `RmcPotDat.set_xray_weights()` validates and registers the file on a prepared X-ray block. {ref}`Fixed, free, and Python examples with output checks <xray-weights>`
+
 ## Consistency checks before loading
 
 1. Verify total atom count, number of types, and counts per type in `*.cfg`.

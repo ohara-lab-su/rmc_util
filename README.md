@@ -101,6 +101,16 @@ Python prepares the inputs and RMC_POT evaluates the energies during trial moves
 
 Starting in v0.1.17, use `ThomasPotential.make_bonds_from_cfg()` to build and inspect the bond list from a CFG. When the distance intervals cannot support a complete list, the method reports the number of selected bonds and the indices of atoms missing bonds.
 
+The bundled potential examples use free-format DAT sections for periodic calculations.
+
+| Bundled example | Direct DAT editing | Python setup |
+| --- | --- | --- |
+| Pretrained AENET | In `[ AENET ]`, add one `IND_ANN-FILE_TYPE-NAME = 1 Si.nn Si` entry per atom type. `SIGMA = 1.0`, `AENET-STEP = 1`, and `WRITE-ATOMIC-ENERGY = 1` set the example weight, reevaluation interval, and per-atom energy output. Omitting `CUTOFF-AENET` uses the model's cutoff. | `set_aenet_potential(potentials=[(1, "Si.nn", "Si"), (2, "O.nn", "O")], sigma=1.0, aenet_step=1, write_atomic_energy=True)`. Match the CFG type order and use an AENET-enabled executable. [DAT and Python examples](docs/en/tutorial/constraints.md#aenet-dat) |
+| SHIK external pair tables | In `[ NBPOT ]`, set `NB-TYPE = TABULATED`, `CUTOFF-TAB = 10`, and one `IND_SIGMA_FILE` per pair with its index, weight, and table filename. Use `FNC-TYPE = NONE`. | Generate distance–eV tables with `ShikPotential(atom_counts).make_potential()` and register them with `set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)`. Use `partials=` for existing tables. [SHIK setup](docs/en/potentials.md#shik-zeolite) |
+| Thomas TOP and LJ | Use `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` with the matching `.top` file. In `[ NBPOT ]` set `NB-TYPE = LJ`, `NGR-TYPES`, `CUTOFF-VDW_COUL`, `LJ-SIG-AMEAN`, `LJ-EPS-GMEAN`, and the weights. | Use `ThomasPotential.from_cfg()` or `from_file()`, then `make_potential()` and `topology.write()`. Set the DAT with `set_fnc_switch(4)` and `set_lj_potential(**lj_settings)`. [Thomas setup](docs/en/potentials.md#thomas-zeolite) |
+
+Disable the bundled AENET example when selecting SHIK or Thomas. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
+
 The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
@@ -110,6 +120,14 @@ This allows calculation conditions to be assembled or changed by higher-level sc
 `RmcPotDatFnc` handles creating, reading, editing, validating, and writing FNC data. Distance ranges for each constraint type, neighbors of each atom, and atom pairs can be manipulated from Python.
 
 `RmcPotDatTop` provides functionality for constructing and editing RMC_POT topology from Python. It handles molecules, atoms, bonds, angles, dihedrals, exclusions, virtual sites, and other data, and can validate topology.
+
+| Operation | Fixed DAT | Free DAT | Python |
+| --- | --- | --- | --- |
+| Distance FNC | FNC switch `3`, on line 23 in the standard one-XRD layout without extra constraints. | `[ GENERAL ] FNC-TYPE = MOVE_IN` | `set_fnc_switch(3)` uses pair definitions and distance ranges in `sample.fnc`. |
+| TOP bonds and angles | FNC switch `4`. Use an executable built with the required options. | `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` | `set_fnc_switch(4)` with `sample.top` or the applicable topology input. |
+| Edit only FNC distance ranges | Change the type-specific `rmin` and `rmax` in the matching `.fnc` header. | Same `.fnc` format. | `set_fnc_distance_ranges({1: (1.20, 1.80)})` updates the type-1 distances [Å], preserves pair assignments, and saves the `.fnc`. |
+
+Prepare the matching input when switching between distance FNC and TOP. Set TOP equilibrium bond lengths in the topology. [Direct FNC and TOP setup](docs/en/tutorial/input_editing.md#fnc-top-settings)
 
 #### Calculation Results and Analysis
 
@@ -122,7 +140,7 @@ Output files can also be read independently of the RMC_POT execution functionali
 
 ### Basic Example: Configuring an RMC_POT `.dat` File
 
-`RmcPotDat` can defer initialization until necessary, but it can also be initialized explicitly with `init()`.
+Prepare `sample.cfg` with Si and O in that type order and put `sample.xsq` in the same run directory. This example uses at least 588 X-ray data points, with `S(Q)` in column 2 and partial scattering weights in CFG type order in the right-hand columns.
 
 ```python
 from rmc_util import RmcPotDat
@@ -139,33 +157,59 @@ rmc_dat.init(
 )
 
 rmc_dat.set_comment("SiO2 sample", auto_write=False)
+rmc_dat.set_element_info(["Si", "O"], auto_write=False)  # Free format only.
 rmc_dat.set_density(0.0665715652, auto_write=False)
-rmc_dat.set_cutoffs([1.9, 1.1, 1.9], auto_write=False)
+rmc_dat.set_cutoffs([2.40, 1.25, 2.10], auto_write=False)
 rmc_dat.set_maximum_moves([0.01, 0.01], auto_write=False)
 rmc_dat.set_r_spacing(0.025, auto_write=False)
+rmc_dat.set_time_and_save(15, 1, auto_write=False)
+rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
+rmc_dat.set_exp_filename("sample.xsq", auto_write=False)
+rmc_dat.set_exp_range(1, 588, auto_write=False)
+rmc_dat.set_scale_factor(1.0, auto_write=False)  # Subtract 1 from S(Q) in column 2.
+rmc_dat.set_sigma_factor(0.05, auto_write=False)
 rmc_dat.write()
 ```
 
 This example generates a fresh `sample.dat`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
 
+For a new fixed DAT, call `init(use_free_format=False, prefer_existing=False)` and omit `set_element_info()`. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format and `write()` to save edits. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
+
 ### Editing DAT files directly
 
 The fixed-format line positions below refer to the bundled one-XRD input. Changing the number of experimental or constraint records moves subsequent lines. For free format, begin the DAT with `#003` and place the entries in the indicated sections.
 
+The commented FeSiB, Li₃PO₄, SiO₂, zeolite, and LiSPC examples supply sample-specific values to the same operations. When switching samples, update the title, number density, type and pair order, maximum moves, measurement file, and point range together.
+
 | Setting | Fixed DAT | Free DAT | Python |
 | --- | --- | --- | --- |
-| Number density | Line 2 | `[ GENERAL ] NDENS` | `set_density()` |
-| Cutoffs and maximum moves | Lines 3 and 4 | `CUT-OFF` and `MAX-MOVES` | `set_cutoffs()` and `set_maximum_moves()` |
-| Radial bin width, run and save times | Lines 5 and 9 | `R-SPACING`, `RUN-TIME`, and `SAVE-TIME` | `set_r_spacing()` and `set_time_and_save()` |
-| Experimental data | Counts `0 0 1 0` on line 10, then file, range, and weight records from line 11 onward | `TYPE = XRD`, `DATAFILE`, `POINT-RANGE`, and `SIGMA` in `[ EXP ]` | `set_exp_filename()`, `set_exp_range()`, and `set_sigma_factor()` |
-| Distance FNC and topology | FNC switches 3 and 4 | `FNC-TYPE = MOVE_IN` and `[ BPOT ]` | `set_fnc_switch(3)` and `set_fnc_switch(4)` |
+| Title and atom types | Title on line 1. No chemical-symbol record. | `[ GENERAL ] TITLE` and `CHEMICAL-SYMBOLS = Si O` | `set_comment("SiO2 sample")` and, in free format, `set_element_info(["Si", "O"])`. Follow the CFG type order. |
+| Number density [atoms/Å³] | Line 2 | `[ GENERAL ] NDENS` | `set_density(0.0665715652)` |
+| Cutoffs and maximum displacements [Å] | Upper-triangle pair cutoffs on line 3, maximum displacements in type order on line 4 | `[ GENERAL ] CUT-OFF` and `MAX-MOVES` | `set_cutoffs([2.40, 1.25, 2.10])` for Si–Si, Si–O, O–O. `set_maximum_moves([0.01, 0.01])` for Si, O. |
+| Radial bin width, shift, and xmax | Lines 5, 24, and 25 | `[ GENERAL ] R-SPACING`, `BIN-SHIFT`, `XMAX-FACTOR` | `set_r_spacing(0.025)`, `set_initial_bin_shift(0)`, `set_xmax_used(1.0)`. The bin width is in Å. See below for the non-periodic values. |
+| Moves away from cutoff violations | `.true.` or `.false.` on line 6 | `[ GENERAL ] MOVEOUT = 1` or `0` | `set_moveout_option(True)` allows moves away from a too-close pair. |
+| Run time and save interval [min] | `15 1` on line 9 | `[ GENERAL ] RUN-TIME = 15`, `SAVE-TIME = 1` | `set_time_and_save(15, 1)` |
+| Dataset types | `0 0 1 0` on line 10 (GR, ND, XRD, EXAFS counts), followed by the dataset records | One `[ EXP ]` per dataset, using `TYPE = XRD` or the corresponding type | `set_data_flags([0, 0, 1, 0])` edits only the count record in fixed format. It retains the first dataset per selected type in free format. |
+| Measurement file and point range | Lines 11 and 12 in the standard one-XRD layout | `[ EXP ] DATAFILE`, `POINT-RANGE` | `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`. Point indices are one-based and inclusive. |
+| Subtraction constant and residual weight | Constant on line 13, sigma on line 14 | `[ EXP ] CONST-SUBTRACT`, `SIGMA` | `set_scale_factor(1.0)` subtracts a constant. `set_sigma_factor(0.05)` controls the dataset's residual contribution. |
+| Atoms moved in one move | `1` on line 26 | Ordinary single-atom moves need no entry. Custom moves use `[ CUSTMOVE ] NMOVED-ATOMS`. | `set_num_atoms_per_move(1)` leaves a standard free-format DAT without a custom-move block. |
+| History buffer and save multiplier | Lines 27 and 28 | `[ GENERAL ] HST_BUFFSIZE`, `HST-STEP-FACTOR` | `set_history_buffer_size(200)`, `set_display_update_interval(1)`. The factor is relative to `SAVE-TIME`. |
+| Swapping unlike atoms | Line 32 has the fraction and flags in unlike-pair order. With two types, `0.1 1` specifies a 10% swap fraction. | `[ SWAP ] FRACT = 0.1` and `PAIRS = ALL`. Remove the section to disable swaps. | `set_swap_settings(0.0, 0)` disables swaps. Use `set_swap_settings(0.1, 1)` in free format. The fixed setter casts the fraction to an integer. Edit a fixed DAT for fractional rates and individual pair flags. |
 
-For one XRD dataset, set the count, file name, and point range on lines 10 through 12 of a fixed DAT. The records for corrections and the dataset weight follow.
+See [basic settings and complete DAT examples](docs/en/tutorial/input_editing.md) for precedence between Config and explicit settings and for editing multiple datasets, and [history and move examples](docs/en/tutorial/input_editing.md#history-swap-settings) for history and swaps.
+
+To enter the one-XRD example directly, put the count and experiment block on lines 10 through 18 of a fixed DAT. Include the run settings on the first nine lines and the constraint and history records from line 19 onward.
 
 ```text
-0 0 1 0
+0 0 1 0 ! GR, ND, XRD, EXAFS counts
 sample.xsq
 1 588
+1.0     ! Constant to subtract from observations
+0.05    ! SIGMA
+.false. ! Amplitude renormalization
+.true.  ! Constant background
+.false. ! Linear background
+.false. ! Quadratic background
 ```
 
 In a free DAT, write the same dataset in `[ EXP ]`.
@@ -175,12 +219,26 @@ In a free DAT, write the same dataset in `[ EXP ]`.
 TYPE = XRD
 DATAFILE = sample.xsq
 POINT-RANGE = 1 588
+READ-COEFFS = 1
+CONST-SUBTRACT = 1.0
 SIGMA = 0.05
+RENORM = 0
+POLY-BACK-FLAGS = 1 0 0 0
 ```
 
 To edit an existing one-XRD DAT in Python, open it with `rmc_dat.init()` and call `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`, and `set_sigma_factor(0.05)`.
 
 The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental inputs, FNC, topology, constraints, and potentials with their Python equivalents.
+
+### Partial scattering weights in X-ray data files
+
+`RmcPotDat.set_xray_weights()` is available starting with v0.1.19. [Changelog](CHANGELOG.md#v0119)
+
+`Q, observation, w11, w12, w22` is the layout for two atom types. The right-hand columns combine the partial structure factors at each Q. `SIGMA` controls the residual contribution of the dataset. List the weights in upper-triangle CFG type order, using six weights for three atom types.
+
+- **Fixed DAT.** Set the XRD count and provide the experimental filename in the X-ray block. RMC_POT reads the right-hand columns. For `S(Q)` in column 2, put `1.0` on the third line of the X-ray block to subtract it in a standard build.
+- **Free DAT.** Put `TYPE = XRD`, `DATAFILE`, and `READ-COEFFS = 1` in the target `[ EXP ]`. Use `CONST-SUBTRACT = 1.0` for the same shift. With `#003`, omitting `READ-COEFFS` makes RMC_POT calculate the coefficients internally.
+- **Python.** Call `rmc_dat.set_xray_weights("sample.xsq", number_of_types=2)` on a prepared X-ray block in either format. It checks point counts, columns, and row sums, and preserves the experimental file. [Examples and output checks](docs/en/tutorial/input_editing.md#xray-dat)
 
 ### Non-periodic spherical samples
 
@@ -190,9 +248,19 @@ In Python, prepare an atomic `sample.cfg` and use `set_sphere_radius(25.0, recen
 
 Periodic calculations use the cell volume. For a non-periodic run, center the sample and use a full box length of `4R` in v2023.1. The radial histogram accounts for shells cut by the sphere surface. For example, a 25 Å radius and a 0.1 Å bin width give 250 bins with no shift. Set xmax to 0.5. On the first run, check the non-periodic banner, effective radius, box size, and bin width in the log. Leave FNC, bonded and nonbonded potentials, and AENET disabled.
 
+For direct editing, write `25.0 0` on the fixed-format radius line, or set `SAMPLE-RADIUS = 25.0` and `RECENTRE-SPHERE = 0` in `[ NOPER ]`. Use `1` for the second value or `RECENTRE-SPHERE` to recenter. Use lines 5, 24, and 25 for the histogram in the standard fixed one-XRD layout, or `R-SPACING = 0.1`, `BIN-SHIFT = 0`, and `XMAX-FACTOR = 0.5` in free format. The Python calls are `set_r_spacing(0.1)`, `set_initial_bin_shift(0)`, and `set_xmax_used(0.5)`. [Fixed layouts and non-periodic details](docs/en/guide/input.md#noper)
+
 ### Example: Free-Format Coordination / Qn Constraints
 
 In the free format, structural constraints can be configured directly from Python.
+
+| Constraint | Fixed DAT | Free DAT and Python |
+| --- | --- | --- |
+| O–Si–O bond-angle distribution | Supply the COS count and `cos θ` bin width, then central type, neighbor types, distance windows, and distribution in the record. | `[ COS ]` sets the center and both neighbors, `DISTRIB-TYPE = GAUSSIAN`, `DISTRIB-DEGREES = 109.47`, `DISTRIB-WIDTH = 0.12`, `DCOSTH = 0.05`, and `SIGMA = 0.01`. `set_angle_constraint()` takes degrees for the angle and `cos θ` units for the width. |
+| Si–O coordination | Supply the COORD count and the center, neighbor, distance window, coordination number, fraction, and sigma. | `[ COORD ]` uses `CENT-TYPE`, `NEIGH-TYPE_FROM_TO`, and `COORDNUM_FRACT_SIGMA`. In `set_coord_constraint()`, `(4, 1.0, 0.01)` means four neighbors, fraction 1.0, and sigma 0.01. |
+| Si–O–Si Qn / SNC | This SNC example requires free format. | In `[ SNC ]`, set `CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80`, `STYPE_FROM_TO = 1 1.45 1.80`, and `COORDNUM_FRACT_SIGMA = 4 1.0 0.04`. `set_qn_constraint()` sets the central type, first and second neighbors, and target fraction. |
+
+Edit the COS and COORD records directly for fixed format. In free format, enter distances in Å, fractions from 0 to 1, and Python `index` values starting at zero within each section type. SNC requires an executable with `_ADVANCED_GEOM_CONST`. In the zeolite example, Si and Al can both be second-neighbor candidates. To exclude Al–O–Al, remove Al from the Al-centered second-neighbor list. [Fixed and free angle and coordination examples](docs/en/tutorial/input_editing.md#geometry-dat) · [SNC in DAT and Python](docs/en/tutorial/constraints.md#snc-dat)
 
 ```python
 from rmc_util import RmcPotDat
@@ -208,6 +276,17 @@ rmc_dat.init(
 )
 
 rmc_dat.set_element_info(["Si", "O"])
+
+rmc_dat.set_angle_constraint(
+    central_type=1,
+    neighbor1=(2, 1.40, 1.90),
+    neighbor2=(2, 1.40, 1.90),
+    distribution_type="GAUSSIAN",
+    angle_degrees=109.47,
+    distribution_width=0.12,
+    dcosth=0.05,
+    sigma=0.01,
+)
 
 rmc_dat.set_coord_constraint(
     central_type=1,

@@ -1148,6 +1148,34 @@ class RmcPotDatFree:
             self.write()
         return True
 
+    def _set_xray_weights(
+        self,
+        filename: str,
+        *,
+        xrd_index: int,
+        auto_write: Optional[bool],
+    ) -> None:
+        """対象の XRD セットだけに実験ファイルと外部係数の指定を書く。"""
+        xrd_sections = []
+        for index, exp in enumerate(self._find_sections("EXP")):
+            if exp.get("TYPE") == ["XRD"]:
+                xrd_sections.append((index, exp))
+        if xrd_index >= len(xrd_sections):
+            raise ValueError(f"XRD セット {xrd_index} がありません（0 始まり）。")
+
+        exp_index, exp = xrd_sections[xrd_index]
+        # I(Q) の右列は部分重みではなく原子散乱因子。本体は F(Q) の外部係数と f' を排他にする。
+        for setting in exp.get("I(Q)_A_B_ALPHA", []):
+            if setting.split()[:1] != ["0"]:
+                raise ValueError("部分散乱重みの登録には F(Q) の XRD セットを使ってください。")
+        if "FPRIME-INDEX_FPRIME" in exp:
+            raise ValueError("外部の F(Q) 部分散乱重みと FPRIME-INDEX_FPRIME は併用できません。")
+
+        self.set("EXP", "DATAFILE", filename, index=exp_index)
+        self.set("EXP", "READ-COEFFS", 1, index=exp_index)
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
     def get_exp_range(self) -> Union[Tuple[int, int], bool]:
         """最初の ``[ EXP ]`` の ``POINT-RANGE`` を返す。"""
         exp = self._first_exp()
@@ -1208,7 +1236,10 @@ class RmcPotDatFree:
     def set_scale_factor(
         self, value: float, *, auto_write: Optional[bool] = None
     ) -> bool:
-        """固定形式13行目に対応する ``CONST-SUBTRACT`` を設定する。"""
+        """最初の ``[ EXP ]`` の実験値から引く定数を設定する。
+
+        通常の X 線 F(Q) フィットでは第2列が S(Q) なら1、S(Q)-1 なら0を使う。
+        """
         exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")

@@ -230,15 +230,11 @@ Refer to the implementation for detailed semantics, side effects, and return val
 
 ### `get_scale_factor(self) -> float`
 
-Defined at line 1270.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
+Defined at line 1290. Return the constant subtracted from the observations, stored on physical line 13 of the standard one-XRD layout.
 
 ### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1284.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
+Defined at line 1294. Set the constant to subtract on physical line 13 of the standard one-XRD layout. In a standard build, set `1.0` for an experimental file with `S(Q)` in column 2, or `0.0` if it already contains `S(Q)-1`. Set `auto_write=True` to save immediately.
 
 ### `get_sigma_factor(self) -> float`
 

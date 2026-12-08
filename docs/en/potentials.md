@@ -45,6 +45,16 @@ Standard LJ and external tables are separate `NB-TYPE` choices. In v2023.1, tabu
 
 The bundled `rmc_init.py` includes an external-table example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
 
+**Direct DAT editing.** Place the tables in the run directory and register them as shown below. An `IND_SIGMA_FILE` record contains the partial pair index, a weight on the scale of the table, and the filename. This excerpt shows only Si–Si (pair 1). The bundled four-type example references all ten tables in the order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
+
+```text
+[ NBPOT ]
+NB-TYPE = TABULATED
+CUTOFF-TAB = 10
+TEMPERATURE = 298
+IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot
+```
+
 ```python
 from rmc_util.potential_shik import ShikPotential
 
@@ -146,3 +156,21 @@ rmc_dat.set_lj_potential(**lj_settings)
 ```
 
 `make_potential()` prepares the TOP and LJ settings in memory. Save the TOP explicitly with `write()`. The preparation refuses an existing TOP with the same name. The example uses a 12 Å cutoff, excludes 1–2 and 1–3 pairs, and selects Lorentz–Berthelot mixing for the initial comparison. The paper does not specify all nonbonded settings needed for exact reproduction, and the v2023.1 angle reader has no Urey–Bradley distance term. The example omits that term. Full force-field equivalence and an actual Thomas RMC run remain unverified. [Free-format DAT API](api/rmc_pot_dat_free.md) · [Official manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
+**Direct DAT editing.** Prepare `sample.top` for `sample.cfg` and set `FNC-TYPE = NONE` in `[ GENERAL ]`. The example below assumes the TOP contains all five force-field types in the order `Si, Al, O_Si, O_Al, Na`. `LJ-SIG-AMEAN` uses arithmetic mixing of distance parameters [Å], while `LJ-EPS-GMEAN` uses geometric mixing of well depths [kJ/mol]. `SIGMA-OVERALLPOT` is the combined bonded and nonbonded weight. Choose its value for the calculation. `1.0` is illustrative.
+
+```text
+[ BPOT ]
+
+[ NBPOT ]
+NB-TYPE = LJ
+NGR-TYPES = 5
+CUTOFF-VDW_COUL = 12 12
+LJ-SIG-AMEAN = 3.92 3.92 3.15 3.15 2.43
+LJ-EPS-GMEAN = 2.51 2.72 0.64 0.64 0.67
+SIGMA-OVERALLPOT = 1.0
+LJ-POW = 12
+1-4-SCALE-VDW_COUL = 1 1
+```
+
+Specify bonds, angles, charges, and the exclusion depth in the TOP. If the TOP uses a subset of the force-field types, match `NGR-TYPES` and both LJ rows to the count and order of the types present.

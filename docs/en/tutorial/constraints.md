@@ -4,7 +4,20 @@ Prepare any FNC/topology files required by the structural model. The `RmcPot.che
 
 See the [RmcPot API](../api/rmc_pot.md) and the [input format reference](../reference/rmcpot_input_explained.md).
 
+<a id="snc-dat"></a>
+
 ## SNC / Qn: network connectivity
+
+SNC requires a free-format DAT and an executable with `_ADVANCED_GEOM_CONST`. The following is the Q4 section corresponding to the bundled SiO₂ example. For Q5 and Q3, add separate `[ SNC ]` sections with `5 0.002 0.04` and `3 0.004 0.04`, respectively, as `COORDNUM_FRACT_SIGMA`.
+
+```text
+[ SNC ]
+CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80
+STYPE_FROM_TO = 1 1.45 1.80
+COORDNUM_FRACT_SIGMA = 4 0.994 0.04
+```
+
+The first record specifies the central type, first-neighbor type, and minimum and maximum distances [Å]. `STYPE_FROM_TO` gives the type and distance window for a second-neighbor candidate. Use one record per type when both Si and Al are candidates.
 
 Unlike a first-shell coordination constraint, SNC evaluates central–first-neighbor–second-neighbor connectivity. `coordination_number` is the number of first neighbors satisfying the connectivity condition; `fraction` is the target fraction (0–1) of central atoms. Each `index` identifies a separate `[ SNC ]` section.
 
@@ -56,8 +69,21 @@ rmc_dat.set_qn_constraint(
 
 To exclude Al–O–Al connectivity from the second-neighbor candidates, use `second_neighbors=[(1, 1.40, 1.90)]` for the Al-centered SNC. This selects allowed second-neighbor species; it does not fix individual atom indices as FNC does. See RMC_POT manual I.O.2 and free-format `[ SNC ]`.
 
+<a id="aenet-dat"></a>
+
 (ann-input)=
 ## ANN potential (free format)
+
+The following free DAT matches the Python call below. The one-based type indices follow `CHEMICAL-SYMBOLS` and the CFG type order. Omitting `CUTOFF-AENET` uses the trained model's cutoff. This section is available in free format.
+
+```text
+[ AENET ]
+IND_ANN-FILE_TYPE-NAME = 1 Si.nn Si
+IND_ANN-FILE_TYPE-NAME = 2 O.nn O
+WRITE-ATOMIC-ENERGY = 1
+AENET-STEP = 1
+SIGMA = 1.0
+```
 
 ```python
 rmc_dat.set_aenet_potential(
