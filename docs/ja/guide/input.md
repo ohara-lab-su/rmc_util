@@ -29,6 +29,59 @@ RMC_POT は従来の**固定形式**と、セクション・キーワードに�
 
 添付ソースの `RmcPotDatFree` には、自由形式のテンプレートとして `NDENS`、`CUT-OFF`、`MAX-MOVES`、`R-SPACING`、`RUN-TIME`、`SAVE-TIME`、`TYPE`、`DATAFILE`、`POINT-RANGE`、`SIGMA` などのキーワードが記述されています。ただし、**テンプレートの値は実験・試料に共通の推奨値ではありません**。原子密度、原子種数、実験データ範囲に合わせて設定する必要があります。
 
+(noper)=
+## NOPER
+
+RMC_POT v2023.1 の非周期計算は球状試料を扱います。Linux 配布ソースの `Source/` で `make NOPER=0` を実行し、`rmcp_nop.exe sample` を使います。同じ場所でビルド条件を切り替える場合は先に `make clean` を実行します。配布ランチャーを使う場合は `config.yml` の `rmc_bin` に非周期版のパスを指定します。起動ログで `_NO_PERIODIC option is ON` と設定した半径を確認します。
+
+周期系では箱の体積で数密度を求めます。非周期では CFG の総原子数を球体積で割り、`N / (4πR³/3)` を使います。RMC_POT v2023.1 は固定・自由とも密度と半径が矛盾すると、密度から半径を決め直します。自由形式で `NDENS` と `HALFBOX` を省略した場合、本体は CFG の半箱長の半分を試料半径として密度を求めます。v2023.1 用の初期 CFG は、球を箱の中心に置き、全箱長を `4R` に揃えます。
+
+半径25 Å、5,389原子、ビン幅0.1 Åの例です。シフトを0にすると動径ビンは250個です。非周期では球面で切られる殻体積を補正してヒストグラムを正規化します。
+
+**自由形式の直接編集**。既存の `#003` DAT の該当セクションに次の値を設定し、実験データや原子種の設定は試料に合わせます。
+
+```text
+[ GENERAL ]
+NDENS = 0.082337855
+R-SPACING = 0.1
+BIN-SHIFT = 0
+XMAX-FACTOR = 0.5
+FNC-TYPE = NONE
+
+[ NOPER ]
+SAMPLE-RADIUS = 25.0
+RECENTRE-SPHERE = 0
+```
+
+**固定形式の直接編集**。物理2行目に数密度、5行目にビン幅を書きます。ビンシフトを0、xmax を0.5にし、スレッド数の直後に `25.0 0` を置きます。第2値の1は初期配置の中心合わせを有効にします。
+
+| 項目 | 公式の実験データ0件例 | 配布のX線1件テンプレート |
+| --- | --- | --- |
+| ビンシフト | 16行目 | 24行目 |
+| xmax | 17行目 | 25行目 |
+| スレッド数 | 25行目 | 33行目 |
+| 半径と中心合わせ | 26行目 | 34行目 |
+
+実験データや拘束を変更すると物理行が移動します。マニュアルの項目83は半径の項目番号です。実験データ0件の固定入力は、現行 Python ランチャーの実験ファイル検査を通らないため、RMC_POT 本体を直接起動します。
+
+**Python での設定**。新規の標準テンプレートから作る場合は、試料に合った原子種・cutoff・移動幅・測定データの設定に加えて次を呼びます。`sample.cfg` は原子系 CFG v3 とします。
+
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=False)
+dat.init(use_free_format=True, prefer_existing=False)  # 固定形式なら False
+dat.set_r_spacing(0.1, auto_write=False)
+dat.set_initial_bin_shift(0, auto_write=False)
+dat.set_xmax_used(0.5, auto_write=False)
+dat.set_sphere_radius(25.0, recentre=False, auto_write=False)
+dat.write()
+```
+
+`set_sphere_radius()` は半径と密度を揃えて書きます。密度だけなら `set_density_from_sphere_radius()` を使います。固定形式の半径自動配置は追加の拘束レコードがない実験0件・標準X線1件の入力に対応します。既存の公式0件例ではビンシフトと xmax の既存 setter に24・25行目が固定されているため、その2項目は物理行を確認して編集します。
+
+非周期では FNC、結合・非結合ポテンシャル、AENET を使用しません。配布版 `rmc_init.py` の既定の自由形式例は AENET を設定するので、非周期例を選ぶ場合はその呼び出しをコメントアウトします。現行の Python API は既存周期 DAT に対する非周期指定や実行ファイルのビルド条件を自動検査しません。周期系から切り替える場合は非周期用の新規 DAT を用意します。マニュアルの参照箇所は I.R、II.C、III.A.3、Appendix 1 です。
+
 ## 実験データと単位
 
 RMC_POT は中性子回折、X 線回折、電子回折、EXAFS、および部分・全二体分布関数などのデータを扱います。各データの種類、横軸、散乱係数、正規化は同一ではありません。マニュアル I.B の単位規約および II.E の実験データファイル仕様を確認してください。

@@ -116,8 +116,8 @@ Python は RMC_POT の入力を準備し、試行中のエネルギー評価は 
 | 入力 | 適した用途と `rmc_util` の対応 |
 | --- | --- |
 | **RMC_POT 標準の結合・非結合項** | `RmcPotDatTop` で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を記述し、`set_lj_potential()` で組み込みの LJ と Coulomb を指定できます。既知の結合を柔軟に保つ分子・ネットワークに使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058) |
-| **Thomas（外部文献の係数）** | 定義した周期 T–O 結合に対し、結合・角度と標準 LJ＋Coulomb のエネルギーを使います。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
-| **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の eV 表を生成し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
+| **Thomas（論文係数を RMC_POT 標準項に指定）** | 非結合項は `NB-TYPE = LJ` で、RMC_POT 標準の LJ＋Coulomb に Thomas らの係数・電荷を使います。調和結合・角度には `[ BPOT ]` と TOP で論文の係数と対象原子を指定します。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
+| **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の距離–エネルギー表を eV で計算し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。RMC_POT は `NB-TYPE = TABULATED` で表を補間します。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
 | **学習済み AENET** | `set_aenet_potential()` で対応する外部モデルを参照します。入力には学習済みファイルと AENET 対応の RMC_POT 実行ファイルが必要です。 [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047) |
 
 v0.1.17 から、`ThomasPotential.make_bonds_from_cfg()` で CFG から結合表だけを作って確認できます。候補範囲内で結合表を完成できなければ、選べた本数と不足した原子番号を表示します。
@@ -169,7 +169,26 @@ rmc_dat.set_r_spacing(0.025, auto_write=False)
 rmc_dat.write()
 ```
 
-この例は `sample.dat` を新規生成します。作成済みのファイルを編集する場合は `prefer_existing=True` を指定すると、既存ファイルの固定形式・自由形式が自動判定されます。
+この例は `sample.dat` を新規生成します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
+
+### DAT を直接編集する
+
+固定形式の物理行は、以下では配布版の X 線1件の入力を基準にします。実験データや拘束の件数を変更すると後続の行が移動します。自由形式では先頭に `#003` を置き、下表のセクションに値を書きます。
+
+| 設定 | 固定 DAT | 自由 DAT | Python |
+| --- | --- | --- | --- |
+| 数密度 | 2行目 | `[ GENERAL ] NDENS` | `set_density()` |
+| cutoff・最大移動幅 | 3・4行目 | `CUT-OFF`・`MAX-MOVES` | `set_cutoffs()`・`set_maximum_moves()` |
+| 動径ビン幅・実行と保存の時間 | 5・9行目 | `R-SPACING`・`RUN-TIME`・`SAVE-TIME` | `set_r_spacing()`・`set_time_and_save()` |
+| 実験データ | 10行目に件数 `0 0 1 0`、11行目以降にファイル・範囲・重み等 | `[ EXP ]` の `TYPE = XRD`、`DATAFILE`、`POINT-RANGE`、`SIGMA` 等 | `set_exp_filename()`・`set_exp_range()`・`set_sigma_factor()` |
+
+実験データ、FNC、トポロジー、構造拘束、ポテンシャルの書き方と対応する Python API は [DAT 編集のガイド](docs/ja/tutorial/input_editing.md) を参照してください。
+
+### 非周期の球状試料
+
+RMC_POT v2023.1 の Linux ソースで `make NOPER=0` を実行し、`rmcp_nop.exe sample` を使います。CFG の総原子数 `N` と球半径 `R` から、数密度を `N/(4πR³/3)` とします。固定形式では非周期でも2行目の密度が必須で、半径行はスレッド数の直後です。自由形式では `NDENS` と `[ NOPER ] SAMPLE-RADIUS` を揃えます。指定密度と半径が食い違うと本体は半径を再計算します。
+
+Python では原子系 `sample.cfg` を用意し、`set_sphere_radius(25.0, recentre=False)` で半径と球密度を一緒に書きます。密度だけを計算し直す場合は `set_density_from_sphere_radius(25.0)` です。配置・動径ビン・非周期で併用できない設定、および実験データ0件の制限は [非周期入力ガイド](docs/ja/guide/input.md#noper) に記載しています。
 
 ## 例：自由形式の coordination / Qn constraint
 

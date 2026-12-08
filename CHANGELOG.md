@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.18
+
+- **Prepare DAT files for non-periodic spherical samples.** The shared fixed- and free-format `set_sphere_radius()` calculates the sphere density from the specified radius and the total atom count in an atomic CFG v3 file. It saves the radius and density together. Use `set_density_from_sphere_radius()` to update the density alone. [Non-periodic input guide](docs/en/guide/input.md#noper)
+- **Preserve existing DAT values.** Opening a DAT no longer applies Config defaults. Passing a format to `init()` that conflicts with the existing DAT raises `ValueError`. Config defaults apply to newly generated DAT files.
+- **Updated input examples.** The bundled `rmc_init.py` shows how to generate fixed or free format and reuse a DAT. The Japanese and English README and Pages cover direct edits and Python.
+- **Validation scope.** Input generation and editing were checked in Python. Execution with RMC_POT remains unverified. The bundled launcher's experimental-file check rejects fixed-format DAT files with zero datasets.
+
 ## v0.1.17
 
 - **Build a periodic Thomas bond list from CFG.** `ThomasPotential.make_bonds_from_cfg()` reads an atomic CFG v3 file and the element order. Within the specified Si–O and Al–O distance intervals, it selects four bonds per T, two per O, and at most one Al neighbor per O. It uses NetworkX minimum-cost maximum flow and ranks complete assignments by the harmonic bond term from Eq. (1) and Table 1 of the original paper. If there is no complete assignment, it retains the distance intervals and reports the number of selected bonds and the indices of atoms missing bonds. [Thomas et al.](https://doi.org/10.1016/j.micromeso.2020.110119)

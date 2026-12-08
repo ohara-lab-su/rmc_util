@@ -38,11 +38,13 @@ CONTINUE_NUMBERED_INIT = False
 
 
 def run_rmc_init(
-    config: Config,
-    rmc_dat: Optional[RmcPotDat] = None,
+    config: Config,  # DAT の名前と、新規 DAT に使う初期値。
+    rmc_dat: Optional[
+        RmcPotDat
+    ] = None,  # 呼び出し側の編集用インスタンス。省略時はここで作る。
     *,
-    use_free_format: bool = False,
-    logger: Optional[Any] = None,
+    use_free_format: bool = True,  # 新規 DAT の形式。True: 自由、False: 固定。
+    logger: Optional[Any] = None,  # 呼び出し側とログを共有する場合に渡す。
 ) -> bool:
     """作業ディレクトリの RMC_POT 入力に計算条件を適用する。"""
     if logger is None:
@@ -54,15 +56,22 @@ def run_rmc_init(
             logger=logger,
         )
 
-    ##########################################
-    # Free Format / Fixed Format の指定
-    #
-    # 新規計算は DAT を毎回生成する。保存済み DAT を使う継続では True。
+    # ---------------------------------------------------------
+    # 既存 DAT を使う。ファイルが用意済みの場合に init() と return を有効にする。
+    # 固定・自由の判定と未指定の設定値は既存ファイルに従う。
+    # rmc_dat.init()
+    # 既存値を変更するときだけ、対象の setter と write() を有効にする。
+    # rmc_dat.set_time_and_save(15, 1)  # 計算時間 15 分、保存間隔 1 分。
+    # rmc_dat.write()
+    # return True  # 下の新規作成と、試料例の値による上書きを避ける。
+    # ---------------------------------------------------------
+
+    # ************ 新規 DAT の作成 ************
+    # 新規作成は Config の初期値から始める。下の setter で明示した値が優先される。
+    # 固定形式にする場合は、この呼び出しの use_free_format に False を指定する。
     rmc_dat.init(
-        # use_free_format=use_free_format,
-        # use_free_format=False, # for FNC/TOP
-        use_free_format=True,  # for SNC / ANN
-        prefer_existing=False,
+        use_free_format=use_free_format,
+        prefer_existing=False,  # 既存 DAT があれば .bak_init に退避して作り直す。
     )
 
     ######################################
@@ -87,6 +96,10 @@ def run_rmc_init(
     ###################################
     # デフォルト値は config.yaml で書く(ここで書いた値のほうが優先される)
     # 2 行目：number density（数密度）を設定する
+    #
+    # **** 非周期例を使う場合は次の行をコメントアウトし、非周期ブロックで球の数密度を設定する。****
+    #
+
     # --- FeSiB
     # rmc_dat.set_density(0.0915)
     # rmc_dat.set_density(0.09119)
@@ -103,6 +116,14 @@ def run_rmc_init(
 
     # --- LiSPC
     # rmc_dat.set_density(0.0453277972)
+
+    # --- 非周期の数密度 [Å⁻³] ---
+    # 下の set_sphere_radius() で球半径を設定すると、密度も同時に書かれる。
+    # DAT に半径が設定済みで、密度だけをその半径から計算し直す場合の例。
+    # rmc_dat.set_density_from_sphere_radius(25.0)
+    # 球の数密度を明示する場合は、同じ半径・原子数で求めた値を使う。
+    # 半径も同時に設定する場合、この明示指定は set_sphere_radius() の後に置く。
+    # rmc_dat.set_density(0.082337855)  # 半径 25 Å、5389 原子の場合。
 
     ###################################
     # 3 行目：cut offs（各原子種ペアのカットオフ距離）を設定する
@@ -255,7 +276,19 @@ def run_rmc_init(
     ###################################
     # 5 行目：r spacing を設定する(動径のビン幅)
     # rのステップ(Δr)
+    # **** 非周期例を使う場合は次の行をコメントアウトし、非周期ブロックで球半径に合うビン幅を設定する ***
     rmc_dat.set_r_spacing(0.025)
+
+    # --- 非周期のヒストグラム ---
+    # 半径 25 Å、ビンシフト 0 の例。ビン幅 0.1 Å で 250 ビン。
+    # rmc_dat.set_r_spacing(0.1)
+    # rmc_dat.set_initial_bin_shift(0)
+    # rmc_dat.set_xmax_used(0.5)  # RMC_POT v2023.1 の非周期計算で使う値。
+
+    # ************ 新規の非周期 DAT ************
+    # 固定・自由とも球半径 [Å] を指定する。recentre=True で初期配置を中心に寄せる。
+    # CFG の原子数とこの半径から求めた数密度も一緒に DAT へ書く。
+    # rmc_dat.set_sphere_radius(25.0, recentre=False)
 
     ###################################
     # 10 行目：データ種の使用フラグ（g(r), neutron, x-ray, EXAFS）を設定する
@@ -279,6 +312,7 @@ def run_rmc_init(
 
     # ------------------------------------------------------------------
     # FNC / topology を使用する場合だけ、次のどちらかを有効にする。
+    # 非周期計算では FNC / topology を有効にしない。
     # ------------------------------------------------------------------
     # 何も呼ばなければ、自由形式側の初期値は FNC-TYPE=NONE であり、
     # [ BPOT ] も作成されないため、FNC も topology も使用しない。
@@ -318,7 +352,8 @@ def run_rmc_init(
         # --- Zeolite: RMC type order 1=Si, 2=Al, 3=O, 4=Na ---
         # rmc_dat.set_element_info(["Si", "Al", "O", "Na"])
 
-        # --- SiO2: AENET ANN ポテンシャル ---
+        # --- 周期系 SiO2: AENET ANN ポテンシャル ---
+        # 非周期版は AENET と併用できないので、非周期例ではこの呼び出しを外す。
         # RMCの原子タイプ番号: 1=Si、2=O（CFGの順序と一致させる）。
         # Si.nn / O.nn はRMC実行ディレクトリに配置する。
         # aenetの学習で生成したモデルを使用し、RMC_POTは_AENET付きでビルドする。
@@ -342,7 +377,9 @@ def run_rmc_init(
 
     # ------------------------------------------------------------------
     # 古典ポテンシャル(free-format)
-    #   [ NBPOT ] / NB-TYPE = TABULATED または [ BPOT ] と NB-TYPE = LJ
+    # 非周期計算では以下のポテンシャルを有効にしない。
+    #   SHIK: 距離–エネルギー表を作り、[ NBPOT ] / NB-TYPE = TABULATED に渡す。
+    #   Thomas: 論文係数を [ NBPOT ] / NB-TYPE = LJ と [ BPOT ] / TOP に渡す。
     # ------------------------------------------------------------------
     # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
     # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
@@ -361,7 +398,9 @@ def run_rmc_init(
     #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     #     )
 
-    # --- Zeolite: Thomas（結合・角度 + LJ/Coulomb、UB を省く初回比較）---
+    # --- Zeolite: Thomas（論文係数で RMC_POT 標準のポテンシャルを使う）---
+    # NB-TYPE = LJ で標準の LJ＋Coulomb を評価する。
+    # [ BPOT ] / TOP は調和結合・角度を指定する。Urey–Bradley 項は省く。
     # 新規計算用。上の Zeolite の元素設定を使い、SiO2 の AENET 呼び出しは
     # コメントアウトする。下の独立した角度・Qn 拘束の重複にも注意。
     # 計算で使う CFG を読み、下の距離範囲 [Å] 内から周期 T–O 結合表を作る。
@@ -386,108 +425,106 @@ def run_rmc_init(
     #         sigma=config.thomas_potential_sigma,
     #     )
     #     topology.write()  # この行を呼ぶまで TOP は保存されない
-    #     rmc_dat.set_fnc_switch(4)
-    #     rmc_dat.set_lj_potential(**lj_settings)
+    #     rmc_dat.set_fnc_switch(4)  # [ BPOT ] で TOP の結合・角度を使う
+    #     rmc_dat.set_lj_potential(**lj_settings)  # [ NBPOT ] / NB-TYPE = LJ
 
     # ------------------------------------------------------------------
     # 角度拘束(free-format)
     # ------------------------------------------------------------------
-    if rmc_dat.is_free_format:
-        pass
-        # --- SiO2: O-Si-O ---
-        # rmc_dat.set_angle_constraint(
-        #     central_type=1,  # Si
-        #     neighbor1=(2, 1.40, 1.90),  # O
-        #     neighbor2=(2, 1.40, 1.90),  # O
-        #     distribution_type="GAUSSIAN",
-        #     angle_degrees=109.47,
-        #     distribution_width=0.12,  # sigma in cos(theta)
-        #     dcosth=0.05,
-        #     sigma=0.01,
-        #         index=0,
-        # )
+    # if rmc_dat.is_free_format:
+    # --- SiO2: O-Si-O ---
+    # rmc_dat.set_angle_constraint(
+    #     central_type=1,  # Si
+    #     neighbor1=(2, 1.40, 1.90),  # O
+    #     neighbor2=(2, 1.40, 1.90),  # O
+    #     distribution_type="GAUSSIAN",
+    #     angle_degrees=109.47,
+    #     distribution_width=0.12,  # sigma in cos(theta)
+    #     dcosth=0.05,
+    #     sigma=0.01,
+    #         index=0,
+    # )
 
-        # --- Zeolite: O-Si-O ---
-        # rmc_dat.set_angle_constraint(
-        #     central_type=1,  # Si
-        #     neighbor1=(3, 1.40, 1.90),  # O
-        #     neighbor2=(3, 1.40, 1.90),  # O
-        #     distribution_type="GAUSSIAN",
-        #     angle_degrees=109.47,
-        #     distribution_width=0.12,
-        #     dcosth=0.05,
-        #     sigma=0.03,
-        #         index=0,
-        # )
+    # --- Zeolite: O-Si-O ---
+    # rmc_dat.set_angle_constraint(
+    #     central_type=1,  # Si
+    #     neighbor1=(3, 1.40, 1.90),  # O
+    #     neighbor2=(3, 1.40, 1.90),  # O
+    #     distribution_type="GAUSSIAN",
+    #     angle_degrees=109.47,
+    #     distribution_width=0.12,
+    #     dcosth=0.05,
+    #     sigma=0.03,
+    #         index=0,
+    # )
 
-        # --- Zeolite: O-Al-O ---
-        # rmc_dat.set_angle_constraint(
-        #     central_type=2,  # Al
-        #     neighbor1=(3, 1.55, 2.10),  # O
-        #     neighbor2=(3, 1.55, 2.10),  # O
-        #     distribution_type="GAUSSIAN",
-        #     angle_degrees=109.47,
-        #     distribution_width=0.15,
-        #     dcosth=0.05,
-        #     sigma=0.03,
-        #         index=1,
-        # )
+    # --- Zeolite: O-Al-O ---
+    # rmc_dat.set_angle_constraint(
+    #     central_type=2,  # Al
+    #     neighbor1=(3, 1.55, 2.10),  # O
+    #     neighbor2=(3, 1.55, 2.10),  # O
+    #     distribution_type="GAUSSIAN",
+    #     angle_degrees=109.47,
+    #     distribution_width=0.15,
+    #     dcosth=0.05,
+    #     sigma=0.03,
+    #         index=1,
+    # )
 
     ###################################
     # Coordination constraint
-    if rmc_dat.is_free_format:
-        pass
-        # Si の first-neighbor
-        # Si の first-neighbor O 配位を先に形成し、
-        # その上で SNC/Qn によって Si-O-Si network を形成させる。
-        # rmc_dat.set_coord_constraint(
-        #     central_type=1,  # Si
-        #     neighbors=[
-        #         (2, 1.40, 1.90),  # O: Si-O neighbor range [Å]
-        #     ],
-        #     subconstraints=[
-        #         (4, 0.998, 0.003),  # SiO4: 99.8 %
-        #         (5, 0.002, 0.012),  # SiO5: 0.2 %
-        #     ],
-        #         index=0,
-        # )
+    # if rmc_dat.is_free_format:
+    # Si の first-neighbor
+    # Si の first-neighbor O 配位を先に形成し、
+    # その上で SNC/Qn によって Si-O-Si network を形成させる。
+    # rmc_dat.set_coord_constraint(
+    #     central_type=1,  # Si
+    #     neighbors=[
+    #         (2, 1.40, 1.90),  # O: Si-O neighbor range [Å]
+    #     ],
+    #     subconstraints=[
+    #         (4, 0.998, 0.003),  # SiO4: 99.8 %
+    #         (5, 0.002, 0.012),  # SiO5: 0.2 %
+    #     ],
+    #         index=0,
+    # )
 
-        # --- Zeolite: Si -> O, CN=4 ---
-        # rmc_dat.set_coord_constraint(
-        #     central_type=1,  # Si
-        #     neighbors=[
-        #         (3, 1.40, 1.90),  # O
-        #     ],
-        #     subconstraints=[
-        #         (4, 1.0, 0.01),
-        #     ],
-        #     index=0,
-        # )
+    # --- Zeolite: Si -> O, CN=4 ---
+    # rmc_dat.set_coord_constraint(
+    #     central_type=1,  # Si
+    #     neighbors=[
+    #         (3, 1.40, 1.90),  # O
+    #     ],
+    #     subconstraints=[
+    #         (4, 1.0, 0.01),
+    #     ],
+    #     index=0,
+    # )
 
-        # --- Zeolite: Al -> O, CN=4 ---
-        # rmc_dat.set_coord_constraint(
-        #     central_type=2,  # Al
-        #     neighbors=[
-        #         (3, 1.55, 2.10),  # O
-        #     ],
-        #     subconstraints=[
-        #         (4, 1.0, 0.01),
-        #     ],
-        #     index=1,
-        # )
+    # --- Zeolite: Al -> O, CN=4 ---
+    # rmc_dat.set_coord_constraint(
+    #     central_type=2,  # Al
+    #     neighbors=[
+    #         (3, 1.55, 2.10),  # O
+    #     ],
+    #     subconstraints=[
+    #         (4, 1.0, 0.01),
+    #     ],
+    #     index=1,
+    # )
 
-        # --- Zeolite: O -> (Si + Al), total CN=2 ---
-        # rmc_dat.set_coord_constraint(
-        #     central_type=3,  # O
-        #     neighbors=[
-        #         (1, 1.40, 1.90),  # Si
-        #         (2, 1.55, 2.10),  # Al
-        #     ],
-        #     subconstraints=[
-        #         (2, 1.0, 0.01),
-        #     ],
-        #     index=2,
-        # )
+    # --- Zeolite: O -> (Si + Al), total CN=2 ---
+    # rmc_dat.set_coord_constraint(
+    #     central_type=3,  # O
+    #     neighbors=[
+    #         (1, 1.40, 1.90),  # Si
+    #         (2, 1.55, 2.10),  # Al
+    #     ],
+    #     subconstraints=[
+    #         (2, 1.0, 0.01),
+    #     ],
+    #     index=2,
+    # )
 
     # ------------------------------------------------------------------
     # SiO2 Qn / SNC constraint
@@ -598,4 +635,5 @@ def run_rmc_init(
     # 26 行目：1 回の move で動かす原子数（通常 1）を設定する
     rmc_dat.set_num_atoms_per_move(1)
 
+    rmc_dat.write()
     return True

@@ -124,12 +124,16 @@ class RmcPotDatFree:
         self._sections: List[Tuple[str, Dict[str, List[str]]]] = []
 
         path = Path(f"{self._cfg_name}.dat")
+        # 既存 DAT から読んだ密度と実験データ参照を保持する。
+        # 新規 DAT にだけ使う Config の初期値と、自動保存には進まない。
         if path.exists():
             self.load()
-        else:
-            self.create_dat_file(str(self._cfg_name))
-            self.load()
+            return
 
+        self.create_dat_file(str(self._cfg_name))
+        self.load()
+
+        # Config は新規 DAT の初期値として適用する。
         changed = False
         if self._config.rmc_comment is not None:
             self.set_comment(self._config.rmc_comment, auto_write=False)
@@ -871,9 +875,16 @@ class RmcPotDatFree:
         *,
         auto_write: Optional[bool] = True,
     ) -> None:
-        """``[ GENERAL ]`` の ``NDENS`` を設定する。"""
+        """``[ GENERAL ]`` の ``NDENS`` を設定し、競合する指定を解除する。"""
+        density = float(rho)
         self._logger.info(f"[rmc_pot_dat_free] set_density = {rho}")
-        self._config.number_density_A3 = float(rho)
+        general_count = self.section_count("GENERAL")
+        # HALFBOX も本体で密度に変換されるため、明示した NDENS だけを残す。
+        for index in range(general_count):
+            self.remove("GENERAL", "HALFBOX", index=index)
+        for index in range(1, general_count):
+            self.remove("GENERAL", "NDENS", index=index)
+        self._config.number_density_A3 = density
         self._set_value("GENERAL", "NDENS", self._fmt_number(rho))
         if self._resolve_auto_write(auto_write):
             self.write()

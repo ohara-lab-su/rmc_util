@@ -23,7 +23,7 @@ Here, `config`, `rmc_log`, and `rmc_dat` represent objects already initialized b
 
 `rmc.py` reads settings with `Config("config.yml")` and uses `config.cfg_name` to construct `RmcPotLog` and `RmcPotDat`. It then calls `run_rmc_init(config=config, rmc_dat=rmc_dat, logger=logger)` from `rmc_init.py` to configure the `.dat` input before passing the objects to `run_rmc()`.
 
-The bundled `rmc_init.py` generates a fresh DAT with `rmc_dat.init(use_free_format=True, prefer_existing=False)`. Set `prefer_existing=True` for a continuation using a saved DAT. The `auto_converge=False` and `postprocess=True` arguments in `rmc.py` control subsequent execution and postprocessing.
+The bundled `rmc_init.py` generates a fresh DAT with `prefer_existing=False` and selects its format through `use_free_format`. To use a saved DAT, uncomment `init()` and `return` in the existing-input block. The `auto_converge=False` and `postprocess=True` arguments in `rmc.py` control subsequent execution and postprocessing.
 
 The initial-structure preparation commands in `rmc.py` are commented out. Running `python rmc.py` alone therefore does not generate an initial configuration. Prepare the required `.cfg` file and experimental data before starting the calculation.
 

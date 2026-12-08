@@ -41,12 +41,22 @@ Notes:
 *.dat を読み込むか、各形式クラスの初期値から新規作成する。
 
 Args:
-    use_free_format: 新規作成時の形式。None の場合はコンストラクタまたは
-        set_free_format() で保持した形式を使う。
+    use_free_format: 明示する形式。既存 DAT と異なる場合は ValueError。
+        None なら、既存の形式または新規作成時の既定形式を使う。
     prefer_existing: 新規計算では False を指定する。既存ファイルは
         .bak_init に退避し、指定形式の初期値で作り直す。
         True は既存 DAT を優先する。表ポテンシャルを指定する場合は
         保存済みの設定と参照表が必要。
+
+既存 DAT を開くときは、ファイル内の値を保持します。Config は新規作成時の初期値です。
+
+### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
+
+指定した球半径 [Å] と初期配置の中心合わせを DAT に設定し、原子系 CFG v3 の総原子数から球密度も書きます。同じ呼び出しで固定・自由の両形式を設定します。固定形式の自動配置は、追加の拘束レコードがない実験0件・標準X線1件に対応します。
+
+### `set_density_from_sphere_radius(sphere_radius_angstrom, *, auto_write=None)`
+
+指定半径から計算した数密度だけを DAT に書き、半径の設定は維持します。どちらのメソッドも `auto_write=None` のときは編集オブジェクトの既定値に従います。 {ref}`非周期入力ガイド <noper>`
 
 ### `is_free_format(self)`
 

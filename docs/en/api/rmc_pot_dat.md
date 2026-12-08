@@ -41,12 +41,22 @@ propagates the same name to the internal implementation.
 Reads a *.dat file or creates a new one from the initial values of the respective format class.
 
 Args:
-    use_free_format: Format for new files. If None, uses the format stored by the constructor or
-        set_free_format().
+    use_free_format: Explicit format. Raises ValueError if it conflicts with the existing DAT.
+        None uses the existing format or the default for a new DAT.
     prefer_existing: Set False for a new calculation. It backs up any existing
         file to .bak_init and recreates it using the selected format's defaults.
         True prioritizes an existing DAT. A tabulated-potential continuation
         requires the saved settings and referenced tables.
+
+Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
+
+### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
+
+Set the radius in Å and the initial centering option, and write the sphere density calculated from the atom count in the atomic CFG v3 file. Use this operation for either DAT format. Automatic fixed-format placement supports zero datasets and the standard one-XRD layout without additional constraint records.
+
+### `set_density_from_sphere_radius(sphere_radius_angstrom, *, auto_write=None)`
+
+Write only the number density calculated from the supplied radius. Both methods use the editor's save default when `auto_write=None`. {ref}`Non-periodic input guide <noper>`
 
 ### `is_free_format(self)`
 

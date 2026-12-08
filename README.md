@@ -95,8 +95,8 @@ Python prepares the inputs and RMC_POT evaluates the energies during trial moves
 | Input | Suitable uses and `rmc_util` support |
 | --- | --- |
 | **Standard RMC_POT bonded and nonbonded terms** | `RmcPotDatTop` describes harmonic bonds and angles and periodic, harmonic, or Ryckaert–Bellemans dihedrals. `set_lj_potential()` configures built-in LJ and Coulomb interactions. This suits molecules and networks with known flexible connectivity. [RMC_POT paper](https://doi.org/10.1002/jcc.23058) |
-| **Thomas (parameters from the literature)** | Uses a defined periodic T–O bond list for bonded and angular terms alongside standard LJ and Coulomb. `ThomasPotential.from_cfg()` selects four bonds per T and two per O within the specified distance intervals and assigns two oxygen types. You can also supply a verified bond list. The example approximates the published force field by omitting Urey–Bradley terms. [Thomas et al., Eqs. (1)–(4) and Tables 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
-| **SHIK or custom external pair tables** | Supply distance-dependent energies for an atomic system without a fixed bond list. `ShikPotential.make_potential()` derives Na–Si–Al–O tables in eV, and `set_pair_potential(tables=...)` writes `.tabpot` files and DAT references. Use `partials=` for existing tables. The SHIK paper validates oxide glasses and melts. [SHIK paper, Eqs. (1)–(3) and Tables 1–2](https://doi.org/10.1063/1.5079663) |
+| **Thomas (published parameters for built-in RMC_POT terms)** | Uses `NB-TYPE = LJ` to evaluate the built-in LJ and Coulomb terms with Thomas et al.'s parameters and charges. The `[ BPOT ]` section and TOP supply the atom indices and published coefficients for harmonic bonds and angles. `ThomasPotential.from_cfg()` selects four bonds per T and two per O within the specified distance intervals and assigns two oxygen types. You can also supply a verified bond list. The example approximates the published force field by omitting Urey–Bradley terms. [Thomas et al., Eqs. (1)–(4) and Tables 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
+| **SHIK or custom external pair tables** | Supply distance-dependent energies for an atomic system without a fixed bond list. `ShikPotential.make_potential()` computes Na–Si–Al–O distance–energy tables in eV, and `set_pair_potential(tables=...)` writes `.tabpot` files and DAT references. RMC_POT interpolates the tables in `NB-TYPE = TABULATED` mode. Use `partials=` for existing tables. The SHIK paper validates oxide glasses and melts. [SHIK paper, Eqs. (1)–(3) and Tables 1–2](https://doi.org/10.1063/1.5079663) |
 | **Pretrained AENET** | `set_aenet_potential()` references an external model. This requires trained files and an AENET-enabled RMC_POT executable. [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047) |
 
 Starting in v0.1.17, use `ThomasPotential.make_bonds_from_cfg()` to build and inspect the bond list from a CFG. When the distance intervals cannot support a complete list, the method reports the number of selected bonds and the indices of atoms missing bonds.
@@ -146,7 +146,26 @@ rmc_dat.set_r_spacing(0.025, auto_write=False)
 rmc_dat.write()
 ```
 
-This example generates a fresh `sample.dat`. To edit a saved file, set `prefer_existing=True` to load it and detect its fixed or free format.
+This example generates a fresh `sample.dat`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
+
+### Editing DAT files directly
+
+The fixed-format line positions below refer to the bundled one-XRD input. Changing the number of experimental or constraint records moves subsequent lines. For free format, begin the DAT with `#003` and place the entries in the indicated sections.
+
+| Setting | Fixed DAT | Free DAT | Python |
+| --- | --- | --- | --- |
+| Number density | Line 2 | `[ GENERAL ] NDENS` | `set_density()` |
+| Cutoffs and maximum moves | Lines 3 and 4 | `CUT-OFF` and `MAX-MOVES` | `set_cutoffs()` and `set_maximum_moves()` |
+| Radial bin width, run and save times | Lines 5 and 9 | `R-SPACING`, `RUN-TIME`, and `SAVE-TIME` | `set_r_spacing()` and `set_time_and_save()` |
+| Experimental data | Counts `0 0 1 0` on line 10, then file, range, and weight records from line 11 onward | `TYPE = XRD`, `DATAFILE`, `POINT-RANGE`, and `SIGMA` in `[ EXP ]` | `set_exp_filename()`, `set_exp_range()`, and `set_sigma_factor()` |
+
+The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental inputs, FNC, topology, constraints, and potentials with their Python equivalents.
+
+### Non-periodic spherical samples
+
+Build RMC_POT v2023.1 on Linux with `make NOPER=0`, then run `rmcp_nop.exe sample`. Number density is `N/(4πR³/3)`, where `N` is the CFG atom count and `R` is the sphere radius. Fixed format requires the density on line 2 and the radius immediately after the thread count. Free format uses matching `NDENS` and `[ NOPER ] SAMPLE-RADIUS` values. RMC_POT recalculates the radius when the specified density and radius disagree.
+
+In Python, prepare an atomic `sample.cfg` and use `set_sphere_radius(25.0, recentre=False)` to write the radius and sphere density together. Use `set_density_from_sphere_radius(25.0)` to recalculate the density alone. See the [non-periodic input guide](docs/en/guide/input.md#noper) for the configuration, histogram parameters, incompatible features, and the zero-dataset launcher limitation.
 
 ### Example: Free-Format Coordination / Qn Constraints
 
