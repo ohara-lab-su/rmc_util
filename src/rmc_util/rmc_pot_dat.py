@@ -193,6 +193,7 @@ class RmcPotDat:
             密度は原子系 CFG v3 の総原子数と指定球半径から求める。
             固定形式の自動配置は、追加の拘束レコードがない実験0件または
             標準の X 線1件の入力に対応する。
+            実行には NOPER ビルドを選び、動径ビン幅・シフト・xmax を別途設定する。
         """
         density = self._sphere_number_density(sphere_radius_angstrom)
         editor = self._ensure_initialized()

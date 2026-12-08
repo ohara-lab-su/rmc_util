@@ -459,7 +459,7 @@ Returns:
     - 0: FNC なし、かつ ``[ BPOT ]`` なし
     - 1: ``FNC-TYPE = NORMAL``
     - 2: ``FNC-TYPE = ADJUST``
-    - 3: ``FNC-TYPE = MOVE-IN``
+    - 3: ``FNC-TYPE = MOVE_IN``
     - 4: ``[ BPOT ]`` による flexible molecule / topology mode
 
 Notes:

@@ -181,6 +181,27 @@ rmc_dat.write()
 | cutoff・最大移動幅 | 3・4行目 | `CUT-OFF`・`MAX-MOVES` | `set_cutoffs()`・`set_maximum_moves()` |
 | 動径ビン幅・実行と保存の時間 | 5・9行目 | `R-SPACING`・`RUN-TIME`・`SAVE-TIME` | `set_r_spacing()`・`set_time_and_save()` |
 | 実験データ | 10行目に件数 `0 0 1 0`、11行目以降にファイル・範囲・重み等 | `[ EXP ]` の `TYPE = XRD`、`DATAFILE`、`POINT-RANGE`、`SIGMA` 等 | `set_exp_filename()`・`set_exp_range()`・`set_sigma_factor()` |
+| 距離 FNC・トポロジー | FNC スイッチ3・4 | `FNC-TYPE = MOVE_IN`・`[ BPOT ]` | `set_fnc_switch(3)`・`set_fnc_switch(4)` |
+
+たとえば X 線1件のファイル名と使用点範囲を設定する場合、固定 DAT の10〜12行目は次のように書きます。その後ろには同じ実験データの補正と重みの行が続きます。
+
+```text
+0 0 1 0
+sample.xsq
+1 588
+```
+
+自由 DAT では同じデータを `[ EXP ]` に指定します。
+
+```text
+[ EXP ]
+TYPE = XRD
+DATAFILE = sample.xsq
+POINT-RANGE = 1 588
+SIGMA = 0.05
+```
+
+Python で既存の XRD 1件を編集する場合は `rmc_dat.init()` で開き、`set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`、`set_sigma_factor(0.05)` を呼びます。
 
 実験データ、FNC、トポロジー、構造拘束、ポテンシャルの書き方と対応する Python API は [DAT 編集のガイド](docs/ja/tutorial/input_editing.md) を参照してください。
 
@@ -189,6 +210,8 @@ rmc_dat.write()
 RMC_POT v2023.1 の Linux ソースで `make NOPER=0` を実行し、`rmcp_nop.exe sample` を使います。CFG の総原子数 `N` と球半径 `R` から、数密度を `N/(4πR³/3)` とします。固定形式では非周期でも2行目の密度が必須で、半径行はスレッド数の直後です。自由形式では `NDENS` と `[ NOPER ] SAMPLE-RADIUS` を揃えます。指定密度と半径が食い違うと本体は半径を再計算します。
 
 Python では原子系 `sample.cfg` を用意し、`set_sphere_radius(25.0, recentre=False)` で半径と球密度を一緒に書きます。密度だけを計算し直す場合は `set_density_from_sphere_radius(25.0)` です。配置・動径ビン・非周期で併用できない設定、および実験データ0件の制限は [非周期入力ガイド](docs/ja/guide/input.md#noper) に記載しています。
+
+周期計算ではセルの体積を使います。非周期では試料を箱の中心に置き、v2023.1 では全箱長を `4R` に揃えます。球面で切られる殻体積が補正されるため、動径ヒストグラムの設定も変わります。たとえばシフト0、半径25 Å, ビン幅0.1 Å なら250ビンで、xmax は0.5です。初回のログでは非周期バナーと、有効な半径・箱寸法・ビン幅を確認します。FNC、結合・非結合ポテンシャル、AENET はこの計算ではオフにします。
 
 ## 例：自由形式の coordination / Qn constraint
 

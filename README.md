@@ -158,6 +158,27 @@ The fixed-format line positions below refer to the bundled one-XRD input. Changi
 | Cutoffs and maximum moves | Lines 3 and 4 | `CUT-OFF` and `MAX-MOVES` | `set_cutoffs()` and `set_maximum_moves()` |
 | Radial bin width, run and save times | Lines 5 and 9 | `R-SPACING`, `RUN-TIME`, and `SAVE-TIME` | `set_r_spacing()` and `set_time_and_save()` |
 | Experimental data | Counts `0 0 1 0` on line 10, then file, range, and weight records from line 11 onward | `TYPE = XRD`, `DATAFILE`, `POINT-RANGE`, and `SIGMA` in `[ EXP ]` | `set_exp_filename()`, `set_exp_range()`, and `set_sigma_factor()` |
+| Distance FNC and topology | FNC switches 3 and 4 | `FNC-TYPE = MOVE_IN` and `[ BPOT ]` | `set_fnc_switch(3)` and `set_fnc_switch(4)` |
+
+For one XRD dataset, set the count, file name, and point range on lines 10 through 12 of a fixed DAT. The records for corrections and the dataset weight follow.
+
+```text
+0 0 1 0
+sample.xsq
+1 588
+```
+
+In a free DAT, write the same dataset in `[ EXP ]`.
+
+```text
+[ EXP ]
+TYPE = XRD
+DATAFILE = sample.xsq
+POINT-RANGE = 1 588
+SIGMA = 0.05
+```
+
+To edit an existing one-XRD DAT in Python, open it with `rmc_dat.init()` and call `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`, and `set_sigma_factor(0.05)`.
 
 The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental inputs, FNC, topology, constraints, and potentials with their Python equivalents.
 
@@ -166,6 +187,8 @@ The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental i
 Build RMC_POT v2023.1 on Linux with `make NOPER=0`, then run `rmcp_nop.exe sample`. Number density is `N/(4πR³/3)`, where `N` is the CFG atom count and `R` is the sphere radius. Fixed format requires the density on line 2 and the radius immediately after the thread count. Free format uses matching `NDENS` and `[ NOPER ] SAMPLE-RADIUS` values. RMC_POT recalculates the radius when the specified density and radius disagree.
 
 In Python, prepare an atomic `sample.cfg` and use `set_sphere_radius(25.0, recentre=False)` to write the radius and sphere density together. Use `set_density_from_sphere_radius(25.0)` to recalculate the density alone. See the [non-periodic input guide](docs/en/guide/input.md#noper) for the configuration, histogram parameters, incompatible features, and the zero-dataset launcher limitation.
+
+Periodic calculations use the cell volume. For a non-periodic run, center the sample and use a full box length of `4R` in v2023.1. The radial histogram accounts for shells cut by the sphere surface. For example, a 25 Å radius and a 0.1 Å bin width give 250 bins with no shift. Set xmax to 0.5. On the first run, check the non-periodic banner, effective radius, box size, and bin width in the log. Leave FNC, bonded and nonbonded potentials, and AENET disabled.
 
 ### Example: Free-Format Coordination / Qn Constraints
 

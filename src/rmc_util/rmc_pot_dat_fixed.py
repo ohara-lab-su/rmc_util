@@ -980,18 +980,15 @@ class RmcPotDatFixed:
                     計算の最大実行時間（分単位, float）。
                     0 の場合は時間制限なし。
                 - step for saving:
-                    結果ファイルを出力するステップ間隔（整数ステップ）。
-                    0 の場合は自動保存を無効化。
+                    結果ファイルを保存する時間間隔（分）。
 
             例:
-                (60, 1000)
-                → 最大 60 分で停止、1000 ステップごとに結果保存。
-                (0, 0)
-                → 両方無効化（時間制限も保存間隔も設定しない）。
+                (60, 5)
+                → 最大 60 分で停止、5 分ごとに結果保存。
 
         Args:
             time_limit_min (float): 最大実行時間（単位: 分）
-            save_interval_step (float): 保存ステップ時間
+            save_interval_step (float): 保存間隔（分）。互換性のため引数名は維持。
             auto_write (bool | None): True で即時保存。None は既定に従う。
         """
         if time_limit_min < 0:
@@ -1058,19 +1055,21 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = True,
     ) -> None:
         """
-        10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を更新する。
+        10 行目（g(r), neutron, x-ray, EXAFS のデータセット件数）を更新する。
 
         Notes:
             内容:
-                - 10 行目は、4 つの整数値で各データ種の出力可否を指定する。
+                - 10 行目は、4 つの整数値で各データ種の入力件数を指定する。
                   順序は固定:
                     (1) g(r)
                     (2) neutron S(Q)
                     (3) X-ray F(Q)
                     (4) EXAFS χ(k)
                 - 各値の意味:
-                    0: 無効（出力・比較を行わない）
-                    1: 有効（出力・比較を行う）
+                    0: データセットなし
+                    1: データセット1件
+                - この setter は件数行だけを書き換える。実験データブロックの
+                  挿入・削除は行わない。
 
             例:
                 (0, 0, 1, 0)
@@ -1334,7 +1333,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """
-        14 行目（standard deviation / temperature factor）を設定する。
+        X 線1件の配布テンプレートの14行目に標準偏差を設定する。
 
         Args:
             sigma (float): 標準偏差（σ）。
