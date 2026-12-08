@@ -1,6 +1,6 @@
 # Calculation parameters: fixed and free formats
 
-`RmcPotDat` operates on fixed-format and free-format `.dat` files through the same Python API. **The setters are shared; `init()` selects the file format.** With `prefer_existing=True`, detection of an existing file takes precedence over `use_free_format`. For a new calculation, set `prefer_existing=False` and choose the file format. An existing `.dat` is backed up to `.bak_init` before regeneration.
+`RmcPotDat` operates on fixed-format and free-format `.dat` files through the same Python API. Use `init()` to open an existing file. Passing an explicit format that conflicts with that DAT raises an error. For a new calculation, set `prefer_existing=False` and choose the file format. An existing `.dat` is backed up to `.bak_init` before regeneration.
 
 ```python
 from rmc_util import RmcPotDat

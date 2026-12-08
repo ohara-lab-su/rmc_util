@@ -146,7 +146,26 @@ rmc_dat.set_r_spacing(0.025, auto_write=False)
 rmc_dat.write()
 ```
 
-This example generates a fresh `sample.dat`. To edit a saved file, set `prefer_existing=True` to load it and detect its fixed or free format.
+This example generates a fresh `sample.dat`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
+
+### Editing DAT files directly
+
+The fixed-format line positions below refer to the bundled one-XRD input. Changing the number of experimental or constraint records moves subsequent lines. For free format, begin the DAT with `#003` and place the entries in the indicated sections.
+
+| Setting | Fixed DAT | Free DAT | Python |
+| --- | --- | --- | --- |
+| Number density | Line 2 | `[ GENERAL ] NDENS` | `set_density()` |
+| Cutoffs and maximum moves | Lines 3 and 4 | `CUT-OFF` and `MAX-MOVES` | `set_cutoffs()` and `set_maximum_moves()` |
+| Radial bin width, run and save times | Lines 5 and 9 | `R-SPACING`, `RUN-TIME`, and `SAVE-TIME` | `set_r_spacing()` and `set_time_and_save()` |
+| Experimental data | Counts `0 0 1 0` on line 10, then file, range, and weight records from line 11 onward | `TYPE = XRD`, `DATAFILE`, `POINT-RANGE`, and `SIGMA` in `[ EXP ]` | `set_exp_filename()`, `set_exp_range()`, and `set_sigma_factor()` |
+
+The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental inputs, FNC, topology, constraints, and potentials with their Python equivalents.
+
+### Non-periodic spherical samples
+
+Build RMC_POT v2023.1 on Linux with `make NOPER=0`, then run `rmcp_nop.exe sample`. Number density is `N/(4πR³/3)`, where `N` is the CFG atom count and `R` is the sphere radius. Fixed format requires the density on line 2 and the radius immediately after the thread count. Free format uses matching `NDENS` and `[ NOPER ] SAMPLE-RADIUS` values. RMC_POT recalculates the radius when the specified density and radius disagree.
+
+In Python, prepare an atomic `sample.cfg` and use `set_sphere_radius(25.0, recentre=False)` to write the radius and sphere density together. Use `set_density_from_sphere_radius(25.0)` to recalculate the density alone. See the [non-periodic input guide](docs/en/guide/input.md#noper) for the configuration, histogram parameters, incompatible features, and the zero-dataset launcher limitation.
 
 ### Example: Free-Format Coordination / Qn Constraints
 

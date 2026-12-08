@@ -17,6 +17,7 @@ RmcPotDat: RMC_POT の .dat 入力ファイル編集クラス
 
 import time
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 from pathlib import Path
 
@@ -104,19 +105,21 @@ class RmcPotDatFixed:
         self._lines: list[_Line] = []
         self._auto_write: bool = auto_write
 
-        # 既存の dat を読む
+        # 既存 DAT は物理行の内容をそのまま読む。実験データが0件なら
+        # 11行目は拘束件数なので、新規用の実験ファイル名をここに書かない。
         p = Path(f"{self._cfg_name}.dat")
         if p.exists():
             self._logger.info(f"[rmc_pot_dat] load {self._cfg_name}.dat")
             self.load()
-        else:
-            self._logger.info(f"[rmc_pot_dat] == create *.dat")
-            self._logger.info(f"[rmc_pot_dat] {self._cfg_name}.dat file not found.")
-            self._logger.info(f"[rmc_pot_dat] create default dat file")
-            self.create_dat_file(str(self._cfg_name))
-            self.load()
+            return
 
-        # コンストラクタで、config がある場合は、その値を .dat に適応する
+        self._logger.info(f"[rmc_pot_dat] == create *.dat")
+        self._logger.info(f"[rmc_pot_dat] {self._cfg_name}.dat file not found.")
+        self._logger.info(f"[rmc_pot_dat] create default dat file")
+        self.create_dat_file(str(self._cfg_name))
+        self.load()
+
+        # Config は新規 DAT の初期値として適用する。
         changed = False
 
         if self._config.rmc_comment is not None:
@@ -2046,13 +2049,76 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """_NO_PERIODIC 有効時の fixed-format spherical sample 行を設定する。"""
-        if float(sample_radius) <= 0.0:
-            raise ValueError("sample_radius は0より大きい値を指定してください。")
         self.set_line(
             line_no_1based,
-            [sample_radius, int(bool(recentre))],
+            self._sphere_radius_values(sample_radius, recentre),
             auto_write=auto_write,
         )
+
+    @staticmethod
+    def _sphere_radius_values(
+        sphere_radius_angstrom: Union[int, float],
+        recentre: bool,
+    ) -> List[Union[int, float]]:
+        """半径行の挿入と更新で共通の値を作る。"""
+        radius = float(sphere_radius_angstrom)
+        if not isfinite(radius) or radius <= 0:
+            raise ValueError("球半径は有限の正の値 [Å] を指定してください。")
+        return [sphere_radius_angstrom, int(bool(recentre))]
+
+    def _set_sphere_radius(
+        self,
+        sphere_radius_angstrom: float,
+        *,
+        recentre: bool = False,
+    ) -> None:
+        """標準固定 DAT のスレッド数の直後に球半径 [Å] を設定する。
+
+        Args:
+            sphere_radius_angstrom: 書き込む球半径 [Å]。
+            recentre: 初期配置の中心合わせを指定する。
+
+        Notes:
+            実験0件または配布テンプレートと同じ X 線1件の形式に対応する。
+            このメソッドが追加した半径行は同じ呼び出しで更新できる。
+            ほかの末尾レコードや標準外の行配置には物理行の API を使う。
+            保存は密度と併せて共通クラスで行う。
+        """
+        values = self._sphere_radius_values(sphere_radius_angstrom, recentre)
+
+        # 旧来の固定形式 setter と同じテンプレートを基準にする。
+        # 実験0件の構成では、配布版の X 線ブロック8行がない。
+        thread_line = len(DAT_TEMPLATE.splitlines())
+        data_counts = self.get_data_flags()
+        if data_counts == (0, 0, 0, 0):
+            thread_line -= 8
+        elif data_counts != (0, 0, 1, 0):
+            raise ValueError("固定形式の球半径設定は、実験0件または標準の X 線1件に対応します。")
+
+        radius_line = thread_line + 1
+        radius_comment = "sphere radius [A], recentre flag"
+        # 振動振幅もスレッド数の後ろに来る。自身が識別した半径行だけを更新する。
+        if len(self._lines) == radius_line and self._lines[-1].comment == radius_comment:
+            self.set_line(radius_line, values, auto_write=False)
+        else:
+            if len(self._lines) != thread_line:
+                raise ValueError(
+                    "標準固定 DAT の末尾に球半径を追加できません。物理行を確認してください。"
+                )
+            # COS、COORD、AVCOORD、potential、FNC の追加レコードがない配置に限る。
+            for line in range(thread_line - 14, thread_line - 9):
+                if int(self.get_line(line).split()[0]) != 0:
+                    raise ValueError(
+                        "球半径の自動追加には制約、ポテンシャル、FNC のない固定入力を使ってください。"
+                    )
+            if int(self.get_line(thread_line)) < 1:
+                raise ValueError("固定 DAT の末尾にスレッド数が必要です。")
+            self.insert_line(
+                radius_line,
+                values,
+                comment=radius_comment,
+                auto_write=False,
+            )
 
     def get_vibrational_amplitudes(
         self,

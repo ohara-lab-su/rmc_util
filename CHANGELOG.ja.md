@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.18
+
+- **非周期の球状試料用 DAT を設定。** 固定・自由形式に共通の `set_sphere_radius()` は、原子系 CFG v3 の総原子数と指定半径から球密度を求め、半径と密度を一緒に保存します。密度だけを更新する場合は `set_density_from_sphere_radius()` を使います。 [非周期入力ガイド](docs/ja/guide/input.md#noper)
+- **既存 DAT を保全。** 開くときに Config の初期値を適用せず、`init()` に既存 DAT と異なる形式を明示すると `ValueError` が発生します。新規生成時は Config の初期値を適用します。
+- **入力例を更新。** 配布版 `rmc_init.py` で固定・自由の新規作成と既存 DAT の利用方法を示し、日英の README と Pages に直接編集・Python の手順を記載しました。
+- **確認範囲。** 固定・自由の入力生成と編集を Python 側で検証しました。RMC_POT 本体での計算は未確認です。実験データ0件の固定 DAT は、配布ランチャーの実験ファイル検査を通りません。
+
 ## v0.1.17
 
 - **CFG から Thomas 用の周期結合表を作成**。`ThomasPotential.make_bonds_from_cfg()` が原子系 CFG v3 と元素順を読み、指定した Si–O・Al–O の距離範囲内で、T に4本、O に2本、各 O に Al は最大1個となるように結合を選ぶ。NetworkX の最小費用最大流を使い、成立する組合せの中から原論文の式 (1)・表 1 の調和結合項を基準に選ぶ。成立しない場合は距離範囲を保持し、選択できた本数と不足した原子番号を報告する。 [Thomas らの原論文](https://doi.org/10.1016/j.micromeso.2020.110119)

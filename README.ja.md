@@ -169,7 +169,26 @@ rmc_dat.set_r_spacing(0.025, auto_write=False)
 rmc_dat.write()
 ```
 
-この例は `sample.dat` を新規生成します。作成済みのファイルを編集する場合は `prefer_existing=True` を指定すると、既存ファイルの固定形式・自由形式が自動判定されます。
+この例は `sample.dat` を新規生成します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
+
+### DAT を直接編集する
+
+固定形式の物理行は、以下では配布版の X 線1件の入力を基準にします。実験データや拘束の件数を変更すると後続の行が移動します。自由形式では先頭に `#003` を置き、下表のセクションに値を書きます。
+
+| 設定 | 固定 DAT | 自由 DAT | Python |
+| --- | --- | --- | --- |
+| 数密度 | 2行目 | `[ GENERAL ] NDENS` | `set_density()` |
+| cutoff・最大移動幅 | 3・4行目 | `CUT-OFF`・`MAX-MOVES` | `set_cutoffs()`・`set_maximum_moves()` |
+| 動径ビン幅・実行と保存の時間 | 5・9行目 | `R-SPACING`・`RUN-TIME`・`SAVE-TIME` | `set_r_spacing()`・`set_time_and_save()` |
+| 実験データ | 10行目に件数 `0 0 1 0`、11行目以降にファイル・範囲・重み等 | `[ EXP ]` の `TYPE = XRD`、`DATAFILE`、`POINT-RANGE`、`SIGMA` 等 | `set_exp_filename()`・`set_exp_range()`・`set_sigma_factor()` |
+
+実験データ、FNC、トポロジー、構造拘束、ポテンシャルの書き方と対応する Python API は [DAT 編集のガイド](docs/ja/tutorial/input_editing.md) を参照してください。
+
+### 非周期の球状試料
+
+RMC_POT v2023.1 の Linux ソースで `make NOPER=0` を実行し、`rmcp_nop.exe sample` を使います。CFG の総原子数 `N` と球半径 `R` から、数密度を `N/(4πR³/3)` とします。固定形式では非周期でも2行目の密度が必須で、半径行はスレッド数の直後です。自由形式では `NDENS` と `[ NOPER ] SAMPLE-RADIUS` を揃えます。指定密度と半径が食い違うと本体は半径を再計算します。
+
+Python では原子系 `sample.cfg` を用意し、`set_sphere_radius(25.0, recentre=False)` で半径と球密度を一緒に書きます。密度だけを計算し直す場合は `set_density_from_sphere_radius(25.0)` です。配置・動径ビン・非周期で併用できない設定、および実験データ0件の制限は [非周期入力ガイド](docs/ja/guide/input.md#noper) に記載しています。
 
 ## 例：自由形式の coordination / Qn constraint
 

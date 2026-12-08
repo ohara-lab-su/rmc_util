@@ -29,6 +29,59 @@ The default handling of X-ray scattering coefficients differs between `#002` and
 
 The `RmcPotDatFree` implementation supports template keywords such as `NDENS`, `CUT-OFF`, `MAX-MOVES`, `R-SPACING`, `RUN-TIME`, `SAVE-TIME`, `TYPE`, `DATAFILE`, `POINT-RANGE`, and `SIGMA`. **Template values are not universal recommendations**; they must be selected for the sample, atom types, and experimental range.
 
+(noper)=
+## NOPER
+
+RMC_POT v2023.1 supports non-periodic spherical samples. Run `make NOPER=0` in `Source/` of the Linux distribution, then use `rmcp_nop.exe sample`. Run `make clean` first when switching build options in the same directory. For the Python launcher, select the non-periodic executable as `rmc_bin` in `config.yml`. Check for `_NO_PERIODIC option is ON` and for the intended radius in the startup log.
+
+Periodic input uses the box volume to determine number density. For a non-periodic sphere, use the CFG atom count divided by the sphere volume, `N / (4πR³/3)`. In both DAT formats, RMC_POT v2023.1 recalculates the radius from the density if the two disagree. When free-format input omits both `NDENS` and `HALFBOX`, the executable derives the density using half the CFG half-box length as the sphere radius. For v2023.1, center the initial sphere in a CFG with full box length `4R`.
+
+The following example uses a radius of 25 Å, 5,389 atoms, and a bin width of 0.1 Å. Zero shift gives 250 radial bins. Non-periodic histogram normalization accounts for shells cut by the sphere surface.
+
+**Direct free-format editing.** Apply these entries to the corresponding sections of an existing `#003` DAT. Set experimental input and atom types for the actual sample.
+
+```text
+[ GENERAL ]
+NDENS = 0.082337855
+R-SPACING = 0.1
+BIN-SHIFT = 0
+XMAX-FACTOR = 0.5
+FNC-TYPE = NONE
+
+[ NOPER ]
+SAMPLE-RADIUS = 25.0
+RECENTRE-SPHERE = 0
+```
+
+**Direct fixed-format editing.** Write the density on physical line 2 and bin width on line 5. Set the bin shift to 0 and xmax to 0.5. Add `25.0 0` immediately after the thread count. Use 1 as the second value to center the initial configuration.
+
+| Setting | Official zero-dataset example | Bundled one-XRD template |
+| --- | --- | --- |
+| Bin shift | Line 16 | Line 24 |
+| xmax | Line 17 | Line 25 |
+| Thread count | Line 25 | Line 33 |
+| Radius and centering | Line 26 | Line 34 |
+
+Changing experiment or constraint records can move these lines. Item 83 in the manual identifies the radius record. The current Python launcher requires an experimental file, so run the RMC_POT executable directly with the fixed-format zero-dataset example.
+
+**Python setup.** Add these calls to the standard fresh template workflow along with the species, cutoffs, moves, and experimental settings for the sample. Prepare `sample.cfg` as an atomic CFG v3 file.
+
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=False)
+dat.init(use_free_format=True, prefer_existing=False)  # False for fixed format
+dat.set_r_spacing(0.1, auto_write=False)
+dat.set_initial_bin_shift(0, auto_write=False)
+dat.set_xmax_used(0.5, auto_write=False)
+dat.set_sphere_radius(25.0, recentre=False, auto_write=False)
+dat.write()
+```
+
+`set_sphere_radius()` writes the radius and matching density. Use `set_density_from_sphere_radius()` to update the density alone. Fixed-format radius placement supports the zero-dataset and standard one-XRD layouts without additional constraint records. When editing the official zero-dataset input, use its physical lines for bin shift and xmax. The existing fixed-format setters for these two fields address lines 24 and 25.
+
+Leave FNC, bonded and nonbonded potentials, and AENET disabled for a non-periodic calculation. The bundled free-format `rmc_init.py` sets AENET in its default example, so comment out that call when using the non-periodic example. The current Python API does not check non-periodic settings against an existing periodic DAT or verify the executable's build options. Prepare a fresh non-periodic DAT when switching from periodic input. See sections I.R, II.C, III.A.3, and Appendix 1 of the manual.
+
 ## Experimental data and units
 
 RMC_POT supports neutron, X-ray, and electron diffraction, EXAFS, and partial or total pair-distribution data. Their data types, abscissae, scattering coefficients, and normalization conventions differ. Check the units in section I.B and the experimental-file specifications in section II.E.

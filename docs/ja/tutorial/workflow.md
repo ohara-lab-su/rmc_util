@@ -23,7 +23,7 @@ ok = run_rmc(
 
 `rmc.py` は `Config("config.yml")` から設定を読み込み、`config.cfg_name` を使用して `RmcPotLog` と `RmcPotDat` を生成します。その後、`rmc_init.py` の `run_rmc_init(config=config, rmc_dat=rmc_dat, logger=logger)` を呼び出して `.dat` の条件を設定し、`run_rmc()` に渡します。
 
-`rmc_init.py` は `rmc_dat.init(use_free_format=True, prefer_existing=False)` で新規 DAT を生成します。既存 DAT を使う継続では `prefer_existing=True` を指定します。`rmc.py` の `auto_converge=False` と `postprocess=True` は、その後の実行と後処理の設定です。
+`rmc_init.py` は `prefer_existing=False` で DAT を作り、`use_free_format` で形式を選びます。既存 DAT を使う場合は先頭の既存 DAT 用ブロックで `init()` と `return` を有効にします。`rmc.py` の `auto_converge=False` と `postprocess=True` は、その後の実行と後処理の設定です。
 
 `rmc.py` の初期構造作成処理はコメントアウトされています。したがって、`python rmc.py` の実行だけで初期構造が生成されるわけではありません。必要な `.cfg` と実験データは計算開始前に準備してください。
 

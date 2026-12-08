@@ -30,7 +30,7 @@ The initial-structure preparation code in `rmc.py` is commented out. Running `py
 
 The `run_rmc_init()` function in `rmc_init.py` configures `RmcPotDat`. Initialize a fixed-format or free-format `.dat` file with `rmc_dat.init()`, then set number density, cutoffs, maximum displacements, and structural constraints through the same Python API.
 
-The bundled script uses `prefer_existing=False` to generate a fresh DAT for a new calculation. Set `prefer_existing=True` explicitly when continuing with a saved `.dat`, and check its format and parameters. See [configuration](configure.md), [input editing](input_editing.md), and [constraint examples](constraints.md) for material-specific examples.
+The bundled script uses `prefer_existing=False` to generate a fresh DAT. To use a saved DAT, uncomment `init()` and `return` in the existing-input block near the start of `rmc_init.py`. The saved DAT supplies its format and unchanged values. [Configuration](configure.md) · [Input editing](input_editing.md) · [Constraint examples](constraints.md)
 
 ## 5. Run the calculation
 
