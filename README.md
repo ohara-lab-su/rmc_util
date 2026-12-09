@@ -13,11 +13,11 @@ Its scope extends from handling `.dat`, FNC, and topology files to analyzing `.l
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.21** makes the hand-edited DAT and Python X-ray examples consistent and clarifies the non-periodic radius and density calculations. [X-ray setup examples](docs/en/tutorial/input_editing.md#xray-dat) · [Non-periodic calculations](docs/en/guide/input.md#noper-calculation) · [Changelog](CHANGELOG.md#v0121)
+**v0.1.22** adds a direct setup path for the template deployment CLI on Python 3.6. [Template deployment on Python 3.6](#python36-setup) · [Changelog](CHANGELOG.md#v0122)
 
 ### Installation
 
-Install the package published on PyPI with the following command:
+With Python 3.10 or later, install the package published on PyPI using the following command.
 
 ```bash
 pip install rmc-util
@@ -34,6 +34,26 @@ To use a development version cloned locally, run the following in the repository
 ```bash
 pip install .
 ```
+
+<a id="python36-setup"></a>
+
+#### Deploy templates on Python 3.6
+
+Run this command from the source tree root using the target Python 3.6 environment.
+
+```bash
+python3.6 setup.py install
+```
+
+The resulting `rmc_util` command looks for templates under the environment's `share/rmc_util/scripts` without importing the package. After setup, run these commands from your working directory.
+
+```bash
+rmc_util list
+rmc_util install rmc_init
+rmc_util install
+```
+
+`list` shows available templates, `install rmc_init` deploys one file, and `install` with no argument deploys all files. Existing files are skipped unless you specify `--force`. Use Python 3.10 or later to use the Python API or run the deployed calculation and analysis scripts.
 
 <a id="rmc-pot-build-options"></a>
 

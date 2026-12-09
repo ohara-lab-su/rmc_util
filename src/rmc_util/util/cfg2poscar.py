@@ -16,7 +16,7 @@
 #    1st version
 #
 ################################################################################
-from __future__ import annotations, print_function
+from __future__ import print_function
 
 ################################################################################
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
@@ -102,10 +102,10 @@ def make_vasp_elements_line(elements: List[str]) -> str:
 
 
 def _read_cfg_coordinates(
-    filename: str | Path,
+    filename: Union[str, Path],
     *,
     atomic: bool = False,
-) -> tuple[str, list[int], np.ndarray, np.ndarray]:
+) -> Tuple[str, List[int], np.ndarray, np.ndarray]:
     """CFG のコメント、型別原子数、格子 [Å] と分率座標を読む。"""
     lines = Path(filename).read_text(encoding="utf-8").splitlines()
     atom_count = int(lines[7].split()[0])
@@ -135,9 +135,9 @@ def _read_cfg_coordinates(
 
 
 def read_atomic_cfg_structure(
-    filename: str | Path,
+    filename: Union[str, Path],
     element_info: Sequence[str],
-) -> Structure:
+) -> "Structure":
     """原子系 CFG v3 を、型番号順の元素記号から周期構造として読み込む。"""
     from pymatgen.core import Structure
 

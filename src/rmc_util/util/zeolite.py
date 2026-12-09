@@ -25,8 +25,6 @@ IZA による framework type の正式な同定ではない。
 判定閾値は ``ZeoliteCriteria`` で明示的に変更できる。
 """
 
-from __future__ import annotations
-
 from collections import Counter, defaultdict, deque
 import ast
 from pathlib import Path
@@ -34,7 +32,7 @@ import re
 from dataclasses import asdict, dataclass
 from itertools import combinations
 from math import acos, degrees
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
 from pymatgen.core import Structure
@@ -134,7 +132,7 @@ def _split_key_values(line: str) -> Tuple[str, List[str]]:
     return tokens[0].upper(), tokens[1:]
 
 
-def load_zeolite_rmc_config_from_dat(path: str | Path) -> ZeoliteRmcConfig:
+def load_zeolite_rmc_config_from_dat(path: Union[str, Path]) -> ZeoliteRmcConfig:
     """RMC_POT free-format ``*.dat`` から解析用パラメータを取得する。
 
     取得対象:
@@ -256,7 +254,7 @@ def _keyword_literal(call: ast.Call, name: str) -> object:
     raise KeyError(name)
 
 
-def load_zeolite_rmc_config_from_init(path: str | Path) -> ZeoliteRmcConfig:
+def load_zeolite_rmc_config_from_init(path: Union[str, Path]) -> ZeoliteRmcConfig:
     """``rmc_init*.py`` の有効な RmcPotDat 設定から解析条件を取得する。
 
     Python ファイルは実行しない。AST で、
@@ -341,7 +339,7 @@ def rmc_config_to_cutoffs(config: ZeoliteRmcConfig) -> ZeoliteCutoffs:
 
 
 def find_rmc_parameter_source(
-    directory: str | Path = ".",
+    directory: Union[str, Path] = ".",
 ) -> Optional[Path]:
     """解析ディレクトリから RMC parameter source を自動探索する。
 
@@ -374,7 +372,7 @@ def find_rmc_parameter_source(
 
 
 def load_zeolite_rmc_config(
-    source: str | Path,
+    source: Union[str, Path],
 ) -> ZeoliteRmcConfig:
     """``*.dat`` または ``rmc_init*.py`` を拡張子から自動判定して読む。"""
     source = Path(source)
@@ -629,7 +627,7 @@ def _angle_degrees(vector_a: np.ndarray, vector_b: np.ndarray) -> float:
     return degrees(acos(cosine))
 
 
-def _summary(values: Sequence[float]) -> Dict[str, float | int | None]:
+def _summary(values: Sequence[float]) -> Dict[str, Optional[Union[float, int]]]:
     if not values:
         return {
             "count": 0,

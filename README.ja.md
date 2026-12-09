@@ -28,11 +28,11 @@ RMC-DFT などの計算ワークフローにも利用できます。
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.21** では、手書き DAT と Python の X 線設定例を揃え、非周期の半径と数密度の計算例を整理しました。 [X 線の設定例](docs/ja/tutorial/input_editing.md#xray-dat) · [非周期の計算例](docs/ja/guide/input.md#noper-calculation) · [変更履歴](CHANGELOG.ja.md#v0121)
+**v0.1.22** では、Python 3.6 環境にテンプレート配置用 CLI を直接導入する手順を追加しました。 [Python 3.6 でのテンプレート配置](#python36-setup) · [変更履歴](CHANGELOG.ja.md#v0122)
 
 ## インストール
 
-PyPI で公開されているパッケージは次のコマンドでインストールできます。
+Python 3.10 以上では、PyPI で公開されているパッケージを次のコマンドでインストールできます。
 
 ```bash
 pip install rmc-util
@@ -49,6 +49,26 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 ```bash
 pip install .
 ```
+
+<a id="python36-setup"></a>
+
+### Python 3.6 でテンプレートを配置する
+
+対象の Python 3.6 環境を使い、ソースツリーのルートで実行します。
+
+```bash
+python3.6 setup.py install
+```
+
+この手順で作られる `rmc_util` コマンドは、パッケージ本体を import せずに、環境の `share/rmc_util/scripts` からテンプレートを探します。セットアップ後、作業ディレクトリで実行します。
+
+```bash
+rmc_util list
+rmc_util install rmc_init
+rmc_util install
+```
+
+`list` は一覧表示、`install rmc_init` は1件の配置、引数なしの `install` は全件の配置です。既存ファイルはスキップし、上書きが必要なときは `--force` を指定します。Python API の利用や配置した計算・解析スクリプトの実行には Python 3.10 以上の環境を使います。
 
 <a id="rmc-pot-build-options"></a>
 

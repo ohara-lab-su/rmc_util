@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.22
+
+- **Added direct setup for Python 3.6.** `python3.6 setup.py install` installs seven templates and a standalone `rmc_util` command that does not import the package. Listing, bulk and individual deployment, skipping existing files, and overwriting with `--force` work as before. [Setup instructions](README.md#python36-setup)
+- The CLI searches the data directory when `importlib.metadata` is unavailable. Updated annotations in the CLI, CFG reader, and zeolite analysis to use forms that Python 3.6 can evaluate. Standard pip distributions and the calculation API target Python 3.10 or later.
+
 ## v0.1.21
 
 - Added a dedicated Linux build section for RMC_POT v2023.1 covering `NOPER=0` for non-periodic calculations, `AGC=0` for Qn / SNC, and `AENET=0` for ANN potentials. It includes executable names, startup messages, and the `rmc_bin` setting. [Compile options](README.md#rmc-pot-build-options)
