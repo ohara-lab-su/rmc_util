@@ -28,6 +28,8 @@ RMC-DFT などの計算ワークフローにも利用できます。
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
+**v0.1.20** では、X 線実験ファイルの列を指定できます。自由形式では、ファイルの係数と RMC_POT が計算する係数を切り替えられます。 [設定例](docs/ja/tutorial/input_editing.md#xray-dat) · [変更履歴](CHANGELOG.ja.md#v0120)
+
 ## インストール
 
 PyPI で公開されているパッケージは次のコマンドでインストールできます。
@@ -255,13 +257,13 @@ Python で既存の XRD 1件を編集する場合は `rmc_dat.init()` で開き�
 
 ### X 線データの右列にある部分散乱重み
 
-v0.1.19 から `RmcPotDat.set_xray_weights()` を使えます。 [変更履歴](CHANGELOG.ja.md#v0119)
+`set_exp_filename()` は既定で元ファイルの点・列の順序と DAT の既存点範囲を維持します。使用点は `set_exp_range(1, 588)` で設定します。`set_exp_filename()` の `columns=(1, 2, 5, 4, 3)` は元ファイルの列の出力順です。`set_xray_weights(weight_columns=(3, 2, 1))` は、現在のファイルの右3列だけを逆順にします。並べ替えは元ファイルを保持して別ファイルに保存します。
 
 `Q、実験値、w11、w12、w22` は2原子型の例です。右列は各 Q で部分構造因子を合成する係数です。`SIGMA` は全計算曲線と実験値を比較するときのデータセット単位の設定です。係数は CFG 型順の上三角に並べ、3型なら6列になります。
 
-- **固定 DAT**。件数行で X 線セット数を指定し、X 線ブロックにデータファイル名を書きます。本体は右列の重みを読みます。第2列が `S(Q)` なら、通常ビルドでは X 線ブロックの3行目に減算定数 `1.0` を指定します。
-- **自由 DAT**。対象の `[ EXP ]` に `TYPE = XRD`、`DATAFILE`、`READ-COEFFS = 1` を書きます。上と同じ減算は `CONST-SUBTRACT = 1.0` です。`#003` で `READ-COEFFS` を省略すると本体が係数を計算します。
-- **Python**。固定・自由とも、用意済みの X 線ブロックに `rmc_dat.set_xray_weights("sample.xsq", number_of_types=2)` で登録します。点数・列数・重みの和などを確認し、元の実験ファイルを保持します。 [設定例と出力の照合](docs/ja/tutorial/input_editing.md#xray-dat)
+- **固定 DAT**。件数行で X 線セット数を指定し、X 線ブロックにデータファイル名を書きます。RMC_POT は右列の重みを読みます。第2列が `S(Q)` なら、通常ビルドでは X 線ブロックの3行目に減算定数 `1.0` を指定します。
+- **自由 DAT**。対象の `[ EXP ]` に `TYPE = XRD`、`DATAFILE`、`READ-COEFFS = 1` を書きます。上と同じ減算は `CONST-SUBTRACT = 1.0` です。`#003` で `READ-COEFFS` を省略すると RMC_POT が係数を計算します。
+- **Python**。ファイル名は `rmc_dat.set_exp_filename("sample.xsq")` で指定します。その右列を重みに使うときは `rmc_dat.set_xray_weights()` を呼びます。自由形式で RMC_POT に係数を計算させるときは `set_calculated_xray_weights(True)` を指定します。`set_xray_weights()` を先に呼んでいても、後から `True` を指定すれば RMC_POT の計算値を使います。固定形式は常に右列を使います。 [設定例と出力の照合](docs/ja/tutorial/input_editing.md#xray-dat)
 
 ### 非周期の球状試料
 

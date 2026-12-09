@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.20
+
+- **実験ファイルと係数列の指定を分離。** `set_exp_filename()` でファイルと列順、`set_exp_range()` でフィットに使う点範囲を指定します。`set_xray_weights()` は現在参照しているファイルの右列を検証し、必要に応じて並べ替えます。列を変更する場合は別ファイルを作り、元ファイルを保持します。v0.1.19 のファイル名付き呼び出しも使えます。
+- **自由形式の X 線部分散乱重みを切り替え。** `set_calculated_xray_weights(True)` は、ファイルの係数を選択済みでも RMC_POT の計算値に切り替えます。`set_calculated_xray_weights(False)` は右列の係数を使う設定で、引数省略時の既定値です。固定形式では右列の係数を使い、切替メソッドを呼ぶと警告を出して設定を維持します。
+- 配布版 `rmc_init.py` と日英の文書に、固定・自由 DAT の直接編集と Python での列指定・係数切替の例を掲載しました。 [X 線の設定例](docs/ja/tutorial/input_editing.md#xray-dat)
+- **確認範囲。** 実験ファイルの全 1,065 点を使い、固定・自由形式で列の並べ替えと元ファイルの保持を確認しました。自由形式 `#002`・`#003` の係数切替と複数 XRD の個別設定、固定形式での警告と設定保持を Python のメモリ上で確認しました。RMC_POT での再実行は未実施です。
+
 ## v0.1.19
 
 - **X 線部分散乱重みを登録**。`RmcPotDat.set_xray_weights()` は、原子型数を明示して、Q ごとの係数を含む実験ファイルの点数・列数・規格化を検証します。固定形式では先頭の実験ブロックが X 線の場合にファイル名を設定し、自由形式では選択した XRD セットにファイル名と `READ-COEFFS = 1` を書きます。元の実験ファイルは保持します。 [X 線の入力例](docs/ja/tutorial/input_editing.md)

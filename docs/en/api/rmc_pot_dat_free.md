@@ -206,17 +206,13 @@ Defined at line 1034.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_exp_filename(self) -> Union[str, bool]`
+### `get_exp_filename(*, exp_index=0)`
 
-Defined at line 1077.
+Return the `DATAFILE` of a selected `[ EXP ]`. The zero-based `exp_index` counts all experimental sections and defaults to the first. Return `False` if the section or filename is missing.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+### `set_exp_filename(path, *, exp_index=0, auto_write=None)`
 
-### `set_exp_filename(self, path: Union[str, Path], *, auto_write: Optional[bool]=None) -> bool`
-
-Defined at line 1118.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
+Update the `DATAFILE` of the selected `[ EXP ]`. Use the shared `RmcPotDat.set_exp_filename()` to select columns and `set_exp_range()` to select points.
 
 ### `get_exp_range(self) -> Union[Tuple[int, int], bool]`
 

@@ -326,28 +326,13 @@ Notes:
 新しい ``[ EXP ]`` は ``TYPE`` だけを持つ。``DATAFILE`` などの必須値を
 空文字やダミー値で補完しない。
 
-### `get_exp_filename(self)`
+### `get_exp_filename(*, exp_index=0)`
 
-最初の [ EXP ] セクションに設定された実験データファイル名を取得します。
+指定した `[ EXP ]` の `DATAFILE` を返します。 `exp_index` は全実験セクションを0から数え、省略時は先頭です。対象またはファイル名がなければ `False` を返します。
 
-Returns:
-    str:
-        [ EXP ] セクションの DATAFILE に設定された実験データファイル名。
-    bool:
-        False（[ EXP ] セクションが存在しない、DATAFILE が存在しない、
-        または DATAFILE が空の場合）。
+### `set_exp_filename(path, *, exp_index=0, auto_write=None)`
 
-Notes:
-    - 自由形式 (*.dat) では実験データは [ EXP ] セクションで定義されます。
-    - DATAFILE キーには実験データファイル名を指定します。
-    - このメソッドは最初の [ EXP ] セクションだけを対象とします。
-    - 実験データファイル自体の形式は RMC_POT の仕様に従います。
-      g(r)、neutron S(Q)、X-ray F(Q)、EXAFS χ(k) など、
-      TYPE の指定に応じたデータファイルを参照します。
-
-### `set_exp_filename(self, path: Union[str, Path], *, auto_write: Optional[bool]=None)`
-
-最初の ``[ EXP ]`` の ``DATAFILE`` を設定する。
+指定した `[ EXP ]` の `DATAFILE` を更新します。列順を指定する場合は共通の `RmcPotDat.set_exp_filename()` を使います。使用点範囲は `set_exp_range()` で指定します。
 
 ### `get_exp_range(self)`
 

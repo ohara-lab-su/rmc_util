@@ -275,6 +275,8 @@ def run_rmc_init(
     # rmc_dat.set_exp_range(85, 771)
     # ---- SiO2,type-A
     rmc_dat.set_exp_range(1, 588)  # 使用する実験データの点数に合わせて変更
+    # ---- Ni3Fe1_08W.xsq の全1065点
+    # rmc_dat.set_exp_range(1, 1065)
     # ---- LiSPC
     # rmc_dat.set_exp_range(50, 1092)
 
@@ -310,15 +312,25 @@ def run_rmc_init(
     # rmc_dat.set_exp_filename("HB1M_250_251224.xsq")
     # rmc_dat.set_exp_filename("as_cast_0305.xsq")
 
-    # --- X 線 F(Q): ファイルの右列にある部分散乱重みを使う ---
-    # X 線1件を設定した上で、通常の set_exp_filename() の代わりに有効にする。
-    # Ni, Fe の型順で 11, 12, 22 の3係数を持つ実験ファイルの例。
-    # number_of_types は係数を作成したときの原子型数。自由形式では READ-COEFFS=1 を書く。
-    # rmc_dat.set_xray_weights("Ni3Fe1_08W.xsq", number_of_types=2)
-    # このデータを全点使うなら、上の実験データ範囲を set_exp_range(1, 1065) に変更する。
-    # 第2列が S(Q) の場合は、通常ビルドで比較する S(Q)-1 に合わせる。
-    # rmc_dat.set_scale_factor(1.0)  # 減算定数。第2列が S(Q)-1 なら0.0。
-    # SIGMA は上の重み設定欄で指定する。ここで使う部分散乱重みとは別の値。
+    # --- Ni、Fe 順の X 線データ ---
+    # rmc_dat.set_exp_filename("Ni3Fe1_08W.xsq")
+    #
+    # 別のファイルが Q、実験値、Fe–Fe、Ni–Fe、Ni–Ni の順なら、次の例で並べ替える。
+    # rmc_dat.set_exp_filename("reversed.xsq", columns=(1, 2, 5, 4, 3))
+
+    # **** 指定済みのファイルの右列をどう使うか ****
+    # X 線の部分散乱重みは、次の例から使う設定を一つ選ぶ。
+    # set_exp_filename(columns=...) で並べ替えた場合は、並べ替え後の列を使う。
+    # rmc_dat.set_xray_weights()  # その時点の右列を、さらに並べ替えずに使う。
+    # rmc_dat.set_xray_weights(weight_columns=(3, 2, 1))  # その時点の右3列を逆順にする。
+    #
+    # 自由形式では True で自動計算、False（既定）で実験ファイルの右列を使う。
+    # この呼び出しは計算方法を選ぶ設定。係数の計算は RMC_POT の実行時に行われる。
+    # set_xray_weights() で右列の係数を指定済みでも、True で自動計算に切り替わる。
+    # rmc_dat.set_calculated_xray_weights(True)
+
+    # --- X 線実験値の基準 ---
+    # rmc_dat.set_scale_factor(1.0)  # 第2列が S(Q) なら1を引く。S(Q)-1 なら0を指定する。
 
     ###################################
     # swap

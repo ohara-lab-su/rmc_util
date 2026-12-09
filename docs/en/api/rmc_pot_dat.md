@@ -50,11 +50,17 @@ Args:
 
 Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
 
-### `set_xray_weights(path, *, number_of_types, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+### `set_exp_filename(path, *, columns=None, exp_index=0, auto_write=None)`
 
-Validate an X-ray F(Q) file with external partial scattering weights and register it in a DAT. Relative paths are resolved from the run directory. `number_of_types` is the type count used to prepare the weights. `sum_tolerance` is the absolute tolerance for each row's weight sum relative to 1. `auto_write=None` uses the editor's default. Invalid data or incompatible dataset settings raise `ValueError`.
+`columns` lists one-based column numbers in output order. Omitting `columns` preserves the original columns. Use `set_exp_range(first, last)` for the one-based, inclusive point range. Column changes are written to a separate file.
 
-For free format, select the XRD dataset with `xrd_index` (zero-based) and write `DATAFILE` and `READ-COEFFS = 1`. For fixed format, set the filename when X-ray is the first experimental block. The original experimental file, point range, subtraction constant, and sigma are preserved. {ref}`X-ray setup examples <xray-weights>`
+### `set_xray_weights(*, weight_columns=None, number_of_types=None, xrd_index=0, auto_write=None)`
+
+`weight_columns` lists the weight columns in output order, with one referring to column 3 of the current file. Q and the measurement column are preserved. The v0.1.19 calling form that takes a filename remains supported.
+
+### `set_calculated_xray_weights(cal=False, *, xrd_index=0, auto_write=None)`
+
+`True` selects calculation in RMC_POT. `False` (the default) selects the coefficient columns in the experimental file. Fixed-format calls warn and preserve the existing setting. Use `set_xray_weights()` to validate or select file columns. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients.
 
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
@@ -91,12 +97,13 @@ Notes:
 | `set_free_format()` | 55 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
 | `set_cfg_name()` | 71 | Changes the configuration name used for reading and writing. |
 | `init()` | 82 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
-| `set_xray_weights()` | 163 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
-| `is_free_format()` | 354 | Returns whether the currently used underlying implementation is free-format. |
+| `set_exp_filename()` | 163 | Selects the experimental file, column order, and point range. |
+| `set_xray_weights()` | 222 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
+| `is_free_format()` | 540 | Returns whether the currently used underlying implementation is free-format. |
 
 ### Module Function `main()`
 
-- Definition line: 379
+- Definition line: 565
 - Description: Usage example that selects free-format DAT and writes basic settings.
 
 ## Argument and Return Type List Based on Source Code

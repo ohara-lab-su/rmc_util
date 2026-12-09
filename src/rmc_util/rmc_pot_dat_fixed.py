@@ -1097,7 +1097,7 @@ class RmcPotDatFixed:
         self._config.rmc_data_flags = values
         self.set_line(10, [str(v) for v in values], auto_write=auto_write)
 
-    def get_exp_filename(self) -> str:
+    def get_exp_filename(self, *, exp_index: int = 0) -> str:
         """
         11 行目（実験データファイル名）を返す（旧来固定フォーマット）。
 
@@ -1139,6 +1139,8 @@ class RmcPotDatFixed:
               8 列のファイルは 3 元系（Q, F(Q), c11, c12, c13, c22, c23, c33）
               に対応します。
         """
+        if exp_index != 0:
+            raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
         try:
             line = self.get_line(11)
             self._logger.info(f'[rmc_pot_dat] == get_exp_filename: "{line}"')
@@ -1163,6 +1165,7 @@ class RmcPotDatFixed:
         self,
         path: Union[str, Path],
         *,
+        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
         """
@@ -1187,19 +1190,16 @@ class RmcPotDatFixed:
 
         Args:
             path: 実験データファイルへのパス（相対・絶対いずれも可）。
+            exp_index: 先頭の実験ブロックを表す0。
             auto_write: True の場合は即時保存。None の場合はインスタンス既定に従う。
         """
+        if exp_index != 0:
+            raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
         self._config.rmc_exp_filename = str(Path(path))
         self.set_line(11, str(Path(path)), auto_write=auto_write)
 
-    def _set_xray_weights(
-        self,
-        filename: str,
-        *,
-        xrd_index: int,
-        auto_write: Optional[bool],
-    ) -> None:
-        """先頭の X 線ブロックのファイル名を設定する。係数は本体が読む。"""
+    def _xray_exp_index(self, xrd_index: int, *, read_coeffs: bool) -> int:
+        """先頭の実験ブロックが X 線の場合にその番号を返す。"""
         try:
             counts = [int(token) for token in self.get_line(10).split()]
             self.get_line(18)  # 先頭の X 線ブロックは通常8行。
@@ -1208,7 +1208,14 @@ class RmcPotDatFixed:
         # 物理11行目が X 線のデータファイルになるのは、先行データがない場合。
         if xrd_index != 0 or len(counts) < 4 or counts[:2] != [0, 0] or counts[2] < 1:
             raise ValueError("固定形式では先頭の実験ブロックが X 線の場合に指定できます。")
-        self.set_exp_filename(filename, auto_write=auto_write)
+        return 0
+
+    def _check_exp_index(self, exp_index: int) -> None:
+        """先頭の実験ファイル名と点範囲の物理行を確認する。"""
+        if exp_index != 0 or len(self._lines) < 12:
+            raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
+        if not any(self.get_data_flags()):
+            raise ValueError("固定 DAT に先頭の実験ブロックを用意してください。")
 
     def get_exp_range(self) -> Tuple[int, int]:
         """
@@ -1261,6 +1268,7 @@ class RmcPotDatFixed:
         start: int,
         end: int,
         *,
+        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
         """
@@ -1280,6 +1288,8 @@ class RmcPotDatFixed:
             end (int):   1 始まりの終了行（inclusive, >=start）
             auto_write (bool | None): True で即時保存。None はインスタンス既定に従う。
         """
+        if exp_index != 0:
+            raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
         if start < 1 or end < start:
             raise ValueError(f"範囲が不正です: start={start}, end={end}")
 

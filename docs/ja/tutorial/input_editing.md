@@ -137,7 +137,7 @@ rmc_dat.write()
 
 RMC_POT v2023.1 の X 線 F(Q) フィットでは、実験ファイルの1行目に点数、2行目にタイトル、3行目以降に `Q [Å⁻¹]  実験値  w11  w12 ...` を書きます。原子型数を `t` とすると重みは `t(t+1)/2` 列です。2型なら `11, 12, 22`、3型なら `11, 12, 13, 22, 23, 33` の順。型数と型順は係数の作成条件と CFG で揃えます。たとえば Ni、Fe の順で作成した2型のファイルは Ni–Ni、Ni–Fe、Fe–Fe の順です。
 
-各 Q で、本体は `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]` を計算します。外部係数は濃度の掛け直し、異種ペアの2倍化、自動規格化を行わずに使います。通常は各行で係数の和を1に揃えます。`SIGMA` はこの全計算値と実験値の残差に対するデータセット単位の設定です。通常の χ² は残差二乗和を `SIGMA²` で割ります。このファイル形式に Q ごとの測定誤差を追加する欄はありません。
+各 Q で、RMC_POT は `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]` を計算します。外部係数は濃度の掛け直し、異種ペアの2倍化、自動規格化を行わずに使います。通常は各行で係数の和を1に揃えます。`SIGMA` はこの全計算値と実験値の残差に対するデータセット単位の設定です。通常の χ² は残差二乗和を `SIGMA²` で割ります。このファイル形式に Q ごとの測定誤差を追加する欄はありません。
 
 ### 固定 DAT を直接編集する
 
@@ -175,6 +175,8 @@ POLY-BACK-FLAGS = 0 0 0 0
 
 `READ-COEFFS` の省略時は `#002` が外部係数、`#003` が内蔵計算です。明示するなら `1` が外部、`0` が内蔵です。内蔵計算は `[ GENERAL ]` に CFG 型順の `CHEMICAL-SYMBOLS` を指定し、CFG の型別濃度と内蔵の原子散乱因子から係数を求めます。`0` の場合、F(Q) ファイルの右列は読み飛ばされ、2列のファイルも使えます。`FPRIME-INDEX_FPRIME` は内蔵計算の固定異常分散補正で、外部の F(Q) 係数とは併用できません。I(Q) フィットで `READ-COEFFS = 1` を使う場合、右列に書くのは部分係数ではなく原子型ごとの未規格化散乱因子です。
 
+DAT は係数の取得方法と元素記号を指定します。自動計算を選ぶと、RMC_POT は実行時に原子散乱因子と CFG の型別濃度から各 Q の係数を求めます。
+
 ### Python で登録する
 
 既存の X 線1件の DAT を開く例です。配布版テンプレートから新規生成する場合も、X 線ブロックを用意してから同じ setter を呼びます。
@@ -184,14 +186,29 @@ from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
 dat.init()  # 準備済み DAT の固定・自由形式を引き継ぐ
-dat.set_xray_weights("Ni3Fe1_08W.xsq", number_of_types=2)
+dat.set_exp_filename("Ni3Fe1_08W.xsq", auto_write=False)
 dat.set_exp_range(1, 1065, auto_write=False)
+dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # 実験値から引く定数
 dat.set_sigma_factor(0.01, auto_write=False)
 dat.write()
 ```
 
-`set_xray_weights()` は、点数、列数、有限値、正で昇順の Q、重みの和を先に検証し、実験ファイル名を DAT に設定します。和の既定許容差は `1e-5` で `sum_tolerance` で指定できます。試料の CFG を読み取らず、原子型数を明示して検証します。元ファイルは保持します。自由形式の複数セットでは、XRD だけを数えた `xrd_index=1` が2件目に当たります。`set_exp_range()` 等の従来 API は最初の `[ EXP ]` が対象なので、他のセットの範囲・減算・σ は対象のセクションで設定します。固定形式で先頭の実験ブロック以外を設定するときは DAT を直接編集します。
+`set_exp_filename()` の既定では、元ファイルの全列を同じ順序で参照し、DAT の既存範囲を使います。本体が使う点範囲は `set_exp_range()` で設定します。`columns` を指定したときは別ファイルに列順を反映し、点番号は維持します。
+
+元の右3列が Fe–Fe、Ni–Fe、Ni–Ni の順の別ファイルを、Ni、Fe の CFG 用に並べ替える例です。次のどちらか一方を使います。
+
+```python
+dat.set_exp_filename("reversed.xsq", columns=(1, 2, 5, 4, 3))
+dat.set_xray_weights()
+```
+
+```python
+dat.set_exp_filename("reversed.xsq")
+dat.set_xray_weights(weight_columns=(3, 2, 1))
+```
+
+`columns` は実験ファイル全体の列を数えます。`weight_columns` はその時点で DAT が指しているファイルの第3列から数えます。ファイル側で既に変換済みなら、その変換後の順序に対する指定です。重み側では Q と実験値を保持します。自由形式の内蔵係数は `set_calculated_xray_weights(True)` を指定します。`set_xray_weights()` でファイルの係数を選択済みの場合も、後から `True` を指定すれば RMC_POT の計算値に切り替わります。ファイルの右列はそのまま残ります。`exp_index` は全実験セットを、`xrd_index` は XRD セットだけを0から数えます。
 
 **第2列の規約**。通常ビルドでは第2列が `S(Q)` なら減算定数を1、すでに `S(Q)-1` なら0とします。元ファイルに減算を適用済みなら DAT で重ねて引きません。`MULQ=0` でビルドした本体は `Q[S(Q)-1]` に対応する入力を使うため、`S(Q)` から1を引くだけではその量に変換できません。
 

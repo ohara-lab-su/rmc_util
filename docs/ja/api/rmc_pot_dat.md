@@ -50,11 +50,17 @@ Args:
 
 既存 DAT を開くときは、ファイル内の値を保持します。Config は新規作成時の初期値です。
 
-### `set_xray_weights(path, *, number_of_types, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+### `set_exp_filename(path, *, columns=None, exp_index=0, auto_write=None)`
 
-外部の部分散乱重み付き X 線 F(Q) ファイルを検証して DAT に登録します。相対パスは計算ディレクトリを基準とします。`number_of_types` は係数の作成に使った原子型数、`sum_tolerance` は各行の重みの和と1との差の絶対許容差です。`auto_write=None` は編集オブジェクトの既定に従います。不正な実験ファイル形式や対象セットの設定は `ValueError` になります。
+`columns` は元のファイルの列を1から数え、出力順に指定します。省略時は列順を維持します。使用点は `set_exp_range(first, last)` で設定します。点番号は1始まりで両端を含みます。列を変更したデータは別ファイルに保存します。
 
-自由形式は XRD を `xrd_index`（0始まり）で選び、`DATAFILE` と `READ-COEFFS = 1` を書きます。固定形式は先頭の実験ブロックが X 線の場合にファイル名を書きます。元の実験データ、点範囲、減算定数、σは維持します。 {ref}`X 線の設定例 <xray-weights>`
+### `set_xray_weights(*, weight_columns=None, number_of_types=None, xrd_index=0, auto_write=None)`
+
+`weight_columns` は現在の参照先の右列だけを1から数え、出力順に指定します。Q と実験値の列は保持します。v0.1.19 のファイル名付き呼び出しも維持しています。
+
+### `set_calculated_xray_weights(cal=False, *, xrd_index=0, auto_write=None)`
+
+`True` で自動計算、`False`（既定）で実験ファイルの右列を使います。自由形式で選択でき、固定形式では警告を出して設定を保持します。ファイルの係数列を検証・指定するには `set_xray_weights()` を使います。`set_xray_weights()` を先に呼んでいても、後から `True` を指定すれば RMC_POT の計算値に切り替わります。
 
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
@@ -91,12 +97,13 @@ Notes:
 | `set_free_format()` | 55 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
 | `set_cfg_name()` | 71 | 読み書き対象の構成名を変更する。 |
 | `init()` | 82 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
-| `set_xray_weights()` | 163 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
-| `is_free_format()` | 354 | 現在使用中の実体が自由形式かどうかを返す。 |
+| `set_exp_filename()` | 163 | 実験ファイル、列順、使用点範囲を指定する。 |
+| `set_xray_weights()` | 222 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
+| `is_free_format()` | 540 | 現在使用中の実体が自由形式かどうかを返す。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：379 行
+- 定義位置：565 行
 - 説明：自由形式 DAT を選択し、基本設定を書き込む利用例。
 
 ## ソースコードに基づく引数・戻り値一覧

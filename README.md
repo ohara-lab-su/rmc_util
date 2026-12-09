@@ -13,6 +13,8 @@ Its scope extends from handling `.dat`, FNC, and topology files to analyzing `.l
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
+**v0.1.20** adds column selection for X-ray experimental files and lets free-format users switch between file coefficients and coefficients calculated by RMC_POT. [Setup examples](docs/en/tutorial/input_editing.md#xray-dat) · [Changelog](CHANGELOG.md#v0120)
+
 ### Installation
 
 Install the package published on PyPI with the following command:
@@ -232,13 +234,13 @@ The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental i
 
 ### Partial scattering weights in X-ray data files
 
-`RmcPotDat.set_xray_weights()` is available starting with v0.1.19. [Changelog](CHANGELOG.md#v0119)
+`set_exp_filename()` preserves the original row and column order and the DAT point range by default. Use `set_exp_range(1, 588)` to select the points used by RMC_POT. The `set_exp_filename()` option `columns=(1, 2, 5, 4, 3)` specifies the output column order. `set_xray_weights(weight_columns=(3, 2, 1))` reverses only the three weight columns of the current file. Column changes are written to a separate file.
 
 `Q, observation, w11, w12, w22` is the layout for two atom types. The right-hand columns combine the partial structure factors at each Q. `SIGMA` controls the residual contribution of the dataset. List the weights in upper-triangle CFG type order, using six weights for three atom types.
 
 - **Fixed DAT.** Set the XRD count and provide the experimental filename in the X-ray block. RMC_POT reads the right-hand columns. For `S(Q)` in column 2, put `1.0` on the third line of the X-ray block to subtract it in a standard build.
 - **Free DAT.** Put `TYPE = XRD`, `DATAFILE`, and `READ-COEFFS = 1` in the target `[ EXP ]`. Use `CONST-SUBTRACT = 1.0` for the same shift. With `#003`, omitting `READ-COEFFS` makes RMC_POT calculate the coefficients internally.
-- **Python.** Call `rmc_dat.set_xray_weights("sample.xsq", number_of_types=2)` on a prepared X-ray block in either format. It checks point counts, columns, and row sums, and preserves the experimental file. [Examples and output checks](docs/en/tutorial/input_editing.md#xray-dat)
+- **Python.** Select the file with `rmc_dat.set_exp_filename("sample.xsq")`. Call `rmc_dat.set_xray_weights()` to use its right-hand columns as scattering weights. In free format, use `set_calculated_xray_weights(True)` to calculate coefficients in RMC_POT. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients. Fixed format always uses the file weights. [Examples and output checks](docs/en/tutorial/input_editing.md#xray-dat)
 
 ### Non-periodic spherical samples
 
