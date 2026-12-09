@@ -254,37 +254,41 @@ Defined at line 1415.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_renorm(self) -> bool`
+### `get_amplitude_scaling(self) -> bool`
 
-Returns whether amplitude renormalization is enabled. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
+Returns whether RMC_POT is set to fit an amplitude multiplier for the experimental curve. Uses the first experiment section’s `RENORM` key.
 
-### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+Compatibility alias: `get_renorm()`.
 
-Enables or disables amplitude renormalization. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
+### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+
+Selects whether RMC_POT fits a multiplier for the entire experimental curve. Uses the first experiment section’s `RENORM` key.
+
+Compatibility alias: `set_renorm()`.
 
 ### `get_constant_background(self) -> bool`
 
-Returns whether constant background correction is enabled. This setting corresponds to physical line 16 in the standard fixed-format DAT for one XRD dataset.
+Reads the first `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive constant background term.
 
 ### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Enables or disables constant background correction. This setting corresponds to physical line 16 in the standard fixed-format DAT for one XRD dataset.
+Updates the first `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive constant background term.
 
 ### `get_linear_background(self) -> bool`
 
-Returns whether linear background correction is enabled. This setting corresponds to physical line 17 in the standard fixed-format DAT for one XRD dataset.
+Reads the second `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive linear background term.
 
 ### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Enables or disables linear background correction. This setting corresponds to physical line 17 in the standard fixed-format DAT for one XRD dataset.
+Updates the second `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive linear background term.
 
 ### `get_quadratic_background(self) -> bool`
 
-Returns whether quadratic background correction is enabled. This setting corresponds to physical line 18 in the standard fixed-format DAT for one XRD dataset.
+Reads the third `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive quadratic background term.
 
 ### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Enables or disables quadratic background correction. This setting corresponds to physical line 18 in the standard fixed-format DAT for one XRD dataset.
+Updates the third `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive quadratic background term.
 
 ### `get_angle_constraint_count(self) -> int`
 

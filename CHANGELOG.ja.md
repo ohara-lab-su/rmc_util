@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.1.26
+
+- 実験曲線全体の振幅倍率をフィットする設定に、固定・自由形式共通の `get_amplitude_scaling()` と `set_amplitude_scaling()` を追加しました。`get_renorm()` と `set_renorm()` も引き続き使えます。
+- 標準の XRD 1 件の固定 DAT では、振幅倍率のスイッチとして `1` も読み取り、切替時には同じ行にある三次背景項の使用指定を保持します。
+- 日英の設定手順と Ni₃Fe₁ の初期化例で、曲線全体に掛ける振幅倍率と、定数・一次・二次の加算背景項の違いを説明しました。 [振幅倍率と背景項](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections)
+
 ## v0.1.25
 
 - **自由形式 DAT の API 説明を整理。** 実験セクションの 0 始まりの番号と使用点の 1 始まりの番号、保存間隔の単位、結合角分布の幅、未設定時の戻り値と例外を明記しました。 [自由形式 DAT API](docs/ja/api/rmc_pot_dat_free.md)

@@ -670,13 +670,29 @@ Args:
     sigma (float): 標準偏差（σ）。
     auto_write (bool | None): True で即時保存。
 
-### `get_renorm(self)`
+### `get_amplitude_scaling(self)`
 
-振幅の再規格化の有効状態を返す。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
+標準の X 線1件の DAT で実験曲線の振幅倍率のフィットが有効か返す。
 
-### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None)`
+物理15行目の先頭値を読む。
 
-振幅の再規格化を設定する。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
+互換名は `get_renorm()` です。
+
+### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None)`
+
+RMC_POT が実験曲線全体に掛ける振幅倍率をフィットするか設定する。
+
+標準の X 線1件の DAT の物理15行目を更新する。
+同じ行に三次背景項の使用指定がある場合は保持する。
+
+Args:
+    value: 振幅倍率をフィットする場合は True。False では倍率は 1。
+    auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+Returns:
+    設定を更新した場合は True。
+
+互換名は `set_renorm()` です。
 
 ### `get_constant_background(self)`
 
@@ -1138,8 +1154,8 @@ Raises:
 | `set_scale_factor()` | 1325 | 標準 X 線1件の物理13行目に減算定数を設定する。 |
 | `get_sigma_factor()` | 1341 | 14 行目（standard deviation / temperature factor）を取得する。 |
 | `set_sigma_factor()` | 1369 | 14 行目（standard deviation / temperature factor）を設定する。 |
-| `get_renorm()` | 1385 | 振幅の再規格化 |
-| `set_renorm()` | 1392 | 振幅の再規格化 |
+| `get_amplitude_scaling()` | 1385 | 標準の X 線1件の DAT で実験曲線の振幅倍率のフィットが有効か返す。 |
+| `set_amplitude_scaling()` | 1395 | RMC_POT が実験曲線全体に掛ける振幅倍率をフィットするか設定する。 |
 | `get_constant_background()` | 1405 | 定数背景補正 |
 | `set_constant_background()` | 1412 | 定数背景補正 |
 | `get_linear_background()` | 1425 | 一次背景補正 |
@@ -1556,7 +1572,7 @@ Raises:
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1327`。
 
-### `RmcPotDatFixed.get_renorm`
+### `RmcPotDatFixed.get_amplitude_scaling`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1564,7 +1580,7 @@ Raises:
 
 戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1385`。
 
-### `RmcPotDatFixed.set_renorm`
+### `RmcPotDatFixed.set_amplitude_scaling`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1572,7 +1588,7 @@ Raises:
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1392`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1395`。
 
 ### `RmcPotDatFixed.get_constant_background`
 

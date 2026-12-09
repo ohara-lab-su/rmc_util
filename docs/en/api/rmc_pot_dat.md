@@ -64,18 +64,20 @@ Opening an existing DAT preserves its values. Config supplies defaults when crea
 
 <a id="xray-fit-corrections"></a>
 
-### X-ray amplitude and background corrections
+### Fitting X-ray amplitude scaling and background terms
 
 Fixed and free format use the same getters and setters. Pass `True` to enable a setting or `False` to disable it. If you specify `auto_write=False`, call `write()` after editing.
 
+For standard X-ray F(Q) fitting, RMC_POT compares $aF_{\mathrm{exp}}(Q)+b+cQ+dQ^2+eQ^3$ with the calculated curve. The amplitude factor $a$ multiplies the entire experimental curve. The background terms are added to it. Each switch selects a coefficient for RMC_POT to fit. See the RMC_POT v2023.1 manual, section I.G, Eq. E13.
+
 | Setting | Fixed DAT physical line | First `[ EXP ]` in free DAT | Names removed in v0.1.23 | Current names |
 | --- | --- | --- | --- | --- |
-| Amplitude renormalization | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_renorm()` / `set_renorm()` |
+| Amplitude factor $a$ | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_amplitude_scaling()` / `set_amplitude_scaling()` |
 | Constant background | 16 | First value in `POLY-BACK-FLAGS` | `get_flag_16()` / `set_flag_16()` | `get_constant_background()` / `set_constant_background()` |
 | Linear background | 17 | Second value in `POLY-BACK-FLAGS` | `get_flag_17()` / `set_flag_17()` | `get_linear_background()` / `set_linear_background()` |
 | Quadratic background | 18 | Third value in `POLY-BACK-FLAGS` | `get_flag_18()` / `set_flag_18()` | `get_quadratic_background()` / `set_quadratic_background()` |
 
-The physical line numbers apply to the standard fixed DAT with one XRD dataset. These setters preserve the cubic background term in free DAT. [DAT and Python examples](../tutorial/input_editing.md#xray-dat)
+The physical line numbers apply to the standard fixed DAT with one XRD dataset. The names `get_renorm()` and `set_renorm()` remain available as aliases. These setters preserve the cubic background setting. [DAT and Python examples](../tutorial/input_editing.md#xray-dat)
 
 ### FNC and topology
 

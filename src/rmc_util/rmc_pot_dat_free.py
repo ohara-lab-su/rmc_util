@@ -1484,11 +1484,11 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_renorm(self) -> bool:
-        """最初の実験データの再規格化フラグ ``RENORM`` を取得する。
+    def get_amplitude_scaling(self) -> bool:
+        """最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
 
         Returns:
-            再規格化が有効なら True。無効または未設定なら False。
+            振幅倍率のフィットが有効なら True。無効または未設定なら False。
         """
         exp = self._first_exp()
         if not exp:
@@ -1496,11 +1496,19 @@ class RmcPotDatFree:
         values = exp.get("RENORM", ["0"])
         return self._bool_int(values[0]) == "1"
 
-    def set_renorm(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
-        """最初の実験データの再規格化フラグ ``RENORM`` を設定する。
+    def set_amplitude_scaling(
+        self,
+        value: bool,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。
+
+        最初の ``[ EXP ]`` の ``RENORM`` を更新する。
 
         Args:
-            value: 再規格化を有効にする場合は True。
+            value: 振幅倍率をフィットする場合は True。通常の F(Q) フィットでは
+                False にすると倍率を 1 に固定する。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
@@ -1514,6 +1522,9 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
+
+    get_renorm = get_amplitude_scaling
+    set_renorm = set_amplitude_scaling
 
     def get_constant_background(self) -> bool:
         """最初の実験データの定数項補正フラグを取得する。
@@ -1531,7 +1542,7 @@ class RmcPotDatFree:
     ) -> bool:
         """最初の実験データの定数項補正フラグを設定する。
 
-        `POLY-BACK-FLAGS` の対象項を更新する。
+        `POLY-BACK-FLAGS` の第1値で、実験曲線に加える定数項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。
@@ -1558,7 +1569,7 @@ class RmcPotDatFree:
     ) -> bool:
         """最初の実験データの一次項補正フラグを設定する。
 
-        `POLY-BACK-FLAGS` の対象項を更新する。
+        `POLY-BACK-FLAGS` の第2値で、実験曲線に加える一次項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。
@@ -1585,7 +1596,7 @@ class RmcPotDatFree:
     ) -> bool:
         """最初の実験データの二次項補正フラグを設定する。
 
-        `POLY-BACK-FLAGS` の対象項を更新する。
+        `POLY-BACK-FLAGS` の第3値で、実験曲線に加える二次項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。

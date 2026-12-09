@@ -248,13 +248,17 @@ Defined at line 1369.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_renorm(self) -> bool`
+### `get_amplitude_scaling(self) -> bool`
 
-Returns whether amplitude renormalization is enabled. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
+Returns whether RMC_POT is set to fit an amplitude multiplier for the experimental curve. Uses line 15 in the standard fixed DAT with one XRD dataset.
 
-### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+Compatibility alias: `get_renorm()`.
 
-Enables or disables amplitude renormalization. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
+### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+
+Selects whether RMC_POT fits a multiplier for the entire experimental curve. Uses line 15 in the standard fixed DAT with one XRD dataset. Preserves the optional cubic background flag on that line.
+
+Compatibility alias: `set_renorm()`.
 
 ### `get_constant_background(self) -> bool`
 

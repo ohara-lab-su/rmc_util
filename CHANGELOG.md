@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.26
+
+- Added the shared `get_amplitude_scaling()` and `set_amplitude_scaling()` names for fitting a single multiplier for the experimental curve. The `get_renorm()` and `set_renorm()` names remain available.
+- In the standard fixed DAT with one XRD dataset, the amplitude scaling getter also accepts `1` as an enabled flag. The setter preserves the cubic background flag on the same line.
+- The Japanese and English guides and the Ni₃Fe₁ initialization examples explain the difference between the amplitude multiplier and the additive constant, linear, and quadratic background terms. [Amplitude scaling and background terms](docs/en/api/rmc_pot_dat.md#xray-fit-corrections)
+
 ## v0.1.25
 
 - **Clarified the free-format DAT API.** The reference now documents zero-based experiment indices and one-based data point numbers, the units of save intervals and bond-angle distribution widths, and return values and exceptions for missing settings. [Free-format DAT API](docs/en/api/rmc_pot_dat_free.md)
