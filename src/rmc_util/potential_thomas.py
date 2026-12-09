@@ -4,7 +4,7 @@ import json
 from itertools import combinations
 from math import isfinite
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Dict, List, Sequence, Set, Tuple, Union
 
 from networkx import DiGraph, max_flow_min_cost
 
@@ -74,7 +74,7 @@ class ThomasPotential:
         self._elements = tuple(elements)
         self._validate_elements(self._elements)
 
-        neighbours: dict[int, set[int]] = {
+        neighbours: Dict[int, Set[int]] = {
             index: set() for index in range(1, len(elements) + 1)
         }
         for pair in bonds:
@@ -122,11 +122,11 @@ class ThomasPotential:
     @classmethod
     def make_bonds_from_cfg(
         cls,
-        filename: str | Path,
+        filename: Union[str, Path],
         element_info: Sequence[str],
         *,
         cutoffs: ZeoliteCutoffs,
-    ) -> tuple[list[str], list[tuple[int, int]]]:
+    ) -> Tuple[List[str], List[Tuple[int, int]]]:
         """周期 T–O 候補から、Thomas の結合表をメモリ上で作る。
 
         距離範囲内から各 T に4本、各 O に2本、各 O に接続する Al は
@@ -210,7 +210,7 @@ class ThomasPotential:
     @classmethod
     def from_cfg(
         cls,
-        filename: str | Path,
+        filename: Union[str, Path],
         element_info: Sequence[str],
         *,
         cutoffs: ZeoliteCutoffs,
@@ -224,7 +224,7 @@ class ThomasPotential:
         return cls(elements, bonds)
 
     @classmethod
-    def from_file(cls, filename: str | Path) -> "ThomasPotential":
+    def from_file(cls, filename: Union[str, Path]) -> "ThomasPotential":
         """JSON の `elements` と `bonds` を読む。座標や出力ファイルは変更しない。"""
         data = json.loads(Path(filename).read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not {"elements", "bonds"} <= data.keys():
@@ -235,12 +235,12 @@ class ThomasPotential:
 
     def make_potential(
         self,
-        cfg_name: str | Path,
+        cfg_name: Union[str, Path],
         *,
         cutoff: float,
         exclusions: int,
         sigma: float,
-    ) -> tuple[RmcPotDatTop, dict[str, Any]]:
+    ) -> Tuple[RmcPotDatTop, Dict[str, Any]]:
         """調和トポロジーと `set_lj_potential()` の引数をメモリ上で用意する。
 
         Args:

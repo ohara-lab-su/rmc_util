@@ -1,7 +1,7 @@
 # rmc_util
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README.md)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README.ja.md)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](./README.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](./README.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
@@ -13,7 +13,7 @@ Its scope extends from handling `.dat`, FNC, and topology files to analyzing `.l
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.23** gives X-ray amplitude and background corrections the same getter and setter names in fixed and free DAT. Update calls that use the old numbered names. [Migration table](docs/en/api/rmc_pot_dat.md#xray-fit-corrections) · [Changelog](CHANGELOG.md#v0123)
+**v0.1.24** bundles CIF, CFG, and POSCAR conversion commands and fixes RMC_POT launches and direct setup on older environments. [Changelog](CHANGELOG.md#v0124)
 
 ### Installation
 
@@ -87,24 +87,35 @@ Non-periodic input can use fixed or free DAT format. Qn / SNC requires `[ SNC ]`
 
 ### Installing the Launcher and Configuration Files
 
-`rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, and the four plotting scripts to the current directory.
+`rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, four plotting scripts, and three structure conversion scripts to the current directory.
 
 ```bash
 rmc_util install
 rmc_util list
 rmc_util install plot_fit.py
+rmc_util install cif2poscar
 rmc_util install config
 ```
 
 `rmc_util list` shows the available filenames and their purpose. For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
 
-Existing files with the same names are skipped rather than overwritten. To explicitly overwrite them, run:
+On POSIX systems, copied `.py` files are executable. Existing files with the same names are skipped. To explicitly overwrite them, run:
 
 ```bash
 rmc_util install --force
 ```
 
 Set the executable and experimental data in `config.yml` and edit calculation parameters in `rmc_init.py`. Updating the package does not automatically update deployed files. Once the inputs are ready, run `python rmc.py` in the same working directory.
+
+### Convert structure files
+
+```bash
+python cif2poscar.py sample.cif aaa Ni,Fe,O  # sample.cif → aaa.vasp
+python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
+python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp and POSCAR
+```
+
+CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion backs up an existing `POSCAR` to `POSCAR.bak`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
 
 ### Separation of Execution Processing and Calculation Conditions
 

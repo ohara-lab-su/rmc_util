@@ -8,7 +8,7 @@ import time
 import shutil
 from dataclasses import dataclass
 from itertools import islice
-from math import isfinite, isqrt, pi
+from math import isfinite, pi, sqrt
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 
@@ -432,7 +432,7 @@ class RmcPotDat:
         if number_of_types is None:
             # t(t+1)/2 を逆算し、下の列数チェックで過不足を判定する。
             coefficient_count = len(rows[0]) - 2
-            number_of_types = (isqrt(8 * coefficient_count + 1) - 1) // 2
+            number_of_types = (int(sqrt(8 * coefficient_count + 1)) - 1) // 2
         if type(number_of_types) is not int or number_of_types < 1:
             raise ValueError("外部重みには原子型順で部分散乱係数の列が必要です。")
 

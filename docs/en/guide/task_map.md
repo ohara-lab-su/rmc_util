@@ -16,7 +16,7 @@ RMC_UTIL is not the RMC_POT calculation engine itself. It is a Python library fo
 | Read history files | `RmcPotHst` | [History API](../api/rmc_pot_hst.md), [Output Files](output.md) |
 | Read fitting results | `RmcPotFit` | [Fit API](../api/rmc_pot_fit.md), [Output Files](output.md) |
 | Read partial pair correlation functions | `RmcPotPpcf` | [PPCF API](../api/rmc_pot_ppcf.md), [Output Files](output.md) |
-| Convert atomic configuration formats | `util.cfg2poscar`, `util.poscar2cfg` | [CFG→POSCAR](../api/util_cfg2poscar.md), [POSCAR→CFG](../api/util_poscar2cfg.md) |
+| Convert atomic configuration formats | `util.cif2vasp`, `util.cfg2poscar`, `util.poscar2cfg` | [CIF→VASP](../api/util_cfg2poscar.md#cif2vasp), [CFG→POSCAR](../api/util_cfg2poscar.md), [POSCAR→CFG](../api/util_poscar2cfg.md) |
 
 ## Preparing Inputs
 

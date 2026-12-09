@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-util"
-version = "0.1.23"
+version = "0.1.24"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
@@ -73,4 +73,7 @@ rmc_util = "rmc_util.install:main"
     "scripts/plot_hst.py",
     "scripts/plot_ppcf.py",
     "scripts/plot_ppcf2.py",
+    "scripts/cfg2poscar.py",
+    "scripts/cif2poscar.py",
+    "scripts/poscar2cfg.py",
 ]

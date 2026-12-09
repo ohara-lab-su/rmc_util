@@ -1,11 +1,11 @@
 # rmc_util
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README.md)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README.ja.md)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](./README.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](./README.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
-[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
 `rmc_util` は、 **RMC_POT の入力作成・計算実行・結果解析を
 Python から扱うためのオープンソースライブラリ**です。
@@ -28,7 +28,7 @@ RMC-DFT などの計算ワークフローにも利用できます。
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.23** では、X 線の振幅・背景補正を固定・自由 DAT で同じ名前のメソッドから設定・取得できるようにしました。旧番号名からは呼び出しの置き換えが必要です。 [置き換え表](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections) · [変更履歴](CHANGELOG.ja.md#v0123)
+**v0.1.24** では CIF・CFG・POSCAR の構造変換コマンドを同梱し、旧環境での RMC_POT 起動と直接セットアップを修正しました。 [変更履歴](CHANGELOG.ja.md#v0124)
 
 ## インストール
 
@@ -102,24 +102,35 @@ rmc_bin: "/path/to/Source/rmcp_nop.exe"  # 非周期
 
 ## 起動スクリプトと設定ファイルの配置
 
-指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml` と4本の plot スクリプトをカレントディレクトリに配置します。
+指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml`、4本の作図スクリプト、3本の構造変換スクリプトをカレントディレクトリに配置します。
 
 ```bash
 rmc_util install
 rmc_util list
 rmc_util install plot_fit.py
+rmc_util install cif2poscar
 rmc_util install config
 ```
 
 `rmc_util list` は配置可能なファイル名と用途を表示します。個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
 
-既存の同名ファイルは上書きせず、スキップします。明示的に上書きする場合は次を実行します。
+POSIX 環境では、配置した `.py` に実行権限を付けます。既存の同名ファイルは上書きせず、スキップします。明示的に上書きする場合は次を実行します。
 
 ```bash
 rmc_util install --force
 ```
 
 配置した `config.yml` で実行ファイルと実験データを指定し、`rmc_init.py` で計算条件を編集します。パッケージを更新しても、配置済みのファイルは自動更新されません。準備ができたら、同じ作業ディレクトリで `python rmc.py` を実行します。
+
+## 構造ファイルの変換
+
+```bash
+python cif2poscar.py sample.cif aaa Ni,Fe,O  # sample.cif → aaa.vasp
+python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
+python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp と POSCAR
+```
+
+CIF の占有率が 1 でないサイト、または同じ位置に複数のサイトがあれば変換は停止します。変換時は占有率の記載状況と元素別原子数を表示します。CFG から変換するときは、既存の `POSCAR` を `POSCAR.bak` に退避します。 [各コマンドの引数](docs/ja/guide/installation.md#structure-conversion)
 
 ## 実行処理と計算条件の分離
 

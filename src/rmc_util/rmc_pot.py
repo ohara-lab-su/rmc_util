@@ -733,15 +733,15 @@ class RmcPot:
         save_stdout: Optional[bool] = True,
     ) -> bool:
         """
-        RMC を実行する
+        RMC_POT を実行する。
 
         Args:
-            cfg_name (str):
-            blocking (bool)_:  subprocessをブロッキングで起動(default: True)
-            save_stdout (bool): True ならログをファイルに保存
+            cfg_name: 入力ファイルの基底名。省略時はインスタンスの設定を使う。
+            blocking: True なら本体の終了を待つ。False なら起動後に戻る。
+            save_stdout: True なら本体の出力をログファイルに保存する。
 
         Returns:
-            bool: 正しく終わったデー
+            同期時は本体が正常終了した場合に True。非同期時は起動後に True。
         """
         if cfg_name is None:
             cfg_name = self._cfg_name
@@ -781,7 +781,7 @@ class RmcPot:
                     env=env,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    text=True,
+                    universal_newlines=True,
                 )
 
                 # --- リアルタイムで読みながら画面にも表示し、ログにも書く ---
@@ -820,7 +820,7 @@ class RmcPot:
             env=env,
             stdout=f,
             stderr=f,
-            text=True,
+            universal_newlines=True,
             preexec_fn=os.setsid,
         )
 

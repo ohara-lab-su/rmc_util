@@ -14,9 +14,9 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 ## [`install`](install.md)
 
 
-- 関数 `find_installed_scripts()`（定義行 29）
-- 関数 `install_scripts()`（定義行 53）
-- 関数 `main()`（定義行 114）
+- 関数 `find_installed_scripts()`（定義行 35）
+- 関数 `install_scripts()`（定義行 62）
+- 関数 `main()`（定義行 126）
 
 ## 古典ポテンシャル
 
@@ -435,10 +435,12 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 
 ## [`util_cfg2poscar`](util_cfg2poscar.md)
 
+- 関数 [`cif2vasp()`](util_cfg2poscar.md#cif2vasp)（`util/cif2vasp.py` の定義行 73）
 
-- 関数 `parse_elements()`（定義行 42）
-- 関数 `make_vasp_elements_line()`（定義行 87）
-- 関数 `cfg2poscar()`（定義行 99）
+
+- 関数 `parse_elements()`（定義行 47）
+- 関数 `make_vasp_elements_line()`（定義行 92）
+- 関数 `cfg2poscar()`（定義行 166）
 
 ## [`util_ensure_vasp5_format`](util_ensure_vasp5_format.md)
 

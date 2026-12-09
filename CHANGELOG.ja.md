@@ -1,11 +1,19 @@
 # 変更履歴
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/CHANGELOG.md)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/CHANGELOG.ja.md)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](./CHANGELOG.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](./CHANGELOG.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
-[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
+[![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
+
+## v0.1.24
+
+- CIF→VASP、CFG→POSCAR、POSCAR→CFG の変換コマンド3本を同梱しました。POSIX の `rmc_util install` は、配置するすべての Python スクリプトに実行権限を付けます。 [変換コマンド](docs/ja/guide/installation.md#structure-conversion)
+- CIF 変換は拡張子付きのファイル名に対応し、部分占有と同じ位置にある複数の原子サイトを検出すると出力前に停止します。検査を通過した場合は占有率の記載状況と出力順の元素別原子数を表示します。旧版の pymatgen ではライブラリ既定の分率座標の丸めを使います。
+- Python 3.6 向け直接セットアップで、通常版と同じインストーラのソースから独立コマンドを生成するようにしました。RMC_POT の同期・非同期起動に Python 3.6 と互換性のあるテキストモード指定を使います。
+- X 線の外部重みの列数推定から `math.isqrt` への依存を取り除き、SHIK、Thomas、固定 DAT の変更箇所の型注釈を Python 3.6 で評価可能な表記にしました。通常の pip 配布は Python 3.10 以上を対象とします。
+- 非周期 Ni₃Fe₁ LDH の初期化例をソースツリーの `example/` に追加しました。RMC_POT に散乱重みを計算させる R20 の例と、外部重みのファイルを使用する例です。
 
 ## v0.1.23
 

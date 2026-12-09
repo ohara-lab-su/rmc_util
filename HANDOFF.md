@@ -1,6 +1,6 @@
 # RMC_Util 開発引継書
 
-更新日 2026-12-09。作業ツリーの配布メタデータは `0.1.23`。最新のローカルタグは `v0.1.22` で `2750bf7` を指す。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+更新日 2026-12-09。作業ツリーの配布メタデータは `0.1.24`。差分の基準はローカルタグ `v0.1.23`（`f0d44ec`）。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
 ## 作業を再開する順序
 
@@ -20,7 +20,7 @@
 | 幾何学的制約と FNC・TOP | [制約ガイド](docs/ja/guide/constraints.md)、[FNC](src/rmc_util/rmc_pot_dat_fnc.py)、[TOP](src/rmc_util/rmc_pot_dat_top.py) | cutoff、配位数、角度分布、Qn/SNC、結合原子価などを設定する。自由形式は専用 setter があり、固定形式では制約の件数に対応する物理レコードが必要。`.fnc` の距離制約と `.top` の結合情報は別入力。 |
 | 球状試料の非周期入力 | [入力ガイドの NOPER](docs/ja/guide/input.md#noper)、[RmcPotDat](src/rmc_util/rmc_pot_dat.py) | 固定・自由で共通の球半径・数密度 API を使う。実行は NOPER ビルドの RMC_POT が行う。 |
 | ポテンシャルの登録 | [古典ポテンシャル](docs/ja/potentials.md)、[配布版 init](scripts/rmc_init.py) | 自由形式の標準 LJ＋Coulomb、結合・角度、外部二体表、学習済み AENET の参照を設定できる。SHIK は外部表、Thomas は TOP と標準 LJ を使う。 |
-| CFG と VASP 構造の相互変換、TOP 変換 | [cfg2poscar](src/rmc_util/util/cfg2poscar.py)、[poscar2cfg](src/rmc_util/util/poscar2cfg.py)、[GROMACS TOP 変換](src/rmc_util/util/gromacs_top_to_rmc_top.py) | 構造変換は明示的に行う。CFG の型順と元素記号の対応を維持する。VASP の計算条件と実行は `vasp_util` の責務。 |
+| CIF から VASP、CFG と VASP の相互変換、TOP 変換 | [cif2vasp](src/rmc_util/util/cif2vasp.py)、[cfg2poscar](src/rmc_util/util/cfg2poscar.py)、[poscar2cfg](src/rmc_util/util/poscar2cfg.py)、[GROMACS TOP 変換](src/rmc_util/util/gromacs_top_to_rmc_top.py) | `cif2vasp()` は元素順を揃えて分率座標の VASP 5 形式を出力する。配布スクリプト `scripts/cif2poscar.py` の引数は入力名、出力名、元素順。入出力の拡張子は省略でき、出力名の省略時は入力と同じ基底名。元素順の引数は、`rmc_dft` の独立変換例と同様に文字列で渡し、共通の `parse_elements()` がカンマ区切りとファイル名を解釈する。Ni₃Fe₁ LDH の R20 を `aaa.vasp` に変換するには `python cif2poscar.py alpha_sheet_Ni75Fe25_R20 aaa Ni,Fe,O` と指定する。HPC の Python 3.6.10 で `.cif` の重複と pymatgen の `frac_tolerance` 非対応が報告された。拡張子は変換関数で付与を判断し、追加キーワード非対応時は pymatgen の既定の丸めで読む。旧版の呼び出しは模擬し、pymatgen 2025.10.7 で添付 R20 CIF から VASP テキストをメモリ上に生成して Ni、Fe、O の順と112、36、302原子を確認した。HPC での再実行は未確認。CIF に 1 ではないサイト占有率や同じ位置に複数の原子サイトがある場合は、該当サイトを報告して POSCAR 出力前に中止する。組成を正規化して表示した比ではなく、個々の座標とサイト占有率を判定する。変換時は占有率 1 の明記数と省略数、出力順の元素別原子数をログに表示する。添付の alphaLDH、R20、R28、R40 で占有率 1 の明記数がそれぞれ 168、450、878、1794、全件とも省略なしであることを確認した。 |
 | 起動、ログ整理、収束評価、解析と作図 | [runner](src/rmc_util/runners/run_rmc.py)、[RmcPot](src/rmc_util/rmc_pot.py)、[出力ガイド](docs/ja/guide/output.md) | 本体は外部実行。Python は実行前検査、結果退避と変換、オプションの収束ループ、ログ・履歴・フィット・部分相関・SNC 出力の読取を担う。 |
 
 ### DAT の初期化、明示設定、保存
@@ -93,9 +93,21 @@
 
 固定・自由の全体例は [入力編集チュートリアル](docs/ja/tutorial/input_editing.md) に置く。一般の DAT 機能を追加するときも、「固定の物理レコード、自由のセクションとキー、Python の高水準 API」の順で同じ条件を表す。対応しない項目は使える形式・必要な本体のビルド条件・代替経路を明示する。`SIGMA` の重み、時間と保存間隔 [分]、1始まりの実験データ点範囲、CFG の型順と cutoff のペア順など、取り違えやすい値は実例の近くで説明する。日本語版を基準に英語版を揃え、設定例を直したら README、Pages、配布 init と docstring の意味を照合する。
 
-`pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、配布する7ファイルを定義する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
+`pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、配布する10ファイルを定義する。構造変換用の `cfg2poscar.py`、`cif2poscar.py`、`poscar2cfg.py` は `setup.py` の配布設定にも追加し、CLI の実装と一覧説明は `src/rmc_util/install.py` に置く。v0.1.22 の `0d42eab` で `setup.py` に追加された CLI ソースの複製をやめ、直接セットアップでは同じソースを UTF-8 で読み、インストールに使った Python の shebang を付けて独立コマンドを生成する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
 
-v0.1.22 の `python3.6 setup.py install` では、パッケージ本体の import を経由せずに雛形を配置する `rmc_util` コマンドを生成する。通常の pip 配布は `pyproject.toml` の Python `>=3.10` を維持する。計算 API の読込経路には Python 3.6 にない `math.isqrt` がある。Python 3.7 上で埋め込み CLI の一覧・個別・一括・スキップ・上書きをファイル操作の模擬で確認した。Python 3.6 実機での直接インストールは未確認。
+`scripts/cfg2poscar.py` と `scripts/poscar2cfg.py` の引数は `rmc_dft` の `scripts/run/conv_*.py` に従う。3本とも対応する `rmc_util.util` の変換関数を直接呼ぶ。CFG からの変換では `.vasp` の生成成功後に既存 `POSCAR` を `POSCAR.bak` に退避し、生成したファイルを `POSCAR` にもコピーする。
+
+構造変換スクリプトの追加では、両配布設定の10ファイルが一致することを確認した。通常 CLI と埋め込み CLI で、ファイル操作を模擬して一覧、一括配置、変換3本の拡張子あり・なしでの個別配置を検証した。配布物のビルド、実環境へのインストール、構造変換の実行は未確認。
+
+v0.1.22 の `python3.6 setup.py install` では、パッケージ本体の import を経由せずに雛形を配置する `rmc_util` コマンドを生成する。通常の pip 配布は `pyproject.toml` の Python `>=3.10` を維持する。Python 3.6.10 での起動時に報告された `math.isqrt` の import エラーは、X 線重みの列数推定の該当箇所だけを修正した。Python 3.7 で依存を模擬して起動スクリプトの import と列数検証を確認した。Python 3.6.10 での起動と本体計算は未確認。Python 3.7 上で埋め込み CLI の一覧・個別・一括・スキップ・上書きをファイル操作の模擬で確認した。Python 3.6 実機での直接インストールは未確認。
+
+HPC の Python 3.6.10 で `RmcPot.run()` の `Popen` に到達した位置で終了した。トレースバックの最終行が未提示だが、該当位置の `text=True` は Python 3.7 以降の指定なので、同期・非同期の両方を `universal_newlines=True` に変更した。Python 3.6 相当の `Popen` 署名を用いた模擬実行で両経路を確認した。HPC 上での RMC_POT 再実行は未確認。
+
+型注釈は Python 3.6 互換を必須とする。SHIK・Thomas と固定 DAT の型注釈を `typing` の表記に揃えた。追跡中の Python 34ファイルと埋め込み CLI の構文・型注釈を静的に確認し、依存を模擬した Python 3.7 で変更した3モジュールの import を確認した。
+
+HPC の Ni₃Fe₁ LDH R20 試行（`Ni3Fe/01`）では、RMC_POT が起動後に `CUT-OFF` の値を6個要求し、SiO₂ 用の3個で停止した。HPC の初期化リンク先は配布版と同じ26,739バイトで、ログの cutoff と箱長から逆算した密度も配布版の SiO₂ 設定と一致した。ローカルの添付 `example/rmc_init_Ni3Fe1.py` は別の設定例で、R20 用に半径20 Å、CFG の準備条件を箱の全辺80 Åに揃えた。450原子の球数密度は約0.0134287 Å⁻³。6ペアの cutoff、実験ファイル、X 線重みの計算指定を引数の模擬で確認した。HPC 上の初期化と設定の入れ替え、CFG の座標・箱の調整、NOPER 版での本計算は未実施。
+
+v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、配布メタデータ、日英 README・変更履歴・Pages および関連 docstring を更新した。追跡対象167件を棚卸しし、Python 40件を Python 3.6 の構文で解析、YAML 3件と TOML 1件を解析、シェル5件を構文確認した。Markdown 105件の相対 Markdown リンクに欠落はなかった。両配布設定と一覧説明の10件が一致し、模擬配置で Python スクリプト9件への実行権限付与を確認した。CFG 変換は CIF を受け取った場合に YAML 解析前に停止し、CIF 変換コマンドを案内する。通常の CFG と YAML の呼び方も模擬確認した。今回のリリース準備では wheel・sdist、Sphinx HTML、および HPC での再実行は行っていない。
 
 ### 変更を検証するときの観点
 
@@ -159,7 +171,7 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーは `0.1.23` の配布準備。最新のローカルタグは `v0.1.22` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーは `0.1.24` の配布準備。比較基準のローカルタグは `v0.1.23` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
@@ -170,7 +182,7 @@ RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python �
 
 ## 入口から結果まで
 
-1. **配布と作業ディレクトリ** — [pyproject.toml](pyproject.toml) の console entry point は `rmc_util.install:main`。配布ファイルの配置元は `share/rmc_util/scripts`。[install.py](src/rmc_util/install.py) はインストール先と配布物の記録から探索し、同名を重複させず名前順で扱う。現作業ツリーの `install`、`install all`、`install script` は一括配置、`install <名前>` は1件、`list` は名前と用途を列表示する。`.py`、`.yml` は個別指定時に省略できる。通常は同名ファイルをスキップし、`--force` で上書きする。POSIX では `rmc.py` に実行権限を付ける。
+1. **配布と作業ディレクトリ** — [pyproject.toml](pyproject.toml) の console entry point は `rmc_util.install:main`。配布ファイルの配置元は `share/rmc_util/scripts`。[install.py](src/rmc_util/install.py) はインストール先と配布物の記録から探索し、同名を重複させず名前順で扱う。現作業ツリーの `install`、`install all`、`install script` は一括配置、`install <名前>` は1件、`list` は名前と用途を列表示する。`.py`、`.yml` は個別指定時に省略できる。通常は同名ファイルをスキップし、`--force` で上書きする。POSIX では通常版と `setup.py` の埋め込み版の両方で、コピーした全 `.py` に実行権限を付ける。既存ファイルはスキップ時に権限も保持し、`--force` でコピーした際に権限を付ける。
 2. **単独 RMC の起動** — [rmc.py](scripts/rmc.py) がカレントディレクトリの `config.yml` を [Config](src/rmc_util/config.py) で読み、`RmcPotLog` と `RmcPotDat` を生成する。[rmc_init.py](scripts/rmc_init.py) の `run_rmc_init()` で計算条件を適用し、[run_rmc()](src/rmc_util/runners/run_rmc.py) に渡す。`Config` はインスタンスの YAML 読込とクラス側の `load_yaml()` を持つ。設定の更新範囲を変える場合は両経路を見る。
 3. **入力と制約** — [RmcPotDat](src/rmc_util/rmc_pot_dat.py) は固定・自由形式の共通窓口。`init(prefer_existing=True)` は既存の `.dat` を優先し、先頭の `#002`・`#003` を自由形式として識別する。新規なら `use_free_format` を使い、`prefer_existing=False` で既存を再作成する際は `.bak_init` に退避する。固定形式は物理行、自由形式はセクションとキーが基準。FNC、topology、SNC はそれぞれ `rmc_pot_dat_fnc.py`、`rmc_pot_dat_top.py`、`rmc_pot_snc.py` を参照する。
 4. **RMC の実行・後処理** — `run_rmc()` は呼び出し側から `config` と `rmc_dat` を受け取る。`RmcPot` の入力検査、FNC と cutoff の整合確認、外部実行を順に呼ぶ。後処理有効時は `finally` で結果整理・バックアップ・`<cfg_name>.vasp` への変換を行う。収束の判定と反復は `auto_converge` を指定した場合に行う。[RmcPot](src/rmc_util/rmc_pot.py) の前処理には既存 CFG が必要。初期構造を変換する場合は明示的に [変換ユーティリティ](src/rmc_util/util/) を呼ぶ。

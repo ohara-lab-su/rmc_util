@@ -29,17 +29,17 @@ Returns:
 
 ### Module Function `parse_elements()`
 
-- Definition location: line 42
+- Definition location: line 47
 - Description: No description in the source code.
 
 ### Module Function `make_vasp_elements_line()`
 
-- Definition location: line 87
+- Definition location: line 92
 - Description: No description in the source code.
 
 ### Module Function `cfg2poscar()`
 
-- Definition location: line 99
+- Definition location: line 166
 - Description: Convert RMCPOT cfg format to POSCAR format.
 
 ## Arguments and Return Values Based on the Source Code
@@ -51,7 +51,7 @@ Returns:
 |---|---|
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.py:42`.
+Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.py:47`.
 
 ### `make_vasp_elements_line`
 
@@ -59,7 +59,7 @@ Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.
 |---|---|
 | `elements` | `List[str]` |
 
-Return type annotation: `str`. Definition location: `cfg2poscar.py:87`.
+Return type annotation: `str`. Definition location: `cfg2poscar.py:92`.
 
 ### `cfg2poscar`
 
@@ -70,4 +70,21 @@ Return type annotation: `str`. Definition location: `cfg2poscar.py:87`.
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-Return type annotation: `bool`. Definition location: `cfg2poscar.py:99`.
+Return type annotation: `bool`. Definition location: `cfg2poscar.py:166`.
+
+<a id="cif2vasp"></a>
+
+## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None)`
+
+Reads a CIF lattice and atomic positions and writes VASP 5 fractional coordinates with atoms grouped in the requested element order.
+
+- `cif_name` is the input basename or a filename ending in `.cif`.
+- `vasp_name` is the output basename or a filename ending in `.vasp`. It defaults to the input directory and basename.
+- `element_info` accepts a sequence of symbols, a comma-separated string, or the name of a file listing the element order. It defaults to alphabetical element order.
+- Raises `ValueError` before writing if a site has occupancy other than 1, if multiple sites share a position, or if the specified elements do not match the structure. Returns `True` after writing.
+
+```python
+from rmc_util.util.cif2vasp import cif2vasp
+
+cif2vasp("sample.cif", "aaa.vasp", element_info=["Ni", "Fe", "O"])
+```
