@@ -24,6 +24,20 @@ FNC は原子番号で定義した近接原子の組について、距離が許�
 
 自由形式 `*.dat` の `FNC-TYPE` は `NONE`、`NORMAL`、`ADJUST`、`MOVE_IN` を使います。旧版の Python が保存した `MOVE-IN` を含む DAT は、`set_fnc_switch(3)` で v2023.1 用の表記に更新できます。RMC_UTIL 側の FNC ファイル操作は [API](../api/rmc_pot_dat_fnc.md) を参照してください。
 
+<a id="fnc-dat-api"></a>
+
+### 固定・自由形式に共通の Python API
+
+どちらの DAT も `RmcPotDat.set_fnc_switch()` で設定します。モード 1～3 は同名の距離制約ファイル `.fnc`、モード 4 は柔軟分子用トポロジー `.top` を使います。 `get_fnc_switch()` はモード番号を返します。
+
+| 操作 | 固定形式 | 自由形式 |
+|---|---|---|
+| モード 4 から 1～3 へ切替 | 対象のモード番号を指定します。旧オプションが不要なら `keep_existing_opt=False` を指定します。 | `set_fnc_switch(False)` で `[ BPOT ]` を解除してから対象モードを指定します。 |
+| モード 4 の追加オプション | `opt` をモード番号に続けて保存します。空の列を渡すと既存値を消去します。 | 空でない `opt` で `COMP-OPTION` を更新します。空の列を渡すと既存値を保持します。 |
+| `get_fnc_options()` | モード番号に続く空白区切りの値を返します。 | モード 4 では最初の `[ BPOT ]` から `COMP-OPTION` の値を 1 件ずつ返します。 |
+
+`get_fnc_distance_ranges()` と `set_fnc_distance_ranges({1: (1.20, 1.80)})` は、どちらの DAT 形式でも同じ呼び方です。距離の単位は Å です。setter は指定した制約タイプの範囲だけを更新し、既存の `.fnc` に即時保存します。DAT のモードを設定してから距離範囲を変更する必要はありません。 [DAT と FNC の直接編集例](../tutorial/input_editing.md#fnc-top-settings)
+
 ## 高度な幾何学的制約とポテンシャル
 
 共通近接原子などの高度な幾何学的制約はマニュアル I.O に記載されています。対応する実行ファイルは [ビルドガイド](installation.md#rmc-pot-build-options) を参照してください。

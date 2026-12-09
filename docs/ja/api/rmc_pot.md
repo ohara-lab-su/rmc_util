@@ -103,6 +103,11 @@ FNC の constraint type 番号と原子種ペアを固定対応させず、
 *.fnc に記録された実際の原子 index ペアと *.cfg の原子種別ブロックから
 対応する RMC 原子タイプを決定する。
 
+DAT のモードにかかわらず、同名の距離制約用 `.fnc` がある場合に検査します。DAT の各原子タイプ対の数値カットオフに対し、対応する FNC の下限がそれ以上であることを確認します。
+
+- `cfg_name` は DAT、FNC、CFG 共通のベース名です。省略時は現在の構成名を使います。
+- 検査に成功した場合、または FNC がなく検査を省略した場合は `True` を返します。入力を取得できないか整合性を満たさない場合は `False` を返します。
+
 ### `run(self, cfg_name: Optional[str]=None, blocking: Optional[bool]=True, save_stdout: Optional[bool]=True)`
 
 RMC を実行する
@@ -157,16 +162,16 @@ Args:
 | `preprocess()` | 181 | RMC_POT の実行前に必要な入力ファイルを検査する。 |
 | `postprocess()` | 261 | 後処理 |
 | `check_fnc_cutoff_consistency()` | 342 | RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の |
-| `run()` | 729 | RMC を実行する |
-| `ensure_vasp5_format()` | 839 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
-| `cfg2poscar()` | 863 | CFG から POSCAR 変換 |
+| `run()` | 740 | RMC を実行する |
+| `ensure_vasp5_format()` | 850 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
+| `cfg2poscar()` | 874 | CFG から POSCAR 変換 |
 
 ## ソースコードに基づく引数・戻り値一覧
 
 
 ### `RmcPot.__init__`
 
-| 引数 | 型注釈 |
+__init__| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `rmc_log` | `Optional[RmcPotLog]` |
@@ -180,7 +185,7 @@ Args:
 
 ### `RmcPot.rmc_dat`
 
-| 引数 | 型注釈 |
+rmc_dat| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
@@ -188,7 +193,7 @@ Args:
 
 ### `RmcPot.set_cfg_name`
 
-| 引数 | 型注釈 |
+set_cfg_name| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
@@ -197,7 +202,7 @@ Args:
 
 ### `RmcPot.set_tag`
 
-| 引数 | 型注釈 |
+set_tag| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `tag_name` | `str` |
@@ -207,7 +212,7 @@ Args:
 
 ### `RmcPot.get_tag`
 
-| 引数 | 型注釈 |
+get_tag| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `tag_name` | `str` |
@@ -217,7 +222,7 @@ Args:
 
 ### `RmcPot.init`
 
-| 引数 | 型注釈 |
+init| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
@@ -226,7 +231,7 @@ Args:
 
 ### `RmcPot.preprocess`
 
-| 引数 | 型注釈 |
+preprocess| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
@@ -234,7 +239,7 @@ Args:
 
 ### `RmcPot.postprocess`
 
-| 引数 | 型注釈 |
+postprocess| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `log_dir` | `Optional[str]` |
@@ -245,7 +250,7 @@ Args:
 
 ### `RmcPot.check_fnc_cutoff_consistency`
 
-| 引数 | 型注釈 |
+check_fnc_cutoff_consistency| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `Optional[str]` |
@@ -254,7 +259,7 @@ Args:
 
 ### `RmcPot.run`
 
-| 引数 | 型注釈 |
+run| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `Optional[str]` |
@@ -265,7 +270,7 @@ Args:
 
 ### `RmcPot.ensure_vasp5_format`
 
-| 引数 | 型注釈 |
+ensure_vasp5_format| 引数 | 型注釈 |
 |---|---|
 | `poscar_name` | `str` |
 | `element_info` | `Optional[str]` |
@@ -275,7 +280,7 @@ Args:
 
 ### `RmcPot.cfg2poscar`
 
-| 引数 | 型注釈 |
+cfg2poscar| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `Optional[str]` |

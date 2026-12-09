@@ -21,7 +21,7 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.24** では CIF・CFG・POSCAR の構造変換コマンドを同梱し、旧環境での RMC_POT 起動と直接セットアップを修正しました。 [変更履歴](CHANGELOG.ja.md#v0124)
+**v0.1.25** では、自由形式 DAT の API 説明と、固定・自由形式での FNC の設定・切替手順を整理しました。 [変更履歴](CHANGELOG.ja.md#v0125)
 
 ## インストール
 
@@ -253,6 +253,8 @@ site などを扱い、topology の検証も行えます。
 | TOP による結合・角度 | FNC スイッチ `4`。必要なコンパイル条件は使用する本体に合わせる。 | `[ GENERAL ] FNC-TYPE = NONE` と `[ BPOT ]` | `set_fnc_switch(4)`。`sample.top` または対応する topology 入力を用意する。 |
 | FNC の許容距離だけを変更 | 同名 `.fnc` のヘッダーにある型ごとの `rmin`・`rmax` を変更。 | 同じ `.fnc` 書式 | `set_fnc_distance_ranges({1: (1.20, 1.80)})`。型1の距離 [Å] を変更し、原子ペアは保持する。この呼び出しは `.fnc` を保存する。 |
 | FNC・TOP を使わない | FNC スイッチを `0` | `FNC-TYPE = NONE` とし、`[ BPOT ]` を外す | 新規テンプレートの既定。既存の距離 FNC や TOP の選択を外す場合は `set_fnc_switch(0)` |
+
+自由形式で TOP（モード 4）から距離 FNC（モード 1～3）に戻すときは、先に `set_fnc_switch(False)` で `[ BPOT ]` を解除します。 `set_fnc_distance_ranges()` は、DAT 側の自動保存設定にかかわらず既存の `.fnc` に書き込みます。 [両形式でのオプションの扱い](docs/ja/guide/constraints.md#fnc-dat-api)
 
 距離 FNC を手書きで修正する場合は、`sample.fnc` の `No. of possible rmin-rmax pairs:` の直後に型数、型順の下限 [Å]、型順の上限 [Å] を書きます。型1だけの例なら順に `1`、`1.20`、`1.80` です。TOP に切り替える場合は `sample.top` を用意し、平衡結合長はそのファイルで設定します。 [FNC・TOP の直接編集と設定例](docs/ja/tutorial/input_editing.md#fnc-top-settings)
 

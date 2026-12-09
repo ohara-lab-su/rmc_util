@@ -22,229 +22,229 @@ if dat.load():
 
 ## Class `RmcPotDatFixed`
 
-Defined at line 67.
+Defined at line 68.
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`
 
-Defined at line 82.
+Defined at line 83.
 
 Creates a fixed-format DAT editor. `cfg_name` is the basename without `.dat`; `auto_write` controls immediate saving by setters.
 
 ### `set_cfg_name(self, cfg_name: str) -> None`
 
-Defined at line 184.
+Defined at line 187.
 
 Changes the input/output basename and the associated configuration.
 
 ### `create_dat_file(self, basename: str) -> bool`
 
-Defined at line 193.
+Defined at line 196.
 
 Writes a default fixed-format DAT template to `<basename>.dat`; returns `False` if the file already exists.
 
 ### `load(self) -> bool`
 
-Defined at line 260.
+Defined at line 263.
 
 Reads `<cfg_name>.dat` into memory, preserving `!` comments. Returns `False` if the file does not exist. Decoding uses UTF-8, then CP1252 if needed.
 
 ### `write(self, out_name: Optional[str]=None) -> None`
 
-Defined at line 292.
+Defined at line 295.
 
 Writes the current DAT lines as UTF-8. The optional `out_name` is a basename without `.dat`.
 
 ### `get_line(self, line_no_1based: int) -> str`
 
-Defined at line 311.
+Defined at line 314.
 
 Returns the value field of the specified one-based physical line, without its comment.
 
 ### `set_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 325.
+Defined at line 328.
 
 Replaces the value field of a one-based physical line and preserves its comment. `auto_write` can override the instance default.
 
 ### `insert_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, comment: str='', auto_write: Optional[bool]=None) -> None`
 
-Defined at line 355.
+Defined at line 358.
 
 Inserts a value at a specified one-based physical line, with an optional comment.
 
 ### `remove_line(self, line_no_1based: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 379.
+Defined at line 382.
 
 Deletes the specified one-based physical line.
 
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 444.
+Defined at line 447.
 
 Updates the element information in the fixed-format input.
 
 ### `get_comment(self) -> str`
 
-Defined at line 460.
+Defined at line 463.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the first whitespace-delimited word of the title on line 1.
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 464.
+Defined at line 474.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_density(self) -> float`
 
-Defined at line 475.
+Defined at line 485.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 500.
+Defined at line 510.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_cutoffs(self) -> List[Union[int, float]]`
 
-Defined at line 511.
+Defined at line 521.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the whitespace-delimited tokens of the cutoff record as strings. Convert them explicitly to use them as numeric distances in Å. The pairs follow RMC type order.
 
 ### `set_cutoffs(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 530.
+Defined at line 544.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_max_moves(self) -> Tuple[float, float]`
 
-Defined at line 613.
+Defined at line 627.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the first two maximum displacement values in Å. Raises `ValueError` if there are fewer than two values or either value cannot be converted.
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 631.
+Defined at line 651.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_r_spacing(self) -> float`
 
-Defined at line 660.
+Defined at line 680.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 688.
+Defined at line 708.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_moveout_option(self) -> bool`
 
-Defined at line 699.
+Defined at line 719.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 745.
+Defined at line 765.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_num_config_to_collect(self) -> int`
 
-Defined at line 781.
+Defined at line 801.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 822.
+Defined at line 842.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_print_interval(self) -> int`
 
-Defined at line 860.
+Defined at line 880.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 896.
+Defined at line 916.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_time_and_save(self) -> Tuple[float, int]`
 
-Defined at line 927.
+Defined at line 947.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 964.
+Defined at line 984.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_data_flags(self) -> Tuple[int, int, int, int]`
 
-Defined at line 1010.
+Defined at line 1027.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 1051.
+Defined at line 1068.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_exp_filename(self) -> str`
+### `get_exp_filename(self, *, exp_index: int=0) -> str`
 
-Defined at line 1098.
+Defined at line 1117.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `set_exp_filename(self, path: Union[str, Path], *, auto_write: Optional[bool]=None) -> None`
+### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1160.
+Defined at line 1181.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_exp_range(self) -> Tuple[int, int]`
 
-Defined at line 1193.
+Defined at line 1237.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `set_exp_range(self, start: int, end: int, *, auto_write: Optional[bool]=None) -> None`
+### `set_exp_range(self, start: int, end: int, *, exp_index: int=0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1239.
+Defined at line 1283.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_scale_factor(self) -> float`
 
-Defined at line 1290. Return the constant subtracted from the observations, stored on physical line 13 of the standard one-XRD layout.
+Defined at line 1321. Return the constant subtracted from the observations, stored on physical line 13 of the standard one-XRD layout.
 
 ### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1294. Set the constant to subtract on physical line 13 of the standard one-XRD layout. In a standard build, set `1.0` for an experimental file with `S(Q)` in column 2, or `0.0` if it already contains `S(Q)-1`. Set `auto_write=True` to save immediately.
+Defined at line 1325. Set the constant to subtract on physical line 13 of the standard one-XRD layout. In a standard build, set `1.0` for an experimental file with `S(Q)` in column 2, or `0.0` if it already contains `S(Q)-1`. Set `auto_write=True` to save immediately.
 
 ### `get_sigma_factor(self) -> float`
 
-Defined at line 1299.
+Defined at line 1341.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_sigma_factor(self, sigma: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1327.
+Defined at line 1369.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
@@ -282,241 +282,241 @@ Enables or disables quadratic background correction. This setting corresponds to
 
 ### `get_angle_constraint_count(self) -> int`
 
-Defined at line 1431.
+Defined at line 1465.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_angle_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1444.
+Defined at line 1478.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_coord_constraint_count(self) -> int`
 
-Defined at line 1453.
+Defined at line 1487.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1466.
+Defined at line 1500.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_avg_coord_constraint_count(self) -> int`
 
-Defined at line 1475.
+Defined at line 1509.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_avg_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1488.
+Defined at line 1522.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_potential_flag(self) -> int`
 
-Defined at line 1497.
+Defined at line 1531.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_potential_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1510.
+Defined at line 1544.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_fnc_switch(self) -> int`
 
-Defined at line 1519.
+Defined at line 1553.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads the FNC mode number from line 23 in the bundled one-XRD layout. Modes 1–3 use a matching distance-constraint `.fnc` file. Mode 4 uses a flexible-molecule `.top` file.
 
 ### `get_fnc_options(self) -> List[str]`
 
-Defined at line 1535.
+Defined at line 1577.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the whitespace-separated options following the mode number in the FNC record, or an empty list when none are set.
 
 ### `set_fnc_switch(self, value: Union[bool, int], *, opt: Optional[Union[str, Sequence[str]]]=None, keep_existing_opt: bool=True, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1580.
+Defined at line 1637.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Updates the mode number and options on line 23 in the bundled layout. `False` selects 0 and `True` selects 1. For an integer mode, `opt=None` retains options if `keep_existing_opt=True`. An empty `opt` sequence clears them. See the [mode and option comparison](../guide/constraints.md#fnc-dat-api).
 
 ### `get_fnc_distance_ranges(self, fnc_name: Optional[str]=None) -> Dict[int, Tuple[float, float]]`
 
-Defined at line 1654.
+Defined at line 1732.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads the distance-constraint `.fnc` header as a dictionary of one-based constraint type numbers to `(minimum, maximum)` in Å. The DAT mode does not affect which file is read.
 
 ### `set_fnc_distance_ranges(self, ranges: Dict[int, Tuple[float, float]], fnc_name: Optional[str]=None) -> None`
 
-Defined at line 1705.
+Defined at line 1795.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Updates the specified types in the existing `.fnc` header and saves it immediately, independently of DAT autosave. Atom pairs and their type assignments are preserved.
 
 ### `get_initial_bin_shift(self) -> int`
-
-Defined at line 1776.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `set_initial_bin_shift(self, value: int, *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 1789.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `get_xmax_used(self) -> float`
-
-Defined at line 1798.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `set_xmax_used(self, value: float, *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 1811.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `get_num_atoms_per_move(self) -> int`
-
-Defined at line 1820.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `set_num_atoms_per_move(self, value: int, *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 1843.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `get_history_buffer_size(self) -> int`
-
-Defined at line 1853.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 1866.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `get_display_update_interval(self) -> int`
 
 Defined at line 1875.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
+### `set_initial_bin_shift(self, value: int, *, auto_write: Optional[bool]=None) -> None`
+
+Defined at line 1888.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `get_xmax_used(self) -> float`
+
+Defined at line 1897.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `set_xmax_used(self, value: float, *, auto_write: Optional[bool]=None) -> None`
+
+Defined at line 1910.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `get_num_atoms_per_move(self) -> int`
+
+Defined at line 1919.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `set_num_atoms_per_move(self, value: int, *, auto_write: Optional[bool]=None) -> None`
+
+Defined at line 1942.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `get_history_buffer_size(self) -> int`
+
+Defined at line 1952.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
+
+Defined at line 1965.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
+### `get_display_update_interval(self) -> int`
+
+Defined at line 1974.
+
+Refer to the implementation for detailed semantics, side effects, and return values.
+
 ### `set_display_update_interval(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1884.
+Defined at line 1983.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_custom_move_flag(self) -> int`
 
-Defined at line 1893.
+Defined at line 1992.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_custom_move_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1902.
+Defined at line 2001.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_load_histogram_flag(self) -> int`
 
-Defined at line 1911.
+Defined at line 2010.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_load_histogram_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1920.
+Defined at line 2019.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_max_atoms_per_cell(self) -> int`
 
-Defined at line 1929.
+Defined at line 2028.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_max_atoms_per_cell(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1938.
+Defined at line 2037.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_swap_settings(self) -> Tuple[int, int]`
 
-Defined at line 1947.
+Defined at line 2046.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the swap fraction and the first pair flag. The fraction is converted to an integer and loses its fractional part.
 
 ### `set_swap_settings(self, fraction: int, allow_flag: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1959.
+Defined at line 2059.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Writes the swap fraction as an integer and writes one pair flag. Use direct line editing for fractional values or multiple pair flags.
 
 ### `get_thread_count(self) -> int`
 
-Defined at line 1969.
+Defined at line 2079.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_thread_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1978.
+Defined at line 2088.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_local_invariance(self, line_no_1based: int) -> Tuple[int, List[float], int, List[float]]`
 
-Defined at line 1987.
+Defined at line 2097.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads the fixed-format local invariance record at the specified one-based physical line. Returns `(interval_count, sigma_values, mode, boundaries)`.
 
 ### `set_local_invariance(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], ratios: Sequence[Union[int, float]], *, mode: int=1, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2002.
+Defined at line 2122.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets the record at the specified one-based physical line. Use mode 0 for one bin-based interval in reduced distance or mode 1 for boundaries expressed as neighbour fractions. Supply at least one more boundary than sigma values.
 
 ### `get_non_periodic(self, line_no_1based: int) -> Tuple[float, bool]`
 
-Defined at line 2026.
+Defined at line 2159.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads `(sample_radius_in_Å, recentre)` from the specified one-based physical line. Omission of the flag yields `False`.
 
 ### `set_non_periodic(self, line_no_1based: int, sample_radius: Union[int, float], *, recentre: bool=False, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2040.
+Defined at line 2184.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Updates the specified physical line with a positive finite radius in Å and the recentering flag. Use `RmcPotDat.set_sphere_radius()` to set both radius and number density through the shared API.
 
 ### `get_vibrational_amplitudes(self, line_no_1based: int) -> List[float]`
 
-Defined at line 2057.
+Defined at line 2278.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads the Gaussian widths in Å in atom type order from the specified physical line.
 
 ### `set_vibrational_amplitudes(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2064.
+Defined at line 2295.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Writes the Gaussian widths in Å in atom type order to the specified physical line. Running with these settings requires an `_VIBR_AMP` build.
 
 ## `main() -> None`
 
-Defined at line 2103.
+Defined at line 2345.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 

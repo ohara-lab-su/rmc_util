@@ -13,7 +13,9 @@
 
 連成を制御する `rmc_dft` と、VASP 側を分離した `vasp_util` も公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
 
-v0.1.24 では、CIF・CFG・POSCAR の構造変換コマンドを追加しました。 [構造変換](guide/installation.md#structure-conversion) · {ref}`X 線の設定例 <xray-weights>` · [非周期の計算例](guide/input.md#noper-calculation)
+v0.1.25 では、自由形式 DAT の API 説明と、固定・自由形式での FNC の設定手順を整理しました。 [自由形式 DAT API](api/rmc_pot_dat_free.md) · [FNC の設定](guide/constraints.md#fnc-dat-api)
+
+[構造変換](guide/installation.md#structure-conversion) · {ref}`X 線の設定例 <xray-weights>` · [非周期の計算例](guide/input.md#noper-calculation)
 
 ```{toctree}
 :maxdepth: 2

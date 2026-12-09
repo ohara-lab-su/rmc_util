@@ -22,7 +22,17 @@ from x_logger import XLogger
 
 
 class RmcPotDat:
-    """固定形式と自由形式の RmcPotDat を統一して扱う透明なラッパークラス。"""
+    """固定形式と自由形式の RmcPotDat を統一して扱う透明なラッパークラス。
+
+    FNC のモードと追加オプションは ``get_fnc_switch()``、
+    ``set_fnc_switch()``、``get_fnc_options()`` で扱う。これらは固定形式と
+    自由形式で同じシグネチャを持つ。DAT に書くオプション表記やモードの
+    切替条件は形式によって異なる。
+
+    モード 1～3 で使う ``.fnc`` の距離範囲は
+    ``get_fnc_distance_ranges()`` と ``set_fnc_distance_ranges()`` で、
+    DAT の形式に関係なく同じように読み書きできる。
+    """
 
     def __init__(
         self,

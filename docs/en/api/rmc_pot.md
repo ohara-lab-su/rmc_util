@@ -94,6 +94,11 @@ Before running RMC_POT, check consistency between rmin in *.fnc and the hard-sph
 
 Rather than fixing a mapping between FNC constraint type numbers and pairs of atomic species, determine the corresponding RMC atom types from the actual atom-index pairs recorded in *.fnc and the atomic-species blocks in *.cfg.
 
+The check runs whenever a matching distance-constraint `.fnc` exists, regardless of the DAT mode. It compares each FNC lower bound with the numeric DAT cutoff for the corresponding atom type pair.
+
+- `cfg_name` is the shared basename of the DAT, FNC, and CFG files. Omitting it uses the current configuration basename.
+- Returns `True` if the check passes or is skipped because the FNC file is absent. Returns `False` if the required input cannot be read or the settings fail the consistency check.
+
 ### `run(self, cfg_name: Optional[str]=None, blocking: Optional[bool]=True, save_stdout: Optional[bool]=True)`
 
 Run RMC
@@ -145,16 +150,16 @@ Args:
 | `preprocess()` | 181 | Check the input files required before running RMC_POT. |
 | `postprocess()` | 261 | Postprocessing |
 | `check_fnc_cutoff_consistency()` | 342 | Before running RMC_POT, check the rmin in *.fnc against the hard-sphere cutoff in *.dat |
-| `run()` | 729 | Run RMC |
-| `ensure_vasp5_format()` | 839 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
-| `cfg2poscar()` | 863 | Convert CFG to POSCAR |
+| `run()` | 740 | Run RMC |
+| `ensure_vasp5_format()` | 850 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
+| `cfg2poscar()` | 874 | Convert CFG to POSCAR |
 
 ## Argument and return-value list based on source code
 
 
 ### `RmcPot.__init__`
 
-| Argument | Type annotation |
+__init__| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `rmc_log` | `Optional[RmcPotLog]` |
@@ -168,7 +173,7 @@ Return type annotation: `None`。Definition location: `rmc_pot.py:34`。
 
 ### `RmcPot.rmc_dat`
 
-| Argument | Type annotation |
+rmc_dat| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
@@ -176,7 +181,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:114`�
 
 ### `RmcPot.set_cfg_name`
 
-| Argument | Type annotation |
+set_cfg_name| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
@@ -185,7 +190,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:117`�
 
 ### `RmcPot.set_tag`
 
-| Argument | Type annotation |
+set_tag| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `tag_name` | `str` |
@@ -195,7 +200,7 @@ Return type annotation: `None`。Definition location: `rmc_pot.py:132`。
 
 ### `RmcPot.get_tag`
 
-| Argument | Type annotation |
+get_tag| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `tag_name` | `str` |
@@ -205,7 +210,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:148`�
 
 ### `RmcPot.init`
 
-| Argument | Type annotation |
+init| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
@@ -214,7 +219,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:167`�
 
 ### `RmcPot.preprocess`
 
-| Argument | Type annotation |
+preprocess| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
@@ -222,7 +227,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:181`。
 
 ### `RmcPot.postprocess`
 
-| Argument | Type annotation |
+postprocess| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `log_dir` | `Optional[str]` |
@@ -233,7 +238,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:261`。
 
 ### `RmcPot.check_fnc_cutoff_consistency`
 
-| Argument | Type annotation |
+check_fnc_cutoff_consistency| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
@@ -242,33 +247,33 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:342`。
 
 ### `RmcPot.run`
 
-| Argument | Type annotation |
+run| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
 | `blocking` | `Optional[bool]` |
 | `save_stdout` | `Optional[bool]` |
 
-Return type annotation: `bool`。Definition location: `rmc_pot.py:729`。
+Return type annotation: `bool`。Definition location: `rmc_pot.py:740`。
 
 ### `RmcPot.ensure_vasp5_format`
 
-| Argument | Type annotation |
+ensure_vasp5_format| Argument | Type annotation |
 |---|---|
 | `poscar_name` | `str` |
 | `element_info` | `Optional[str]` |
 | `logger` | `XLogger` |
 
-Return type annotation: `bool`。Definition location: `rmc_pot.py:839`。
+Return type annotation: `bool`。Definition location: `rmc_pot.py:850`。
 
 ### `RmcPot.cfg2poscar`
 
-| Argument | Type annotation |
+cfg2poscar| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
 | `vasp_name` | `Optional[str]` |
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-Return type annotation: `bool`。Definition location: `rmc_pot.py:863`。
+Return type annotation: `bool`。Definition location: `rmc_pot.py:874`。
 

@@ -98,7 +98,13 @@ fixed format の指定物理行を削除する。
 
 ### `get_comment(self)`
 
-1 行目 comment を str で返す。
+1 行目の試料タイトルを取得する。
+
+Returns:
+    先頭の空白区切りの語。
+
+Raises:
+    IndexError: 1 行目がないか、タイトルが空の場合。
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=True)`
 
@@ -122,16 +128,20 @@ Notes:
 
 ### `get_cutoffs(self)`
 
-3 行目 cut offs を (c1, c2, c3) で返す。
+3 行目の原子タイプ対の最小距離を取得する。
 
 例)
 1 1 1 1 1 1 ! cut offs
 
-- 説明: 原子種ごとのカットオフ距離（またはカットオフの有無フラグ）を指定するフィールド。
+- 説明: 原子タイプ対ごとの最小許容距離 [Å] を指定するフィールド。
 - 実務上: 多くの実装では「最低許容距離（min separation）」や「ペアごとの距離カットオフ」を指定。
          型の数 (ntypes) に応じた個数を並べる必要がある
 - 並びは3元型の場合、11,12,13,22,23,33となっている
 - n元型の場合、11,12,13,14, ... , 1n, 22, 23,...,2n, 33, 34, ..., 3n, ..., nn となる
+
+Returns:
+    3 行目を空白で分割した文字列のリスト。数値として利用する場合は
+    呼び出し側で変換する。
 
 ### `set_cutoffs(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True)`
 
@@ -212,6 +222,12 @@ Notes:
            または移動タイプごとの設定になっていることがある。単位は Å。
     - 備考: 値が小さいほど受理率が高くなるがサンプリング効率は落ちます
            調整して受理率を 20–50% 程度に保つのが一般的
+
+Returns:
+    先頭 2 要素の最大移動距離 [Å]。3 要素目以降は返さない。
+
+Raises:
+    ValueError: 要素が 2 個未満、または先頭 2 要素が数値でない場合。
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True)`
 
@@ -513,7 +529,7 @@ Args:
     auto_write (bool | None):
         True なら即時保存。None の場合はインスタンス既定に従う。
 
-### `get_exp_filename(self)`
+### `get_exp_filename(self, *, exp_index: int=0)`
 
 11 行目（実験データファイル名）を返す（旧来固定フォーマット）。
 
@@ -555,7 +571,7 @@ Notes:
       8 列のファイルは 3 元系（Q, F(Q), c11, c12, c13, c22, c23, c33）
       に対応します。
 
-### `set_exp_filename(self, path: Union[str, Path], *, auto_write: Optional[bool]=None)`
+### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
 11 行目（実験データファイル名）を更新する（旧来固定フォーマット）。
 
@@ -603,7 +619,7 @@ Notes:
       RMC_POT の版に依存する可能性があります。
       このメソッド自身は読み取りのみを行い、範囲の検査や補正は行いません。
 
-### `set_exp_range(self, start: int, end: int, *, auto_write: Optional[bool]=None)`
+### `set_exp_range(self, start: int, end: int, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
 12 行目（実験データの読み込み範囲）を更新する。
 
@@ -619,7 +635,11 @@ Notes:
 Args:
     start (int): 1 始まりの開始行（inclusive, >=1）
     end (int):   1 始まりの終了行（inclusive, >=start）
+    exp_index: 先頭の実験ブロックを表す 0。
     auto_write (bool | None): True で即時保存。None はインスタンス既定に従う。
+
+Raises:
+    ValueError: 範囲が不正、または exp_index が 0 以外の場合。
 
 ### `get_scale_factor(self)`
 
@@ -744,59 +764,106 @@ Returns:
 
 ### `get_fnc_switch(self)`
 
-23 行目（FNC switch）の先頭番号を取得する。
+FNC またはトポロジーの設定を番号で取得する。
 
-Note:
+配布テンプレートと同じレコード構成で、23 行目の先頭番号を読む。
+
+Notes:
     - 0: FNC なし
     - 1: 通常 FNC。初期構造が FNC 距離範囲内にあることを要求する。
     - 2: FNC 距離範囲を初期構造に合わせて調整して開始する。
     - 3: 範囲外ペアを許して開始し、範囲内へ近づく move を受理する。
     - 4: flexible molecule / bonded potential。通常 FNC ではなく topology を使う。
 
+    モード 1～3 は対応する ``.fnc``、モード 4 は柔軟分子用の ``.top``
+    を使う。
+
 Returns:
-    int: FNC switch の先頭番号。
+    FNC switch の先頭番号。
+
+Raises:
+    IndexError: 23 行目がないか、値が空の場合。
+    ValueError: 先頭の値が数値に変換できない場合。
 
 ### `get_fnc_options(self)`
 
-23 行目（FNC switch）の先頭番号以降のオプションを取得する。
+FNC またはトポロジーの追加オプションを取得する。
+
+配布テンプレートと同じレコード構成で、23 行目の先頭番号に
+続くトークンを読む。
 
 Returns:
-    List[str]: 例: ["-D_FF_OPLS", "-D_FLEX", "-DORI_ANGLE"]
+    追加オプションのリスト。例は
+    ``["-D_FF_OPLS", "-D_FLEX", "-DORI_ANGLE"]``。未設定なら空リスト。
+
+Raises:
+    IndexError: 23 行目がない場合。
 
 ### `set_fnc_switch(self, value: Union[bool, int], *, opt: Optional[Union[str, Sequence[str]]]=None, keep_existing_opt: bool=True, auto_write: Optional[bool]=None)`
 
-23 行目（FNC switch）を設定する。
+FNC またはトポロジーの使用方法を設定する。
+
+配布テンプレートと同じレコード構成で、23 行目のモード番号と
+追加オプションを置き換える。必要な ``.fnc`` または ``.top`` は
+別途用意する。
 
 Args:
-    value: True/False または RMC_POT の FNC switch 番号。
-        True は 1、False は 0 に変換する。
-        int を渡した場合は、その番号指定を最優先する。
-    opt: FNC switch 番号の後ろに付ける追加オプション。
+    value: 0 は無効、1 は NORMAL、2 は ADJUST、3 は MOVE_IN、4 は
+        トポロジー。False は 0、True は 1 として扱う。
+    opt: モード番号の後ろに付ける追加オプション。空白区切り文字列か
+        文字列の列を指定する。空の指定は既存オプションを取り除く。
         例: "-D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND"
-    keep_existing_opt: opt が None の場合に、既存行の追加オプションを保持する。
-        ただし value が bool の場合は通常の有効/無効操作なので保持しない。
+    keep_existing_opt: ``opt=None`` かつ ``value`` が整数の場合に、現在の
+        追加オプションを引き継ぐかどうか。
     auto_write: True 指定で即時保存。None の場合はインスタンス既定に従う。
+
+Raises:
+    IndexError: 対象の 23 行目が存在しない場合。
+    ValueError: モード番号が範囲外の場合。
 
 Examples:
     set_fnc_switch(True)
         -> "1"
     set_fnc_switch(False)
         -> "0"
-    set_fnc_switch(3)
+    set_fnc_switch(3, keep_existing_opt=False)
         -> "3"
     set_fnc_switch(4, opt="-D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND")
         -> "4 -D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND"
 
 ### `get_fnc_distance_ranges(self, fnc_name: Optional[str]=None)`
 
-FNC ファイルの constraint type ごとの rmin/rmax を取得する。
+FNC ファイルから制約タイプ別の距離範囲を読み取る。
+
+DAT で選択中のモードに関係なく、指定された距離制約用の
+``.fnc`` を読み取る。
+
+Args:
+    fnc_name: FNC ファイル名。拡張子は省略できる。None の場合は現在の構成名。
+
+Returns:
+    1 始まりの制約タイプ番号をキー、``(下限, 上限)`` [Å] を値とする辞書。
+
+Raises:
+    FileNotFoundError: 対象ファイルが存在しない場合。
+    ValueError: 見出し、タイプ数、または距離の値や個数が不正な場合。
 
 ### `set_fnc_distance_ranges(self, ranges: Dict[int, Tuple[float, float]], fnc_name: Optional[str]=None)`
 
-FNC ファイルの constraint type ごとの rmin/rmax を更新する。
+FNC ファイルのヘッダーにある距離範囲を更新する。
 
-既存の FNC ペア、neighbor index、constraint type は変更しない。
-変更するのはヘッダの rmin/rmax のみである。
+指定した制約タイプの下限と上限を更新し、ペアとタイプの対応は保持する。
+DAT の自動保存設定に関係なく、その場で既存の ``.fnc`` に書き込む。
+DAT のモードや ``.top`` の設定は変わらない。
+
+Args:
+    ranges: 1 始まりの制約タイプ番号をキー、``(下限, 上限)`` [Å] を値とする辞書。
+    fnc_name: 更新する FNC ファイル名。拡張子は省略できる。
+        None の場合は現在の構成名を使う。
+
+Raises:
+    FileNotFoundError: 対象ファイルが存在しない場合。
+    ValueError: ヘッダーが不正、タイプ番号が範囲外、または下限が上限以上の場合。
 
 ### `get_initial_bin_shift(self)`
 
@@ -907,11 +974,21 @@ Returns:
 32 行目（fraction of swaps, allow flag）を取得する。
 
 Returns:
-    tuple[int, int]: (swap_fraction, allow_flag)
+    交換試行の割合と最初の原子タイプ対の許可フラグ。
+    割合は整数に変換されるため、小数部は保持されない。
 
 ### `set_swap_settings(self, fraction: int, allow_flag: int, *, auto_write: Optional[bool]=None)`
 
-32 行目（swap fraction と許可フラグ）を設定する。
+32 行目の交換割合と許可フラグを設定する。
+
+このメソッドが書く値は割合と許可フラグ 1 個の 2 要素。
+RMC_POT の固定形式では、交換を使う場合は異種原子タイプ対ごとに
+許可フラグが必要。小数の割合や複数の許可フラグは行単位で編集する。
+
+Args:
+    fraction: 交換試行の割合。保存時に整数へ変換する。
+    allow_flag: 最初の原子タイプ対の許可フラグ。0 は無効、1 は有効。
+    auto_write: True なら即時保存。None はインスタンス既定に従う。
 
 ### `get_thread_count(self)`
 
@@ -926,27 +1003,90 @@ Returns:
 
 ### `get_local_invariance(self, line_no_1based: int)`
 
-_LOCAL_INV 有効時の fixed-format local invariance 行を読む。
+``_LOCAL_INV`` 有効時の固定形式の局所不変性設定を読む。
+
+Args:
+    line_no_1based: 局所不変性設定を記録した 1 始まりの物理行番号。
+
+Returns:
+    ``(区間数, sigma の列, 計算モード番号, 区間境界の列)``。
+
+Raises:
+    ValueError: 要素数が不足しているか、値を数値に変換できない場合。
 
 ### `set_local_invariance(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], ratios: Sequence[Union[int, float]], *, mode: int=1, auto_write: Optional[bool]=None)`
 
-_LOCAL_INV 有効時の fixed-format local invariance 行を設定する。
+``_LOCAL_INV`` 有効時の固定形式の局所不変性設定を書き込む。
+
+Args:
+    line_no_1based: 設定先の 1 始まりの物理行番号。
+    sigma_values: 区間ごとの sigma。要素数を区間数として書き込む。
+    ratios: 区間の境界。モード 0 では換算距離、1 では近接原子の割合。
+        少なくとも区間数より 1 個多い境界を指定する。
+    mode: 0 はビン基準、1 は距離順の近接原子割合を基準とする。
+        RMC_POT のビン基準で使用できる区間は 1 個。
+    auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+Raises:
+    ValueError: sigma の列が空、境界の個数が不足、またはモードが不正な場合。
 
 ### `get_non_periodic(self, line_no_1based: int)`
 
-_NO_PERIODIC 有効時の fixed-format spherical sample 行を読む。
+``_NO_PERIODIC`` 有効時の固定形式の球状試料設定を読む。
+
+Args:
+    line_no_1based: 球状試料の設定を記録した 1 始まりの物理行番号。
+
+Returns:
+    ``(球半径 [Å], 中心合わせの有効フラグ)``。
+    行に中心合わせの指定がなければ False。
+
+Raises:
+    ValueError: 要素数または数値表記が不正な場合。
 
 ### `set_non_periodic(self, line_no_1based: int, sample_radius: Union[int, float], *, recentre: bool=False, auto_write: Optional[bool]=None)`
 
-_NO_PERIODIC 有効時の fixed-format spherical sample 行を設定する。
+``_NO_PERIODIC`` 有効時の固定形式の球状試料設定を書き込む。
+
+球体積に対応する数密度も設定する場合は、共通 API の
+``RmcPotDat.set_sphere_radius()`` を使う。
+
+Args:
+    line_no_1based: 球状試料設定を書き込む既存の 1 始まりの物理行番号。
+    sample_radius: 球半径 [Å]。有限の正の値を指定する。
+    recentre: 試料を計算箱の中心に移す場合は True。
+    auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+Raises:
+    IndexError: 設定先の行が存在しない場合。
+    ValueError: 球半径が有限の正の値でない場合。
 
 ### `get_vibrational_amplitudes(self, line_no_1based: int)`
 
-_VIBR_AMP 有効時の fixed-format sigma 行を読む。
+振動振幅補正に用いるガウス分布の幅を取得する。
+
+Args:
+    line_no_1based: ``_VIBR_AMP`` 用の設定を記録した 1 始まりの物理行番号。
+
+Returns:
+    原子タイプ順に並べたガウス分布の標準偏差 [Å] のリスト。
+
+Raises:
+    ValueError: 幅を数値に変換できない場合。
 
 ### `set_vibrational_amplitudes(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
-_VIBR_AMP 有効時の fixed-format sigma 行を設定する。
+振動振幅補正の幅を固定形式の指定行に書き込む。
+
+実行には RMC_POT の ``_VIBR_AMP`` ビルドが必要。
+
+Args:
+    line_no_1based: 設定先の 1 始まりの物理行番号。
+    sigma_values: 原子タイプ順に並べたガウス分布の標準偏差 [Å]。
+    auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+Raises:
+    ValueError: 幅の列が空の場合。
 
 ## `main()`
 
@@ -960,91 +1100,91 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 82 | config インスタンスを与えると、_cfg_name はいらない |
-| `set_cfg_name()` | 184 | 読み書き対象の構成名を変更する。 |
-| `create_dat_file()` | 193 | 与えられたベース名から <basename>.dat を作成し、 |
-| `load()` | 260 | ファイルを読み込んで内部行リストを構築。 |
-| `write()` | 292 | 現在の内容を書き出す (.dat は自動付加される) |
-| `get_line()` | 311 | 任意行の値部分を返す（コメントは含めない） |
-| `set_line()` | 325 | 任意行の値部分を更新（コメントは保持）。 |
-| `insert_line()` | 355 | fixed format の指定物理行へ1行挿入する。 |
-| `remove_line()` | 379 | fixed format の指定物理行を削除する。 |
-| `set_element_info()` | 444 | 固定形式には元素記号を保持する欄がないため設定できない。 |
-| `get_comment()` | 460 | 1 行目 comment を str で返す。 |
-| `set_comment()` | 464 | 1 行目 comment を更新。 |
-| `get_density()` | 475 | 2 行目 density を float で返す。 |
-| `set_density()` | 500 | 2 行目 density を更新。 |
-| `get_cutoffs()` | 511 | 3 行目 cut offs を (c1, c2, c3) で返す。 |
-| `set_cutoffs()` | 530 | 3 行目 cut offs を更新。可変長対応。 |
-| `get_max_moves()` | 613 | 4 行目 maximum moves を (m1, m2) で返す。 |
-| `set_maximum_moves()` | 631 | 4 行目 maximum moves を可変長で更新する。 |
-| `get_r_spacing()` | 660 | 5 行目 r spacing を float で返す。i |
-| `set_r_spacing()` | 688 | 5 行目 r spacing を更新。 |
-| `get_moveout_option()` | 699 | 6 行目（whether to use moveout option）を取得する。 |
-| `set_moveout_option()` | 745 | 6 行目（whether to use moveout option）を更新する。 |
-| `get_num_config_to_collect()` | 781 | 7 行目（number of configuration to collect）を取得する。 |
-| `set_num_config_to_collect()` | 822 | 7 行目（number of configuration to collect）を更新する。 |
-| `get_print_interval()` | 860 | 8 行目（step for printing）を取得する。 |
-| `set_print_interval()` | 896 | 8 行目（step for printing）を更新する。 |
-| `get_time_and_save()` | 927 | 9 行目（time limit, step for saving）を取得する。 |
-| `set_time_and_save()` | 964 | 9 行目（time limit, step for saving）を更新する。 |
-| `get_data_flags()` | 1010 | 10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を取得する。 |
-| `set_data_flags()` | 1051 | 10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を更新する。 |
-| `get_exp_filename()` | 1098 | 11 行目（実験データファイル名）を返す（旧来固定フォーマット）。 |
-| `set_exp_filename()` | 1160 | 11 行目（実験データファイル名）を更新する（旧来固定フォーマット）。 |
-| `get_exp_range()` | 1193 | 12 行目（実験データの読み込み範囲）を取得する。 |
-| `set_exp_range()` | 1239 | 12 行目（実験データの読み込み範囲）を更新する。 |
-| `get_scale_factor()` | 1290 | 標準 X 線1件の物理13行目から減算定数を取得する。 |
-| `set_scale_factor()` | 1294 | 標準 X 線1件の物理13行目に減算定数を設定する。 |
-| `get_sigma_factor()` | 1299 | 14 行目（standard deviation / temperature factor）を取得する。 |
-| `set_sigma_factor()` | 1327 | 14 行目（standard deviation / temperature factor）を設定する。 |
-| `get_renorm()` | 1364 | 振幅の再規格化 |
-| `set_renorm()` | 1371 | 振幅の再規格化 |
-| `get_constant_background()` | 1384 | 定数背景補正 |
-| `set_constant_background()` | 1391 | 定数背景補正 |
-| `get_linear_background()` | 1404 | 一次背景補正 |
-| `set_linear_background()` | 1411 | 一次背景補正 |
-| `get_quadratic_background()` | 1424 | 二次背景補正 |
-| `set_quadratic_background()` | 1431 | 二次背景補正 |
-| `get_angle_constraint_count()` | 1431 | 19 行目（number of cos. distr of bond angles constraint）を取得する。 |
-| `set_angle_constraint_count()` | 1444 | 19 行目（角度制約数）を設定する。 |
-| `get_coord_constraint_count()` | 1453 | 20 行目（number of coordination constraints）を取得する。 |
-| `set_coord_constraint_count()` | 1466 | 20 行目（配位数制約数）を設定する。 |
-| `get_avg_coord_constraint_count()` | 1475 | 21 行目（number of average coordination constraints）を取得する。 |
-| `set_avg_coord_constraint_count()` | 1488 | 21 行目（平均配位数制約数）を設定する。 |
-| `get_potential_flag()` | 1497 | 22 行目（potential flag）を取得する。 |
-| `set_potential_flag()` | 1510 | 22 行目（ポテンシャルフラグ）を設定する。 |
-| `get_fnc_switch()` | 1519 | 23 行目（FNC switch）の先頭番号を取得する。 |
-| `get_fnc_options()` | 1535 | 23 行目（FNC switch）の先頭番号以降のオプションを取得する。 |
-| `set_fnc_switch()` | 1580 | 23 行目（FNC switch）を設定する。 |
-| `get_fnc_distance_ranges()` | 1654 | FNC ファイルの constraint type ごとの rmin/rmax を取得する。 |
-| `set_fnc_distance_ranges()` | 1705 | FNC ファイルの constraint type ごとの rmin/rmax を更新する。 |
-| `get_initial_bin_shift()` | 1776 | 24 行目（initial bin shift）を取得する。 |
-| `set_initial_bin_shift()` | 1789 | 24 行目（initial bin shift）を設定する。 |
-| `get_xmax_used()` | 1798 | 25 行目（xmax used in the run）を取得する。 |
-| `set_xmax_used()` | 1811 | 25 行目（xmax used in the run）を設定する。 |
-| `get_num_atoms_per_move()` | 1820 | 26 行目（number of atoms moved in a single move）を取得する。 |
-| `set_num_atoms_per_move()` | 1843 | 26 行目（number of atoms moved）を設定する。 |
-| `get_history_buffer_size()` | 1853 | 27 行目（size of the history buffer）を取得する。 |
-| `set_history_buffer_size()` | 1866 | 27 行目（history buffer size）を設定する。 |
-| `get_display_update_interval()` | 1875 | 28 行目（number of display updates between each history buffering）を取得する。 |
-| `set_display_update_interval()` | 1884 | 28 行目（display update interval）を設定する。 |
-| `get_custom_move_flag()` | 1893 | 29 行目（indicator of custom move）を取得する。 |
-| `set_custom_move_flag()` | 1902 | 29 行目（custom move flag）を設定する。 |
-| `get_load_histogram_flag()` | 1911 | 30 行目（whether to load the histogram from file）を取得する。 |
-| `set_load_histogram_flag()` | 1920 | 30 行目（load histogram flag）を設定する。 |
-| `get_max_atoms_per_cell()` | 1929 | 31 行目（maximum number of atoms in a gridcell）を取得する。 |
-| `set_max_atoms_per_cell()` | 1938 | 31 行目（max atoms per gridcell）を設定する。 |
-| `get_swap_settings()` | 1947 | 32 行目（fraction of swaps, allow flag）を取得する。 |
-| `set_swap_settings()` | 1959 | 32 行目（swap fraction と許可フラグ）を設定する。 |
-| `get_thread_count()` | 1969 | 33 行目（total number of threads to use）を取得する。 |
-| `set_thread_count()` | 1978 | 33 行目（スレッド数）を設定する。 |
-| `get_local_invariance()` | 1987 | _LOCAL_INV 有効時の fixed-format local invariance 行を読む。 |
-| `set_local_invariance()` | 2002 | _LOCAL_INV 有効時の fixed-format local invariance 行を設定する。 |
-| `get_non_periodic()` | 2026 | _NO_PERIODIC 有効時の fixed-format spherical sample 行を読む。 |
-| `set_non_periodic()` | 2040 | _NO_PERIODIC 有効時の fixed-format spherical sample 行を設定する。 |
-| `get_vibrational_amplitudes()` | 2057 | _VIBR_AMP 有効時の fixed-format sigma 行を読む。 |
-| `set_vibrational_amplitudes()` | 2064 | _VIBR_AMP 有効時の fixed-format sigma 行を設定する。 |
+| `__init__()` | 83 | config インスタンスを与えると、_cfg_name はいらない |
+| `set_cfg_name()` | 187 | 読み書き対象の構成名を変更する。 |
+| `create_dat_file()` | 196 | 与えられたベース名から <basename>.dat を作成し、 |
+| `load()` | 263 | ファイルを読み込んで内部行リストを構築。 |
+| `write()` | 295 | 現在の内容を書き出す (.dat は自動付加される) |
+| `get_line()` | 314 | 任意行の値部分を返す（コメントは含めない） |
+| `set_line()` | 328 | 任意行の値部分を更新（コメントは保持）。 |
+| `insert_line()` | 358 | fixed format の指定物理行へ1行挿入する。 |
+| `remove_line()` | 382 | fixed format の指定物理行を削除する。 |
+| `set_element_info()` | 447 | 固定形式には元素記号を保持する欄がないため設定できない。 |
+| `get_comment()` | 463 | 1 行目の試料タイトルを取得する。 |
+| `set_comment()` | 474 | 1 行目 comment を更新。 |
+| `get_density()` | 485 | 2 行目 density を float で返す。 |
+| `set_density()` | 510 | 2 行目 density を更新。 |
+| `get_cutoffs()` | 521 | 3 行目の原子タイプ対の最小距離を取得する。 |
+| `set_cutoffs()` | 544 | 3 行目 cut offs を更新。可変長対応。 |
+| `get_max_moves()` | 627 | 4 行目 maximum moves を (m1, m2) で返す。 |
+| `set_maximum_moves()` | 651 | 4 行目 maximum moves を可変長で更新する。 |
+| `get_r_spacing()` | 680 | 5 行目 r spacing を float で返す。i |
+| `set_r_spacing()` | 708 | 5 行目 r spacing を更新。 |
+| `get_moveout_option()` | 719 | 6 行目（whether to use moveout option）を取得する。 |
+| `set_moveout_option()` | 765 | 6 行目（whether to use moveout option）を更新する。 |
+| `get_num_config_to_collect()` | 801 | 7 行目（number of configuration to collect）を取得する。 |
+| `set_num_config_to_collect()` | 842 | 7 行目（number of configuration to collect）を更新する。 |
+| `get_print_interval()` | 880 | 8 行目（step for printing）を取得する。 |
+| `set_print_interval()` | 916 | 8 行目（step for printing）を更新する。 |
+| `get_time_and_save()` | 947 | 9 行目（time limit, step for saving）を取得する。 |
+| `set_time_and_save()` | 984 | 9 行目（time limit, step for saving）を更新する。 |
+| `get_data_flags()` | 1027 | 10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を取得する。 |
+| `set_data_flags()` | 1068 | 10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を更新する。 |
+| `get_exp_filename()` | 1117 | 11 行目（実験データファイル名）を返す（旧来固定フォーマット）。 |
+| `set_exp_filename()` | 1181 | 11 行目（実験データファイル名）を更新する（旧来固定フォーマット）。 |
+| `get_exp_range()` | 1237 | 12 行目（実験データの読み込み範囲）を取得する。 |
+| `set_exp_range()` | 1283 | 12 行目（実験データの読み込み範囲）を更新する。 |
+| `get_scale_factor()` | 1321 | 標準 X 線1件の物理13行目から減算定数を取得する。 |
+| `set_scale_factor()` | 1325 | 標準 X 線1件の物理13行目に減算定数を設定する。 |
+| `get_sigma_factor()` | 1341 | 14 行目（standard deviation / temperature factor）を取得する。 |
+| `set_sigma_factor()` | 1369 | 14 行目（standard deviation / temperature factor）を設定する。 |
+| `get_renorm()` | 1385 | 振幅の再規格化 |
+| `set_renorm()` | 1392 | 振幅の再規格化 |
+| `get_constant_background()` | 1405 | 定数背景補正 |
+| `set_constant_background()` | 1412 | 定数背景補正 |
+| `get_linear_background()` | 1425 | 一次背景補正 |
+| `set_linear_background()` | 1432 | 一次背景補正 |
+| `get_quadratic_background()` | 1445 | 二次背景補正 |
+| `set_quadratic_background()` | 1452 | 二次背景補正 |
+| `get_angle_constraint_count()` | 1465 | 19 行目（number of cos. distr of bond angles constraint）を取得する。 |
+| `set_angle_constraint_count()` | 1478 | 19 行目（角度制約数）を設定する。 |
+| `get_coord_constraint_count()` | 1487 | 20 行目（number of coordination constraints）を取得する。 |
+| `set_coord_constraint_count()` | 1500 | 20 行目（配位数制約数）を設定する。 |
+| `get_avg_coord_constraint_count()` | 1509 | 21 行目（number of average coordination constraints）を取得する。 |
+| `set_avg_coord_constraint_count()` | 1522 | 21 行目（平均配位数制約数）を設定する。 |
+| `get_potential_flag()` | 1531 | 22 行目（potential flag）を取得する。 |
+| `set_potential_flag()` | 1544 | 22 行目（ポテンシャルフラグ）を設定する。 |
+| `get_fnc_switch()` | 1553 | FNC またはトポロジーの設定を番号で取得する。 |
+| `get_fnc_options()` | 1577 | FNC またはトポロジーの追加オプションを取得する。 |
+| `set_fnc_switch()` | 1637 | FNC またはトポロジーの使用方法を設定する。 |
+| `get_fnc_distance_ranges()` | 1732 | FNC ファイルから制約タイプ別の距離範囲を読み取る。 |
+| `set_fnc_distance_ranges()` | 1795 | FNC ファイルのヘッダーにある距離範囲を更新する。 |
+| `get_initial_bin_shift()` | 1875 | 24 行目（initial bin shift）を取得する。 |
+| `set_initial_bin_shift()` | 1888 | 24 行目（initial bin shift）を設定する。 |
+| `get_xmax_used()` | 1897 | 25 行目（xmax used in the run）を取得する。 |
+| `set_xmax_used()` | 1910 | 25 行目（xmax used in the run）を設定する。 |
+| `get_num_atoms_per_move()` | 1919 | 26 行目（number of atoms moved in a single move）を取得する。 |
+| `set_num_atoms_per_move()` | 1942 | 26 行目（number of atoms moved）を設定する。 |
+| `get_history_buffer_size()` | 1952 | 27 行目（size of the history buffer）を取得する。 |
+| `set_history_buffer_size()` | 1965 | 27 行目（history buffer size）を設定する。 |
+| `get_display_update_interval()` | 1974 | 28 行目（number of display updates between each history buffering）を取得する。 |
+| `set_display_update_interval()` | 1983 | 28 行目（display update interval）を設定する。 |
+| `get_custom_move_flag()` | 1992 | 29 行目（indicator of custom move）を取得する。 |
+| `set_custom_move_flag()` | 2001 | 29 行目（custom move flag）を設定する。 |
+| `get_load_histogram_flag()` | 2010 | 30 行目（whether to load the histogram from file）を取得する。 |
+| `set_load_histogram_flag()` | 2019 | 30 行目（load histogram flag）を設定する。 |
+| `get_max_atoms_per_cell()` | 2028 | 31 行目（maximum number of atoms in a gridcell）を取得する。 |
+| `set_max_atoms_per_cell()` | 2037 | 31 行目（max atoms per gridcell）を設定する。 |
+| `get_swap_settings()` | 2046 | 32 行目（fraction of swaps, allow flag）を取得する。 |
+| `set_swap_settings()` | 2059 | 32 行目の交換割合と許可フラグを設定する。 |
+| `get_thread_count()` | 2079 | 33 行目（total number of threads to use）を取得する。 |
+| `set_thread_count()` | 2088 | 33 行目（スレッド数）を設定する。 |
+| `get_local_invariance()` | 2097 | \`\`_LOCAL_INV\`\` 有効時の固定形式の局所不変性設定を読む。 |
+| `set_local_invariance()` | 2122 | \`\`_LOCAL_INV\`\` 有効時の固定形式の局所不変性設定を書き込む。 |
+| `get_non_periodic()` | 2159 | \`\`_NO_PERIODIC\`\` 有効時の固定形式の球状試料設定を読む。 |
+| `set_non_periodic()` | 2184 | \`\`_NO_PERIODIC\`\` 有効時の固定形式の球状試料設定を書き込む。 |
+| `get_vibrational_amplitudes()` | 2278 | 振動振幅補正に用いるガウス分布の幅を取得する。 |
+| `set_vibrational_amplitudes()` | 2295 | 振動振幅補正の幅を固定形式の指定行に書き込む。 |
 
 ### `_Line` のメソッド
 
@@ -1054,7 +1194,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 
 ### モジュール関数 `main()`
 
-- 定義位置：2103 行
+- 定義位置：2345 行
 - 説明：固定形式 DAT の基本設定を書き込む利用例。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -1345,6 +1485,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
 戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_fixed(10).py:1098`。
 
@@ -1354,6 +1495,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 |---|---|
 | `self` | `指定なし` |
 | `path` | `Union[str, Path]` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1160`。
@@ -1373,6 +1515,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `self` | `指定なし` |
 | `start` | `int` |
 | `end` | `int` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1239`。
@@ -1419,7 +1562,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1364`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1385`。
 
 ### `RmcPotDatFixed.set_renorm`
 
@@ -1429,7 +1572,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1371`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1392`。
 
 ### `RmcPotDatFixed.get_constant_background`
 
@@ -1437,7 +1580,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1384`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1405`。
 
 ### `RmcPotDatFixed.set_constant_background`
 
@@ -1447,7 +1590,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1391`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1412`。
 
 ### `RmcPotDatFixed.get_linear_background`
 
@@ -1455,7 +1598,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1404`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1425`。
 
 ### `RmcPotDatFixed.set_linear_background`
 
@@ -1465,7 +1608,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1411`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1432`。
 
 ### `RmcPotDatFixed.get_quadratic_background`
 
@@ -1473,7 +1616,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1424`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1445`。
 
 ### `RmcPotDatFixed.set_quadratic_background`
 
@@ -1483,7 +1626,7 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1431`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1452`。
 
 ### `RmcPotDatFixed.get_angle_constraint_count`
 

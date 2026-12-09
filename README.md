@@ -15,7 +15,7 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.24** bundles CIF, CFG, and POSCAR conversion commands and fixes RMC_POT launches and direct setup on older environments. [Changelog](CHANGELOG.md#v0124)
+**v0.1.25** clarifies the free-format DAT API and documents how to configure and switch FNC modes in both DAT formats. [Changelog](CHANGELOG.md#v0125)
 
 ### Installation
 
@@ -239,6 +239,8 @@ LJ-POW = 12
 | TOP bonds and angles | FNC switch `4`. Use an executable built with the required options. | `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` | `set_fnc_switch(4)` with `sample.top` or the applicable topology input. |
 | Edit only FNC distance ranges | Change the type-specific `rmin` and `rmax` in the matching `.fnc` header. | Same `.fnc` format. | `set_fnc_distance_ranges({1: (1.20, 1.80)})` updates the type-1 distances [Å], preserves pair assignments, and saves the `.fnc`. |
 | Disable FNC and TOP | Set the FNC switch to `0` | Use `FNC-TYPE = NONE` and omit `[ BPOT ]` | This is the template default. Use `set_fnc_switch(0)` to clear an existing distance FNC or TOP selection. |
+
+To switch from TOP (mode 4) to distance FNC (modes 1–3) in free format, first call `set_fnc_switch(False)` to remove `[ BPOT ]`. `set_fnc_distance_ranges()` writes to the existing `.fnc` file regardless of the DAT autosave setting. [Options in both formats](docs/en/guide/constraints.md#fnc-dat-api)
 
 To edit distance ranges by hand in `sample.fnc`, put the type count and the type-ordered lower and upper bounds [Å] on the three lines following `No. of possible rmin-rmax pairs:`. With only type 1, those lines are `1`, `1.20`, and `1.80`. To switch to TOP, prepare `sample.top` and set equilibrium bond lengths there. [Direct FNC and TOP setup](docs/en/tutorial/input_editing.md#fnc-top-settings)
 

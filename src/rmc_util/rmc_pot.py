@@ -347,6 +347,17 @@ class RmcPot:
         FNC の constraint type 番号と原子種ペアを固定対応させず、
         *.fnc に記録された実際の原子 index ペアと *.cfg の原子種別ブロックから
         対応する RMC 原子タイプを決定する。
+
+        DAT で選択したモードにかかわらず、同名の距離制約用 FNC ファイルが
+        存在する場合に検査する。各ペアで FNC の下限が DAT に記載された
+        その原子タイプ対の数値カットオフ以上であることを確認する。
+
+        Args:
+            cfg_name: DAT、FNC、CFG の共通のベース名。None なら現在の構成名。
+
+        Returns:
+            検査に成功した場合、または FNC が存在せず検査を省略した場合は True。
+            必要な入力を取得できないか、整合性を満たさない場合は False。
         """
         if cfg_name is None:
             cfg_name = self._cfg_name
