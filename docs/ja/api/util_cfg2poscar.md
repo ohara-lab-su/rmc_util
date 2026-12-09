@@ -74,14 +74,15 @@ Returns:
 
 <a id="cif2vasp"></a>
 
-## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None)`
+## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None, *, sort_elements=False)`
 
 CIF の格子と配置を読み、元素を指定順にまとめた VASP 5 形式の分率座標を書きます。
 
 - `cif_name` は CIF の基底名または `.cif` 付きのファイル名です。
 - `vasp_name` は出力基底名または `.vasp` 付きのファイル名です。省略時は入力と同じディレクトリと基底名を使います。
-- `element_info` は元素記号のリスト、カンマ区切り文字列、または元素順を記したファイル名です。省略時は元素記号の昇順です。
-- サイト占有率が 1 でない場合、同じ位置に複数のサイトがある場合、または元素指定が構造と一致しない場合は `ValueError` を送出し、出力前に止まります。正常に書き出した場合は `True` を返します。
+- `element_info` は元素記号のリスト、カンマ区切り文字列、または元素順を記したファイル名です。省略時は CIF の原子サイトで各元素が最初に現れる順です。原子数と座標は対称操作を適用して展開した単位胞から得ます。
+- `sort_elements=True` は従来の元素記号の英字順を使います。`element_info` と併用すると `ValueError` を送出します。
+- CIF のサイトから元素順を一意に決められない場合は、`element_info` または `sort_elements=True` を指定します。サイト占有率が 1 でない場合、同じ位置に複数のサイトがある場合、または元素指定が構造と一致しない場合は `ValueError` を送出し、出力前に止まります。正常に書き出した場合は `True` を返します。
 
 ```python
 from rmc_util.util.cif2vasp import cif2vasp

@@ -74,14 +74,15 @@ Return type annotation: `bool`. Definition location: `cfg2poscar.py:166`.
 
 <a id="cif2vasp"></a>
 
-## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None)`
+## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None, *, sort_elements=False)`
 
 Reads a CIF lattice and atomic positions and writes VASP 5 fractional coordinates with atoms grouped in the requested element order.
 
 - `cif_name` is the input basename or a filename ending in `.cif`.
 - `vasp_name` is the output basename or a filename ending in `.vasp`. It defaults to the input directory and basename.
-- `element_info` accepts a sequence of symbols, a comma-separated string, or the name of a file listing the element order. It defaults to alphabetical element order.
-- Raises `ValueError` before writing if a site has occupancy other than 1, if multiple sites share a position, or if the specified elements do not match the structure. Returns `True` after writing.
+- `element_info` accepts a sequence of symbols, a comma-separated string, or the name of a file listing the element order. By default, each element is ordered by its first appearance in the CIF atom sites. Atom counts and coordinates come from the unit cell expanded using the symmetry operations.
+- `sort_elements=True` uses the previous alphabetical order by element symbol. Combining it with `element_info` raises `ValueError`.
+- Supply `element_info` or `sort_elements=True` if the order cannot be determined unambiguously from the CIF atom sites. The function raises `ValueError` before writing if a site has occupancy other than 1, if multiple sites share a position, or if the specified elements do not match the structure. Returns `True` after writing.
 
 ```python
 from rmc_util.util.cif2vasp import cif2vasp

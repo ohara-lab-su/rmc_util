@@ -435,7 +435,7 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 
 ## [`util_cfg2poscar`](util_cfg2poscar.md)
 
-- 関数 [`cif2vasp()`](util_cfg2poscar.md#cif2vasp)（`util/cif2vasp.py` の定義行 73）
+- 関数 [`cif2vasp()`](util_cfg2poscar.md#cif2vasp)（`util/cif2vasp.py` の定義行 96）
 
 
 - 関数 `parse_elements()`（定義行 47）

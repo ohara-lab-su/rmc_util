@@ -1,6 +1,6 @@
 # RMC_Util 開発引継書
 
-更新日 2026-12-09。作業ツリーの配布メタデータは `0.1.26`。比較基準はローカルタグ `v0.1.25`（`ce7bcae`）、作業ツリーの起点は `develop` の `7918a67`。v0.1.26 のタグ作成と公開は未実施。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+更新日 2026-12-09。作業ツリーの配布メタデータは `0.1.27`。比較基準はローカルタグ `v0.1.26`（`6d1d999`）、作業ツリーの起点は `develop` の `be9f05c`。v0.1.27 のコミット・タグ作成・公開は未実施。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
 ## 開発の目的と現在地
 
@@ -20,6 +20,11 @@ RMC 中の古典ポテンシャルや学習済み AENET は、RMC_POT が候補�
 - 別チェックアウト `/Users/nakada/zaiene_dev/ohara-lab-su` の `index.md` と `index.en.md` では、既存の「計算・データ解析: RMC source (公開)」の導入文に関連ツール全体の流れを記載する。webPDF で実験散乱データから求めた PDF は RMC 側の入力につながり、後続の MD・MLP・DFT はエネルギー・力を扱う計算側に位置づける。古典力場による MD と機械学習ポテンシャルによる MD は、VASP と連成する現行の RMC–DFT を広げる方向。`index.md` を日本語の正本とし、`index.en.md` はその翻訳に揃える。日英の掲載位置と既存リンクの保全をローカル差分で確認した。
 - PyPI の `rmc_dft` と `vasp_util` の公開ページは前回確認済み。今回の文書変更に対する Pages のビルド、公開サイトへの反映、HPC・計算環境への反映は未確認。
 
+### v0.1.27 の準備
+
+- v0.1.26 からの実装差分は、CIF→POSCAR 変換の既定の元素順と、従来の英字順を選ぶオプション。構造から CFG の型順を引き継ぎ、その順で新規 DAT を生成する手順を日英文書に明記した。メモリ上の変換検証と未確認事項は [構造変換から新規 DAT まで](#structure-to-new-dat) に記載した。 [日本語変更履歴](CHANGELOG.ja.md#v0127) · [英語変更履歴](CHANGELOG.md#v0127)
+- `pyproject.toml` と Python 3.6 向けの `setup.py` を `0.1.27` に揃えた。配布物と Pages のビルドは未実施。
+
 ### v0.1.26 の準備
 
 - v0.1.25 からの実装差分は振幅倍率 API と固定 DAT のフラグ処理。振幅倍率の切替、旧名との互換、自由形式の背景フラグの保持、固定形式の三次背景使用フラグの保持を Python のメモリ上で確認した。RMC_POT 本体は未実行。 [日本語変更履歴](CHANGELOG.ja.md#v0126) · [英語変更履歴](CHANGELOG.md#v0126)
@@ -32,6 +37,8 @@ RMC 中の古典ポテンシャルや学習済み AENET は、RMC_POT が候補�
 - リリース準備では、両配布設定のバージョンと配布ファイル10件、日英 API ページに掲載したシグネチャ478件、追跡対象 Markdown の相対ファイルリンクと今回追加したアンカーを照合した。wheel・sdist の作成と Sphinx の HTML ビルドは未実施。
 
 ## 作業を再開する順序
+
+POSCAR から作る CFG の型順は、変換に実際に使った POSCAR の元素ブロック順で決まる。元素順を調べるときは、元の POSCAR、必要に応じてその CIF と変換時の指定を先に確認する。新規 RMC 計算では、作業ディレクトリの `rmc_init.py` または指定の試料別スクリプトが、その型順に合わせた DAT を `RmcPotDat` の公開 API で生成する。既存 DAT の利用が明示された場合は専用の読込例を選ぶ。 [構造変換から新規 DAT まで](#structure-to-new-dat)
 
 1. `AGENTS.md` とこの引継書を読み、対象チェックアウトの `git status --short`、`git log -5 --oneline`、必要なタグ・差分を確認する。前回の観測は該当版に結び付ける。設定ファイルや作業ツリーに利用者の編集がある場合はその内容を起点にする。
 2. `git ls-files` でルートから構成を確認する。対象機能を `scripts/` の呼び出し、共通 API、形式別実装、保存結果、RMC_POT 本体の順に追う。仕様を変える前に関連ファイル全体と既存例を読み、周期・非周期、固定・自由、新規・既存のどの経路に変更が必要かを確認する。
@@ -49,8 +56,21 @@ RMC 中の古典ポテンシャルや学習済み AENET は、RMC_POT が候補�
 | 幾何学的制約と FNC・TOP | [制約ガイド](docs/ja/guide/constraints.md)、[FNC](src/rmc_util/rmc_pot_dat_fnc.py)、[TOP](src/rmc_util/rmc_pot_dat_top.py) | cutoff、配位数、角度分布、Qn/SNC、結合原子価などを設定する。自由形式は専用 setter があり、固定形式では制約の件数に対応する物理レコードが必要。`.fnc` の距離制約と `.top` の結合情報は別入力。 |
 | 球状試料の非周期入力 | [入力ガイドの NOPER](docs/ja/guide/input.md#noper)、[RmcPotDat](src/rmc_util/rmc_pot_dat.py) | 固定・自由で共通の球半径・数密度 API を使う。実行は NOPER ビルドの RMC_POT が行う。 |
 | ポテンシャルの登録 | [古典ポテンシャル](docs/ja/potentials.md)、[配布版 init](scripts/rmc_init.py) | 自由形式の標準 LJ＋Coulomb、結合・角度、外部二体表、学習済み AENET の参照を設定できる。SHIK は外部表、Thomas は TOP と標準 LJ を使う。 |
-| CIF から VASP、CFG と VASP の相互変換、TOP 変換 | [cif2vasp](src/rmc_util/util/cif2vasp.py)、[cfg2poscar](src/rmc_util/util/cfg2poscar.py)、[poscar2cfg](src/rmc_util/util/poscar2cfg.py)、[GROMACS TOP 変換](src/rmc_util/util/gromacs_top_to_rmc_top.py) | `cif2vasp()` は元素順を揃えて分率座標の VASP 5 形式を出力する。配布スクリプト `scripts/cif2poscar.py` の引数は入力名、出力名、元素順。入出力の拡張子は省略でき、出力名の省略時は入力と同じ基底名。元素順の引数は、`rmc_dft` の独立変換例と同様に文字列で渡し、共通の `parse_elements()` がカンマ区切りとファイル名を解釈する。Ni₃Fe₁ LDH の R20 を `aaa.vasp` に変換するには `python cif2poscar.py alpha_sheet_Ni75Fe25_R20 aaa Ni,Fe,O` と指定する。HPC の Python 3.6.10 で `.cif` の重複と pymatgen の `frac_tolerance` 非対応が報告された。拡張子は変換関数で付与を判断し、追加キーワード非対応時は pymatgen の既定の丸めで読む。旧版の呼び出しは模擬し、pymatgen 2025.10.7 で添付 R20 CIF から VASP テキストをメモリ上に生成して Ni、Fe、O の順と112、36、302原子を確認した。HPC での再実行は未確認。CIF に 1 ではないサイト占有率や同じ位置に複数の原子サイトがある場合は、該当サイトを報告して POSCAR 出力前に中止する。組成を正規化して表示した比ではなく、個々の座標とサイト占有率を判定する。変換時は占有率 1 の明記数と省略数、出力順の元素別原子数をログに表示する。添付の alphaLDH、R20、R28、R40 で占有率 1 の明記数がそれぞれ 168、450、878、1794、全件とも省略なしであることを確認した。 |
+| CIF から VASP、CFG と VASP の相互変換、TOP 変換 | [cif2vasp](src/rmc_util/util/cif2vasp.py)、[cfg2poscar](src/rmc_util/util/cfg2poscar.py)、[poscar2cfg](src/rmc_util/util/poscar2cfg.py)、[GROMACS TOP 変換](src/rmc_util/util/gromacs_top_to_rmc_top.py) | `cif2vasp()` は元素順を揃えて分率座標の VASP 5 形式を出力する。配布スクリプト `scripts/cif2poscar.py` の引数は入力名、出力名、元素順。入出力の拡張子は省略でき、出力名の省略時は入力と同じ基底名。元素順の引数は、`rmc_dft` の独立変換例と同様に文字列で渡し、共通の `parse_elements()` がカンマ区切りとファイル名を解釈する。R20 の試料別初期化例に対応する Ni、Fe、O 順の出力例は `python cif2poscar.py alpha_sheet_Ni75Fe25_R20 aaa Ni,Fe,O`。従来の Fe、Ni、O 順を再現する出力例は `python cif2poscar.py --sort alpha_sheet_Ni75Fe25_R20 aaa`。HPC の Python 3.6.10 で `.cif` の重複と pymatgen の `frac_tolerance` 非対応が報告された。拡張子は変換関数で付与を判断し、追加キーワード非対応時は pymatgen の既定の丸めで読む。旧版の呼び出しは模擬し、pymatgen 2025.10.7 で添付 R20 CIF から VASP テキストをメモリ上に生成して Ni、Fe、O の順と112、36、302原子を確認した。HPC での再実行は未確認。CIF に 1 ではないサイト占有率や同じ位置に複数の原子サイトがある場合は、該当サイトを報告して POSCAR 出力前に中止する。組成を正規化して表示した比ではなく、個々の座標とサイト占有率を判定する。変換時は占有率 1 の明記数と省略数、出力順の元素別原子数をログに表示する。添付の alphaLDH、R20、R28、R40 で占有率 1 の明記数がそれぞれ 168、450、878、1794、全件とも省略なしであることを確認した。 |
 | 起動、ログ整理、収束評価、解析と作図 | [runner](src/rmc_util/runners/run_rmc.py)、[RmcPot](src/rmc_util/rmc_pot.py)、[出力ガイド](docs/ja/guide/output.md) | 本体は外部実行。Python は実行前検査、結果退避と変換、オプションの収束ループ、ログ・履歴・フィット・部分相関・SNC 出力の読取を担う。 |
+
+<a id="structure-to-new-dat"></a>
+
+### 構造変換から新規 DAT まで
+
+1. **CIF → POSCAR。** [cif2vasp()](src/rmc_util/util/cif2vasp.py) は `primitive=False` で読み、pymatgen が対称操作を適用して得たサイトから座標と原子数を出力する。P1 の R20 では提示されたサイトの初出順が `Ni O Fe`、原子数は `112 302 36`。既存解析の英字順を再現する `--sort`（Python は `sort_elements=True`）では `Fe Ni O`、`36 112 302` になる。`element_info` で任意の元素順を指定できる。変換は元素記号、元素別個数、対応する座標ブロックを同時に並べ替える。POSCAR の元素記号行だけの置換は、既存の座標ブロックに別の元素を割り当ててしまう。
+2. **POSCAR → CFG。** [convert_to_cfg()](src/rmc_util/util/poscar2cfg.py) は POSCAR の個数行の順に型番号を割り振り、座標をその順で書く。CFG 自体には元素記号を書かない。`Fe Ni O` の出力からこの経路で CFG を作れば、型1は Fe 36原子、型2は Ni 112原子、型3は O 302原子。R20 の非周期例で指定された中心合わせと一辺80 Åの箱の準備は別工程。
+3. **構造から引き継いだ型順で新規 DAT を生成。** [rmc.py](scripts/rmc.py) は `config.yml` を読み、作業ディレクトリの `rmc_init.py` の `run_rmc_init()` を呼んでから runner を起動する。配布版および [R20 の試料別例](example/rmc_init_Ni3Fe1.py)・[外部重みを読む R40 の例](example/rmc_init_Ni3Fe1_weighted.py) は `init(prefer_existing=False, ...)` で新規生成し、試料条件を setter で設定して `write()` する。R20 と R40 の例の `Ni Fe O` は、その順の構造を入力に用いる例で、`set_element_info()` が自由 DAT の `CHEMICAL-SYMBOLS` にその順を記録する。元の POSCAR が `Fe Ni O` なら、初期化スクリプトは `set_element_info(["Fe", "Ni", "O"])` で CFG に引き継がれた順を記録し、型別・原子対別設定もその順に対応させる。外部散乱重みは列を対応する原子対順に揃える。内蔵重みは RMC_POT が型別濃度と元素の散乱因子から計算する。
+4. **計算後の CFG → POSCAR。** [run_rmc()](src/rmc_util/runners/run_rmc.py) は `config.element_info` を後処理に渡し、[RmcPot.postprocess()](src/rmc_util/rmc_pot.py) が結果 CFG に元素名を付ける。新規 DAT の `set_element_info()` と `config.yml` の `element_info` は、それぞれの呼び出しで実際の CFG 型順に揃える。
+
+P1 の提示座標の抜粋は出力と一致した。pymatgen の読み書きを模擬した検証では、`--sort` で従来の元素ブロックとブロック内座標順を再現し、P-1 の展開済みサイトを保持した。自動順、明示順、曖昧な入力・不正な指定・部分占有・重複サイトの出力前停止も確認した。計算に使用された作業ディレクトリの初期化スクリプトと CFG、実際の R20 全体および P-1 の再変換は未確認。
+
+P1 の合成サイトを使った再検証では、CIF の読込と POSCAR の出力を模擬し、既定順・英字順・明示順のすべてで元素と座標の組が一致することを確認した。続けて実際の `convert_to_cfg()` をメモリ上で実行し、型別個数と座標順が各 POSCAR に対応することを確認した。
 
 ### DAT の初期化、明示設定、保存
 
@@ -198,7 +218,7 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |
-| `rmc_util` | 作業ツリーの配布メタデータは `0.1.26`。比較基準はローカルタグ `v0.1.25` | RMC_POT の入力・実行・解析と CFG 側の変換 |
+| `rmc_util` | 作業ツリーの配布メタデータは `0.1.27`。比較基準はローカルタグ `v0.1.26` | RMC_POT の入力・実行・解析と CFG 側の変換 |
 | 添付 `rmc_dft.zip` | アーカイブ内の `pyproject.toml` は 0.7.15 | 両ライブラリを使った連成実行、構造の受け渡し、再開、手動順序、番号付き init |
 | 添付 `vasp_util.zip` | アーカイブ内の `pyproject.toml` は 0.0.9。README と変更履歴の runner の説明は主に v0.0.8 | VASP 入力・起動・出力処理。VASP 側の計算条件は `vasp_init.py` で編集 |
 
