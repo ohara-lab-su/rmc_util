@@ -8,7 +8,7 @@ import time
 import shutil
 from dataclasses import dataclass
 from itertools import islice
-from math import isfinite, pi
+from math import isfinite, isqrt, pi
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 
@@ -160,65 +160,178 @@ class RmcPotDat:
                 auto_write=self._auto_write,
             )
 
-    def set_xray_weights(
+    def set_exp_filename(
         self,
         path: Union[str, Path],
         *,
-        number_of_types: int,
+        columns: Optional[Sequence[int]] = None,
+        point_range: Optional[Tuple[int, int]] = None,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
+    ) -> Optional[bool]:
+        """DAT の実験ファイルを選び、必要に応じて列順を指定する。
+
+        Args:
+            path: 実験ファイル。相対パスは計算ディレクトリを基準とする。
+            columns: 元ファイルの1始まりの列番号を出力順に並べる。
+                省略時は元ファイルをそのまま参照する。
+            exp_index: 全 [ EXP ] 中の0始まりの番号。固定形式は先頭（0）。
+            auto_write: DAT の即時保存。省略時はインスタンスの既定に従う。
+
+        Notes:
+            列を指定すると、元ファイルは保持し、計算ディレクトリに列順を
+            反映した別ファイルを書いて DAT の参照先にする。点番号は変えない。
+            auto_write は DAT の保存を制御する。変換した実験ファイルはその場で保存する。
+        """
+        if columns is None and point_range is None:
+            return self._ensure_initialized().set_exp_filename(
+                path,
+                exp_index=exp_index,
+                auto_write=auto_write,
+            )
+
+        filename = Path(path)
+        title, rows = self._read_exp_file(filename)
+        # 使用点は通常 set_exp_range() で指定する。従来の呼び出しも同じ setter へ渡す。
+        if point_range is not None:
+            first, last = point_range
+            if type(first) is not int or type(last) is not int:
+                raise ValueError("point_range は1始まりの整数で指定してください。")
+            if first < 1 or last < first or last > len(rows):
+                raise ValueError(f"point_range は1から{len(rows)}までの昇順で指定してください。")
+        editor = self._ensure_initialized()
+        editor._check_exp_index(exp_index)
+
+        if columns is not None:
+            rows = self._select_exp_columns(rows, columns)
+            filename = self._write_exp_columns(filename, title, rows, "columns")
+
+        result = editor.set_exp_filename(
+            filename,
+            exp_index=exp_index,
+            auto_write=False,
+        )
+        if point_range is not None:
+            editor.set_exp_range(first, last, exp_index=exp_index, auto_write=False)
+        if auto_write is None:
+            auto_write = self._auto_write
+        if auto_write:
+            editor.write()
+        return result
+
+    def set_xray_weights(
+        self,
+        path: Optional[Union[str, Path]] = None,
+        *,
+        weight_columns: Optional[Sequence[int]] = None,
+        number_of_types: Optional[int] = None,
         xrd_index: int = 0,
         sum_tolerance: float = 1e-5,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """外部の部分散乱重み付き X 線 F(Q) ファイルを検証し、DAT に登録する。
+        """登録済みの X 線 F(Q) データの右列を部分散乱重みとして使う。
 
         Args:
-            path: 実験ファイル。相対パスは RMC の実行ディレクトリを基準とする。
-            number_of_types: 係数を作ったときの原子型数。CFG は読み込まない。
-            xrd_index: 自由形式で XRD だけを数えた 0 始まりの番号。
-                固定形式では最初の実験ブロックが X 線の場合の 0 に対応する。
+            path: v0.1.19 の互換引数。通常は set_exp_filename() でファイルを指定する。
+            weight_columns: 現在のファイルの右列だけを1から数え、使う順に指定する。
+                Q と実験値の2列は維持する。省略時は現在の係数列をそのまま使う。
+            number_of_types: 検証する原子型数。省略時は右列の数が上三角のペア数か確認する。
+            xrd_index: XRD セットだけを数えた 0 始まりの番号。固定形式は先頭のみ。
             sum_tolerance: 各 Q で係数の合計が 1 となる絶対許容差。
             auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
 
-        Raises:
-            OSError: 実験ファイルを開けない場合。
-            ValueError: 点数、係数列、Q、規格化または対象の DAT 設定が不正な場合。
-
         Notes:
-            原子型順の上三角ペアの係数をそのまま使う。利用者が型順と組成を確認する。
-            自由形式には READ-COEFFS = 1 を書き、固定形式は本体の既定どおり読む。
-            実験ファイル、使用点範囲、減算定数、SIGMA は変更しない。
+            対象の実験ファイルは全点・全列を読み、右列を検証する。
+            係数の型順は CFG と揃える。列順を変える場合は別ファイルを作る。
         """
-        filename = str(Path(path))
-        # 固定形式は空白で区切り、自由形式は ! 以降をコメントとして扱う。
-        if "!" in filename or any(char.isspace() for char in filename):
-            raise ValueError(f"DAT に書く実験ファイル名に空白または ! を使えません: {path}")
-        if type(number_of_types) is not int or number_of_types < 1:
-            raise ValueError("number_of_types は正の整数を指定してください。")
         if type(xrd_index) is not int or xrd_index < 0:
             raise ValueError("xrd_index は 0 以上の整数を指定してください。")
-        if not isfinite(sum_tolerance) or sum_tolerance < 0:
-            raise ValueError("sum_tolerance は有限の非負値を指定してください。")
 
-        # 不正な実験ファイルを検出してから DAT の初期化・編集へ進む。
-        self._set_xray_weights_validate_file(
-            Path(filename),
-            number_of_types,
-            sum_tolerance,
-        )
-        self._ensure_initialized()._set_xray_weights(
-            filename,
-            xrd_index=xrd_index,
-            auto_write=auto_write,
-        )
-        self._logger.info(f"[rmc_pot_dat] Registered X-ray weights from {filename}.")
+        # v0.1.19 の呼び出しでは、元ファイルを DAT 初期化前に読む。
+        filename = None
+        if path is not None:
+            filename = Path(path)
+            if "!" in str(filename) or any(char.isspace() for char in str(filename)):
+                raise ValueError(f"DAT に書く実験ファイル名に空白または ! を使えません: {path}")
+            title, rows = self._read_exp_file(filename)
+            if weight_columns is None:
+                    self._set_xray_weights_validate_rows(rows, number_of_types, sum_tolerance)
+
+        editor = self._ensure_initialized()
+        exp_index = editor._xray_exp_index(xrd_index, read_coeffs=True)
+        if filename is None:
+            current = editor.get_exp_filename(exp_index=exp_index)
+            if not current:
+                raise ValueError("DAT に実験ファイル名を設定してください。")
+            filename = Path(current)
+            title, rows = self._read_exp_file(filename)
+        if weight_columns is not None:
+            # 係数の1列目は実験ファイルの3列目。現在の Q と実験値を先頭に残す。
+            self._validate_column_numbers(weight_columns, minimum_count=1)
+            columns = [1, 2]
+            columns.extend(column + 2 for column in weight_columns)
+            rows = self._select_exp_columns(rows, columns)
+        if path is None or weight_columns is not None:
+            self._set_xray_weights_validate_rows(rows, number_of_types, sum_tolerance)
+        if weight_columns is not None:
+            filename = self._write_exp_columns(filename, title, rows, "weights")
+
+        filename_changed = path is not None or weight_columns is not None
+        if filename_changed:
+            editor.set_exp_filename(filename, exp_index=exp_index, auto_write=False)
+        if isinstance(editor, RmcPotDatFree):
+            editor._set_xray_read_coeffs(exp_index, read_coeffs=True)
+        elif not filename_changed:
+            # 固定形式は係数モードのレコードがない。参照先を変えない場合は検証だけを行う。
+            return
+        if auto_write is None:
+            auto_write = self._auto_write
+        if auto_write:
+            editor.write()
+
+    def set_calculated_xray_weights(
+        self,
+        cal: bool = False,
+        *,
+        xrd_index: int = 0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """X 線 F(Q) の部分散乱重みを RMC_POT で計算するか設定する。
+
+        Args:
+            cal: 第1引数。True で RMC_POT が計算する。
+                False（既定）で実験ファイルの右列を使う。
+            xrd_index: XRD セットだけを数えた 0 始まりの番号。
+            auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
+
+        Notes:
+            このメソッドは係数の取得方法を DAT に設定する。係数は RMC_POT の
+            実行時に、原子散乱因子と CFG の型別濃度から計算される。
+            自由形式の元素記号と CFG の型順を揃える。実験ファイル名と内容は
+            保持する。set_calculated_xray_weights(True) は、set_xray_weights() で
+            ファイルの係数を指定済みの場合にも RMC_POT の計算に切り替える。
+            固定形式で呼ぶと警告を出して設定を維持する。
+        """
+        if type(xrd_index) is not int or xrd_index < 0:
+            raise ValueError("xrd_index は 0 以上の整数を指定してください。")
+
+        editor = self._ensure_initialized()
+        if isinstance(editor, RmcPotDatFixed):
+            self._logger.warning("[rmc_pot_dat] Fixed-format XRD always reads scattering weights.")
+            return
+
+        read_coeffs = not cal
+        exp_index = editor._xray_exp_index(xrd_index, read_coeffs=read_coeffs)
+        # 明示された係数モードを適用する。実験ファイルの右列はそのまま残す。
+        editor._set_xray_read_coeffs(exp_index, read_coeffs=read_coeffs)
+        if auto_write is None:
+            auto_write = self._auto_write
+        if auto_write:
+            editor.write()
 
     @staticmethod
-    def _set_xray_weights_validate_file(
-        path: Path,
-        number_of_types: int,
-        sum_tolerance: float,
-    ) -> None:
-        """物理行ごとに点数と上三角の部分係数を検証する。"""
+    def _read_exp_file(path: Path) -> Tuple[str, List[Tuple[float, ...]]]:
+        """実験ファイルの点数と全数値列を読み込む。"""
         lines = path.read_text(encoding="utf-8").splitlines()
         try:
             point_count = int(lines[0].split("!", 1)[0].split()[0])
@@ -236,28 +349,107 @@ class RmcPotDat:
                 f"{path}: 1行目の点数 {point_count} と実データ {len(lines) - 2} 行が一致しません。"
             )
 
-        # 実験値の右には 11, 12, …, 22, … の順で上三角の係数が並ぶ。
-        column_count = 2 + number_of_types * (number_of_types + 1) // 2
-        previous_q = 0.0
+        rows = []
         for line_number, line in enumerate(lines[2:], start=3):
             tokens = line.split("!", 1)[0].split()
-            if len(tokens) != column_count:
-                raise ValueError(
-                    f"{path}:{line_number}: {column_count} 列が必要です（実際は {len(tokens)} 列）。"
-                )
             try:
-                values = [float(token) for token in tokens]
+                values = tuple(float(token) for token in tokens)
             except ValueError as error:
                 raise ValueError(f"{path}:{line_number}: 数値を読み込めません。") from error
-            if not all(isfinite(value) for value in values):
-                raise ValueError(f"{path}:{line_number}: 非有限の値があります。")
+            if len(values) < 2 or not all(isfinite(value) for value in values):
+                raise ValueError(f"{path}:{line_number}: 有限の数値が2列以上必要です。")
+            rows.append(values)
+        return lines[1], rows
+
+    @staticmethod
+    def _validate_column_numbers(columns: Sequence[int], minimum_count: int) -> None:
+        """出力列に使う1始まりの番号を検証する。"""
+        if len(columns) < minimum_count:
+            raise ValueError(f"列番号は{minimum_count}件以上指定してください。")
+        if any(type(column) is not int or column < 1 for column in columns):
+            raise ValueError("列番号は1始まりの整数を指定してください。")
+        if len(set(columns)) != len(columns):
+            raise ValueError("同じ列番号は複数指定できません。")
+
+    @classmethod
+    def _select_exp_columns(
+        cls,
+        rows: List[Tuple[float, ...]],
+        columns: Sequence[int],
+    ) -> List[Tuple[float, ...]]:
+        """指定した列だけを指定順に並べる。"""
+        cls._validate_column_numbers(columns, minimum_count=2)
+        last_column = max(columns)
+        selected_rows = []
+        for line_number, row in enumerate(rows, start=3):
+            if len(row) < last_column:
+                raise ValueError(f"{line_number}行目に指定した{last_column}列目がありません。")
+            selected_rows.append(tuple(row[column - 1] for column in columns))
+        return selected_rows
+
+    @staticmethod
+    def _write_exp_columns(
+        source: Path,
+        title: str,
+        rows: List[Tuple[float, ...]],
+        role: str,
+    ) -> Path:
+        """元データと既存ファイルを保持し、変換済みの実験ファイルを用意する。"""
+        lines = [str(len(rows)), title]
+        lines.extend(" ".join(str(value) for value in row) for row in rows)
+        data = "\n".join(lines) + "\n"
+        stem = "".join(source.stem.split()).replace("!", "_")
+        target = Path(f"{stem}_{role}{source.suffix}")
+        copy_number = 1
+        while True:
+            try:
+                stream = target.open("x", encoding="utf-8")
+                break
+            except FileExistsError:
+                if target.is_file() and target.read_bytes() == data.encode("utf-8"):
+                    return target
+                copy_number += 1
+                target = Path(f"{stem}_{role}_{copy_number}{source.suffix}")
+        try:
+            try:
+                stream.write(data)
+            finally:
+                stream.close()
+        except OSError:
+            target.unlink()
+            raise
+        return target
+
+    @staticmethod
+    def _set_xray_weights_validate_rows(
+        rows: List[Tuple[float, ...]],
+        number_of_types: Optional[int],
+        sum_tolerance: float,
+    ) -> None:
+        """外部重みとして使うときに、Q と上三角係数を検証する。"""
+        if not isfinite(sum_tolerance) or sum_tolerance < 0:
+            raise ValueError("sum_tolerance は有限の非負値を指定してください。")
+        if number_of_types is None:
+            # t(t+1)/2 を逆算し、下の列数チェックで過不足を判定する。
+            coefficient_count = len(rows[0]) - 2
+            number_of_types = (isqrt(8 * coefficient_count + 1) - 1) // 2
+        if type(number_of_types) is not int or number_of_types < 1:
+            raise ValueError("外部重みには原子型順で部分散乱係数の列が必要です。")
+
+        column_count = 2 + number_of_types * (number_of_types + 1) // 2
+        previous_q = 0.0
+        for line_number, values in enumerate(rows, start=3):
+            if len(values) != column_count:
+                raise ValueError(
+                    f"{line_number}行目: {column_count} 列が必要です（実際は {len(values)} 列）。"
+                )
             q = values[0]
             if q <= previous_q:
-                raise ValueError(f"{path}:{line_number}: Q は正で昇順にしてください（Q={q}）。")
+                raise ValueError(f"{line_number}行目: Q は正で昇順にしてください（Q={q}）。")
             weight_sum = sum(values[2:])
             if not isfinite(weight_sum) or abs(weight_sum - 1.0) > sum_tolerance:
                 raise ValueError(
-                    f"{path}:{line_number}: Q={q} の部分重みの和は {weight_sum:.8g} です。"
+                    f"{line_number}行目: Q={q} の部分重みの和は {weight_sum:.8g} です。"
                 )
             previous_q = q
 

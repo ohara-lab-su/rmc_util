@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.20
+
+- **Select experimental files and coefficient columns separately.** Use `set_exp_filename()` for the file and column order, and `set_exp_range()` for the points used in fitting. `set_xray_weights()` validates and optionally reorders the right-hand columns of the currently referenced file. Column changes create a separate file and preserve the original. The v0.1.19 calling form with a filename remains supported.
+- **Switch X-ray partial scattering weights in free format.** `set_calculated_xray_weights(True)` selects coefficients calculated by RMC_POT even after the file weights have been selected. `set_calculated_xray_weights(False)` selects the file's right-hand columns and is the default when the argument is omitted. Fixed-format DAT files use the right-hand columns. Calling the switch in fixed format logs a warning and preserves the existing setting.
+- The bundled `rmc_init.py` and bilingual documentation show how to edit fixed and free DAT files directly and how to select columns and coefficient modes in Python. [X-ray setup examples](docs/en/tutorial/input_editing.md#xray-dat)
+- **Validation scope.** In-memory Python checks used all 1,065 experimental points to verify column reordering and preservation of the original file in both formats. They also covered mode switching in free `#002` and `#003`, independent updates of multiple XRD datasets, and the warning and preservation of settings in fixed format. RMC_POT was not rerun.
+
 ## v0.1.19
 
 - **Register X-ray partial scattering weights.** `RmcPotDat.set_xray_weights()` uses the supplied atom-type count to validate point counts, columns, and normalization in an experimental file with Q-dependent coefficients. In fixed format it sets the filename when X-ray is the first experimental block. In free format it sets the filename and `READ-COEFFS = 1` on the chosen XRD dataset. The experimental file is preserved. [X-ray input examples](docs/en/tutorial/input_editing.md)

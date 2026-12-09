@@ -175,6 +175,8 @@ POLY-BACK-FLAGS = 0 0 0 0
 
 When `READ-COEFFS` is omitted, `#002` reads file weights and `#003` calculates weights internally. Set `1` to read the file or `0` to calculate. For internal calculation, supply `CHEMICAL-SYMBOLS` in CFG type order under `[ GENERAL ]`. RMC_POT uses the type concentrations in the CFG and its atomic scattering factor table. With `0`, RMC_POT skips the right-hand columns of an F(Q) file, so two columns suffice. `FPRIME-INDEX_FPRIME` supplies a fixed anomalous dispersion correction for internal calculation and is incompatible with external F(Q) weights. In I(Q) mode, `READ-COEFFS = 1` expects unnormalized atomic scattering factors, one per type.
 
+The DAT selects how coefficients are obtained and supplies the chemical symbols. When calculation is selected, RMC_POT computes the coefficients at each Q during the run from atomic scattering factors and the CFG type concentrations.
+
 ### Register weights with Python
 
 This example opens an existing one-XRD DAT. For newly generated input, call the same setter after preparing the XRD block.
@@ -184,14 +186,29 @@ from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
 dat.init()  # Use the format of the prepared DAT.
-dat.set_xray_weights("Ni3Fe1_08W.xsq", number_of_types=2)
+dat.set_exp_filename("Ni3Fe1_08W.xsq", auto_write=False)
 dat.set_exp_range(1, 1065, auto_write=False)
+dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # Constant to subtract.
 dat.set_sigma_factor(0.01, auto_write=False)
 dat.write()
 ```
 
-`set_xray_weights()` checks the point count, column count, finite values, positive increasing Q, and row sums before setting the experimental file in the DAT. The default absolute sum tolerance is `1e-5`, adjustable through `sum_tolerance`. Supply the number of atom types used to prepare the weights. The check works independently of the CFG and preserves the experimental file. In a free DAT, `xrd_index=1` selects the second XRD dataset, counting only XRD sections. Existing methods such as `set_exp_range()` target the first `[ EXP ]`. Edit the intended section for other datasets' ranges, subtraction constants, or sigma values. For a fixed DAT where X-ray is not the first experimental block, edit the DAT directly.
+With no options, `set_exp_filename()` references all original columns in file order and preserves the DAT point range. Set the point range used by RMC_POT with `set_exp_range()`. `columns` writes the selected columns to a separate file and keeps the original point indices.
+
+If another file contains Fe–Fe, Ni–Fe, and Ni–Ni in that order, use one of these routes for a Ni, Fe CFG.
+
+```python
+dat.set_exp_filename("reversed.xsq", columns=(1, 2, 5, 4, 3))
+dat.set_xray_weights()
+```
+
+```python
+dat.set_exp_filename("reversed.xsq")
+dat.set_xray_weights(weight_columns=(3, 2, 1))
+```
+
+`columns` counts from the start of the original file. `weight_columns` counts from column 3 of the file currently referenced by the DAT, including any previous column changes. It keeps Q and the measurement column in place. Use `set_calculated_xray_weights(True)` for calculated coefficients in free format. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients. The coefficient columns remain in the experimental file. `exp_index` counts all experimental datasets and `xrd_index` counts only XRD datasets, both from zero.
 
 **Second-column convention.** For a standard build, subtract 1 if column 2 contains `S(Q)`, or 0 if it already contains `S(Q)-1`. Apply this shift once. For a binary built with `MULQ=0`, prepare `Q[S(Q)-1]` before fitting.
 

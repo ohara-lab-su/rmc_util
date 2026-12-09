@@ -1092,9 +1092,21 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_exp_filename(self) -> Union[str, bool]:
+    def _exp_at_index(self, exp_index: int) -> Dict[str, List[str]]:
+        """実験セクションの 0 始まり番号から既存セクションを取得する。"""
+        sections = self._find_sections("EXP")
+        if exp_index < 0 or exp_index >= len(sections):
+            return {}
+        return sections[exp_index]
+
+    def _check_exp_index(self, exp_index: int) -> None:
+        """編集対象の実験セクションがあることを確認する。"""
+        if not self._exp_at_index(exp_index):
+            raise ValueError(f"[ EXP ] {exp_index} がありません（0 始まり）。")
+
+    def get_exp_filename(self, *, exp_index: int = 0) -> Union[str, bool]:
         """
-        最初の [ EXP ] セクションに設定された実験データファイル名を取得します。
+        指定した [ EXP ] セクションの実験ファイル名を取得します。
 
         Returns:
             str:
@@ -1106,12 +1118,12 @@ class RmcPotDatFree:
         Notes:
             - 自由形式 (*.dat) では実験データは [ EXP ] セクションで定義されます。
             - DATAFILE キーには実験データファイル名を指定します。
-            - このメソッドは最初の [ EXP ] セクションだけを対象とします。
+            - exp_index は [ EXP ] の 0 始まりの番号です。省略時は先頭です。
             - 実験データファイル自体の形式は RMC_POT の仕様に従います。
               g(r)、neutron S(Q)、X-ray F(Q)、EXAFS χ(k) など、
               TYPE の指定に応じたデータファイルを参照します。
         """
-        exp = self._first_exp()
+        exp = self._exp_at_index(exp_index)
 
         if exp is None:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] section not found.")
@@ -1134,28 +1146,27 @@ class RmcPotDatFree:
         return filename
 
     def set_exp_filename(
-        self, path: Union[str, Path], *, auto_write: Optional[bool] = None
+        self,
+        path: Union[str, Path],
+        *,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
     ) -> bool:
-        """最初の ``[ EXP ]`` の ``DATAFILE`` を設定する。"""
-        exp = self._first_exp()
+        """指定した ``[ EXP ]`` の ``DATAFILE`` を設定する。省略時は先頭。"""
+        exp = self._exp_at_index(exp_index)
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
         filename = str(Path(path))
         exp["DATAFILE"] = [filename]
-        self._config.rmc_exp_filename = filename
+        if exp_index == 0:
+            self._config.rmc_exp_filename = filename
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
 
-    def _set_xray_weights(
-        self,
-        filename: str,
-        *,
-        xrd_index: int,
-        auto_write: Optional[bool],
-    ) -> None:
-        """対象の XRD セットだけに実験ファイルと外部係数の指定を書く。"""
+    def _xray_exp_index(self, xrd_index: int, *, read_coeffs: bool) -> int:
+        """XRD の連番から実験セクションを選び、係数モードとの整合を確認する。"""
         xrd_sections = []
         for index, exp in enumerate(self._find_sections("EXP")):
             if exp.get("TYPE") == ["XRD"]:
@@ -1168,13 +1179,14 @@ class RmcPotDatFree:
         for setting in exp.get("I(Q)_A_B_ALPHA", []):
             if setting.split()[:1] != ["0"]:
                 raise ValueError("部分散乱重みの登録には F(Q) の XRD セットを使ってください。")
-        if "FPRIME-INDEX_FPRIME" in exp:
+        if read_coeffs and "FPRIME-INDEX_FPRIME" in exp:
             raise ValueError("外部の F(Q) 部分散乱重みと FPRIME-INDEX_FPRIME は併用できません。")
 
-        self.set("EXP", "DATAFILE", filename, index=exp_index)
-        self.set("EXP", "READ-COEFFS", 1, index=exp_index)
-        if self._resolve_auto_write(auto_write):
-            self.write()
+        return exp_index
+
+    def _set_xray_read_coeffs(self, exp_index: int, *, read_coeffs: bool) -> None:
+        """指定された XRD の READ-COEFFS だけを更新する。"""
+        self.set("EXP", "READ-COEFFS", int(read_coeffs), index=exp_index)
 
     def get_exp_range(self) -> Union[Tuple[int, int], bool]:
         """最初の ``[ EXP ]`` の ``POINT-RANGE`` を返す。"""
@@ -1201,20 +1213,27 @@ class RmcPotDatFree:
             return False
 
     def set_exp_range(
-        self, start: int, end: int, *, auto_write: Optional[bool] = None
+        self,
+        start: int,
+        end: int,
+        *,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
     ) -> bool:
-        """最初の ``[ EXP ]`` の ``POINT-RANGE`` を設定する。"""
+        """指定された ``[ EXP ]`` に点番号を設定し、Q-RANGE を解除する。"""
         if start < 1 or end < start:
             self._logger.error(
                 f"[rmc_pot_dat_free] POINT-RANGE が不正です: {start} {end}"
             )
             return False
-        exp = self._first_exp()
+        exp = self._exp_at_index(exp_index)
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
+        exp.pop("Q-RANGE", None)
         exp["POINT-RANGE"] = [f"{int(start)} {int(end)}"]
-        self._config.rmc_exp_range = (int(start), int(end))
+        if exp_index == 0:
+            self._config.rmc_exp_range = (int(start), int(end))
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
