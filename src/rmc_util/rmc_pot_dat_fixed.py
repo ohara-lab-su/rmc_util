@@ -1361,57 +1361,85 @@ class RmcPotDatFixed:
         self._config.rmc_sigma_factor = float(sigma)
         self.set_line(14, self._fmt_number(sigma), auto_write=auto_write)
 
-    def get_flag_15(self) -> bool:
-        """標準の X 線1件の DAT で物理15行目の振幅の再規格化が有効か返す。"""
+    def get_renorm(self) -> bool:
+        """標準の X 線1件の DAT で物理15行目の振幅の再規格化が有効か返す。
+
+        旧名 ``get_flag_15()`` は固定形式 DAT の物理15行目に由来する。
+        """
         return self.get_line(15).strip().lower().startswith(".t")
 
-    def set_flag_15(
+    def set_renorm(
         self,
         value: bool,
         *,
         auto_write: Optional[bool] = None,
-    ) -> None:
-        """標準の X 線1件の DAT で物理15行目の振幅の再規格化を設定する。"""
-        self.set_line(15, self._to_bool_token(value), auto_write=auto_write)
+    ) -> bool:
+        """振幅の再規格化を設定する。
 
-    def get_flag_16(self) -> bool:
-        """標準の X 線1件の DAT で物理16行目の定数背景補正が有効か返す。"""
+        旧名 ``set_flag_15()`` の番号はX 線1件の標準固定形式 DAT の物理15行目に対応する。
+        """
+        self.set_line(15, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def get_constant_background(self) -> bool:
+        """標準の X 線1件の DAT で物理16行目の定数背景補正が有効か返す。
+
+        旧名 ``get_flag_16()`` は固定形式 DAT の物理16行目に由来する。
+        """
         return self.get_line(16).strip().lower().startswith(".t")
 
-    def set_flag_16(
+    def set_constant_background(
         self,
         value: bool,
         *,
         auto_write: Optional[bool] = None,
-    ) -> None:
-        """標準の X 線1件の DAT で物理16行目の定数背景補正を設定する。"""
-        self.set_line(16, self._to_bool_token(value), auto_write=auto_write)
+    ) -> bool:
+        """定数背景補正を設定する。
 
-    def get_flag_17(self) -> bool:
-        """標準の X 線1件の DAT で物理17行目の一次背景補正が有効か返す。"""
+        旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
+        """
+        self.set_line(16, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def get_linear_background(self) -> bool:
+        """標準の X 線1件の DAT で物理17行目の一次背景補正が有効か返す。
+
+        旧名 ``get_flag_17()`` は固定形式 DAT の物理17行目に由来する。
+        """
         return self.get_line(17).strip().lower().startswith(".t")
 
-    def set_flag_17(
+    def set_linear_background(
         self,
         value: bool,
         *,
         auto_write: Optional[bool] = None,
-    ) -> None:
-        """標準の X 線1件の DAT で物理17行目の一次背景補正を設定する。"""
-        self.set_line(17, self._to_bool_token(value), auto_write=auto_write)
+    ) -> bool:
+        """一次背景補正を設定する。
 
-    def get_flag_18(self) -> bool:
-        """標準の X 線1件の DAT で物理18行目の二次背景補正が有効か返す。"""
+        旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
+        """
+        self.set_line(17, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def get_quadratic_background(self) -> bool:
+        """標準の X 線1件の DAT で物理18行目の二次背景補正が有効か返す。
+
+        旧名 ``get_flag_18()`` は固定形式 DAT の物理18行目に由来する。
+        """
         return self.get_line(18).strip().lower().startswith(".t")
 
-    def set_flag_18(
+    def set_quadratic_background(
         self,
         value: bool,
         *,
         auto_write: Optional[bool] = None,
-    ) -> None:
-        """標準の X 線1件の DAT で物理18行目の二次背景補正を設定する。"""
+    ) -> bool:
+        """二次背景補正を設定する。
+
+        旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
+        """
         self.set_line(18, self._to_bool_token(value), auto_write=auto_write)
+        return True
 
     def get_angle_constraint_count(self) -> int:
         """

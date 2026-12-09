@@ -191,10 +191,10 @@ dat.set_exp_range(1, 1065, auto_write=False)
 dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # Constant to subtract.
 dat.set_sigma_factor(0.01, auto_write=False)
-dat.set_flag_15(False, auto_write=False)  # Amplitude renormalization.
-dat.set_flag_16(False, auto_write=False)  # Constant background.
-dat.set_flag_17(False, auto_write=False)  # Linear background.
-dat.set_flag_18(False, auto_write=False)  # Quadratic background.
+dat.set_renorm(False, auto_write=False)  # Amplitude renormalization (formerly set_flag_15(), fixed DAT line 15).
+dat.set_constant_background(False, auto_write=False)  # Constant background (formerly set_flag_16(), fixed DAT line 16).
+dat.set_linear_background(False, auto_write=False)  # Linear background (formerly set_flag_17(), fixed DAT line 17).
+dat.set_quadratic_background(False, auto_write=False)  # Quadratic background (formerly set_flag_18(), fixed DAT line 18).
 dat.write()
 ```
 

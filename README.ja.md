@@ -28,7 +28,7 @@ RMC-DFT などの計算ワークフローにも利用できます。
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.22** では、Python 3.6 環境にテンプレート配置用 CLI を直接導入する手順を追加しました。 [Python 3.6 でのテンプレート配置](#python36-setup) · [変更履歴](CHANGELOG.ja.md#v0122)
+**v0.1.23** では、X 線の振幅・背景補正を固定・自由 DAT で同じ名前のメソッドから設定・取得できるようにしました。旧番号名からは呼び出しの置き換えが必要です。 [置き換え表](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections) · [変更履歴](CHANGELOG.ja.md#v0123)
 
 ## インストール
 
@@ -379,7 +379,9 @@ X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S
 | ファイルの右列を使う | 常に右列を読む | XRD の `READ-COEFFS = 1` | `dat.set_xray_weights()`。自由形式で計算値から戻すには `dat.set_calculated_xray_weights(False)` も使える |
 | RMC_POT が係数を計算する | 固定形式では右列を使う | XRD の `READ-COEFFS = 0`、`[ GENERAL ]` に CFG 型順で `CHEMICAL-SYMBOLS = Ni Fe` | 自由形式で `dat.set_element_info(["Ni", "Fe"])` と `dat.set_calculated_xray_weights(True)`。先にファイル係数を選んでいても切り替わる |
 | 減算定数・残差の重みを設定 | X 線ブロックの3行目に `1.0`、4行目に `0.01`（σの例） | XRD に `CONST-SUBTRACT = 1.0` と `SIGMA = 0.01` | `dat.set_scale_factor(1.0)` と `dat.set_sigma_factor(0.01)` |
-| 振幅の再規格化・背景補正を無効にする | X 線ブロックの5～8行目を `.false.` | XRD に `RENORM = 0` と `POLY-BACK-FLAGS = 0 0 0 0` | `dat.set_flag_15(False)`、`dat.set_flag_16(False)`、`dat.set_flag_17(False)`、`dat.set_flag_18(False)` |
+| 振幅の再規格化・背景補正を無効にする | X 線ブロックの5～8行目を `.false.` | XRD に `RENORM = 0` と `POLY-BACK-FLAGS = 0 0 0 0` | `dat.set_renorm(False)`、`dat.set_constant_background(False)`、`dat.set_linear_background(False)`、`dat.set_quadratic_background(False)` |
+
+標準の XRD 1件の固定 DAT では、上の4項目は物理15〜18行目に対応します。v0.1.23 でこの4項目の番号付き getter・setter を削除しました。 [旧名と新しい名前の対応](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections)
 
 自由形式で `READ-COEFFS` を省略したときの既定は、`#002` が右列、`#003` が RMC_POT による計算です。固定形式で計算への切替を呼ぶと警告が出ます。手編集で係数列を並べ替えるときは、実験ファイルを別名で保存し、その名前を DAT に指定します。 [固定・自由 DAT の全 X 線ブロックと Python の設定例](docs/ja/tutorial/input_editing.md#xray-dat)
 

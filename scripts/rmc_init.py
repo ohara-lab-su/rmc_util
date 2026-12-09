@@ -333,13 +333,6 @@ def run_rmc_init(
     # --- X 線実験値の基準 ---
     # rmc_dat.set_scale_factor(1.0)  # 第2列が S(Q) なら1を引く。S(Q)-1 なら0を指定する。
 
-    # --- X 線の振幅・背景補正 ---
-    # README の Ni–Fe 例と同じ条件にする場合は、次の4行を有効にする。
-    # rmc_dat.set_flag_15(False)  # 振幅の再規格化
-    # rmc_dat.set_flag_16(False)  # 定数背景（配布テンプレートでは有効）
-    # rmc_dat.set_flag_17(False)  # 一次背景
-    # rmc_dat.set_flag_18(False)  # 二次背景
-
     ###################################
     # swap
     # rmc_dat.set_swap_settings(0.0, 0)

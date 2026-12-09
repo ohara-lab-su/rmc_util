@@ -191,10 +191,10 @@ dat.set_exp_range(1, 1065, auto_write=False)
 dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # 実験値から引く定数
 dat.set_sigma_factor(0.01, auto_write=False)
-dat.set_flag_15(False, auto_write=False)  # 振幅の再規格化
-dat.set_flag_16(False, auto_write=False)  # 定数背景
-dat.set_flag_17(False, auto_write=False)  # 一次背景
-dat.set_flag_18(False, auto_write=False)  # 二次背景
+dat.set_renorm(False, auto_write=False)  # 振幅の再規格化（旧 set_flag_15()、固定 DAT の物理15行目）
+dat.set_constant_background(False, auto_write=False)  # 定数背景（旧 set_flag_16()、固定 DAT の物理16行目）
+dat.set_linear_background(False, auto_write=False)  # 一次背景（旧 set_flag_17()、固定 DAT の物理17行目）
+dat.set_quadratic_background(False, auto_write=False)  # 二次背景（旧 set_flag_18()、固定 DAT の物理18行目）
 dat.write()
 ```
 

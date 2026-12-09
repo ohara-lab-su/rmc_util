@@ -1328,16 +1328,22 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_flag_15(self) -> bool:
-        """固定形式15行目に対応する ``RENORM`` を返す。"""
+    def get_renorm(self) -> bool:
+        """固定形式15行目に対応する ``RENORM`` を返す。
+
+        旧名 ``get_flag_15()`` は固定形式 DAT の物理15行目に由来する。
+        """
         exp = self._first_exp()
         if not exp:
             return False
         values = exp.get("RENORM", ["0"])
         return self._bool_int(values[0]) == "1"
 
-    def set_flag_15(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
-        """固定形式15行目に対応する ``RENORM`` を設定する。"""
+    def set_renorm(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
+        """先頭の ``[ EXP ]`` の ``RENORM`` を設定する。
+
+        旧名 ``set_flag_15()`` の番号はX 線1件の標準固定形式 DAT の物理15行目に対応する。
+        """
         exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
@@ -1347,28 +1353,61 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_flag_16(self) -> bool:
-        """固定形式16行目に対応する定数項補正フラグを返す。"""
+    def get_constant_background(self) -> bool:
+        """固定形式16行目に対応する定数項補正フラグを返す。
+
+        旧名 ``get_flag_16()`` は固定形式 DAT の物理16行目に由来する。
+        """
         return self._get_poly_back_flags()[0] == "1"
 
-    def set_flag_16(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
-        """固定形式16行目に対応する定数項補正フラグを設定する。"""
+    def set_constant_background(
+        self,
+        value: bool,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """``POLY-BACK-FLAGS`` の定数項を設定する。
+
+        旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
+        """
         return self._set_poly_back_flag(0, value, auto_write=auto_write)
 
-    def get_flag_17(self) -> bool:
-        """固定形式17行目に対応する一次項補正フラグを返す。"""
+    def get_linear_background(self) -> bool:
+        """固定形式17行目に対応する一次項補正フラグを返す。
+
+        旧名 ``get_flag_17()`` は固定形式 DAT の物理17行目に由来する。
+        """
         return self._get_poly_back_flags()[1] == "1"
 
-    def set_flag_17(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
-        """固定形式17行目に対応する一次項補正フラグを設定する。"""
+    def set_linear_background(
+        self,
+        value: bool,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """``POLY-BACK-FLAGS`` の一次項を設定する。
+
+        旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
+        """
         return self._set_poly_back_flag(1, value, auto_write=auto_write)
 
-    def get_flag_18(self) -> bool:
-        """固定形式18行目に対応する二次項補正フラグを返す。"""
+    def get_quadratic_background(self) -> bool:
+        """固定形式18行目に対応する二次項補正フラグを返す。
+
+        旧名 ``get_flag_18()`` は固定形式 DAT の物理18行目に由来する。
+        """
         return self._get_poly_back_flags()[2] == "1"
 
-    def set_flag_18(self, value: bool, *, auto_write: Optional[bool] = None) -> bool:
-        """固定形式18行目に対応する二次項補正フラグを設定する。"""
+    def set_quadratic_background(
+        self,
+        value: bool,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """``POLY-BACK-FLAGS`` の二次項を設定する。
+
+        旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
+        """
         return self._set_poly_back_flag(2, value, auto_write=auto_write)
 
     def get_angle_constraint_count(self) -> int:
