@@ -2,6 +2,8 @@
 
 RMC_UTIL のインストール、入力ファイルの準備、構造制約の設定、計算の実行、結果の解析を説明します。
 
+RMC–DFT 全体の目的と、RMC_POT・VASP・MD の位置づけは [RMC–DFT の目的と設計](architecture.md#rmc-dft-design) を参照してください。
+
 ```{toctree}
 :maxdepth: 2
 

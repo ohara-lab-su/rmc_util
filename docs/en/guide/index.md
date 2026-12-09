@@ -2,6 +2,8 @@
 
 This guide covers installation, input preparation, structural constraints, calculation execution, and result analysis with RMC_UTIL.
 
+See [RMC–DFT goals and design](architecture.md#rmc-dft-design) for the project's goals and the roles of RMC_POT, VASP, and MD.
+
 ```{toctree}
 :maxdepth: 2
 

@@ -1,6 +1,22 @@
 # Software Architecture and Responsibilities
 
-RMC_UTIL is a Python library for editing RMC_POT input files, controlling execution, and analyzing output. It does not replace the RMC_POT calculation engine.
+<a id="rmc-dft-design"></a>
+
+## RMC–DFT goals and design
+
+RMC–DFT starts by using RMC to search for atomic configurations consistent with diffraction or other experimental data, then using DFT energies and forces to relax those structures. The broader goal is to bring machine-learned potentials and classical molecular dynamics (MD) into the same workflow so that structures can be refined against experimental data and evaluated by energy. `rmc_util` was split out to provide RMC_POT input, execution, and output handling within that workflow.
+
+| Package | Current responsibility |
+|---|---|
+| `rmc_dft` | Alternating RMC_POT and VASP, transferring structures, and restarting calculations |
+| `rmc_util` | Preparing RMC_POT input, configuring constraints and potentials, launching runs, analyzing results, and converting between CFG and POSCAR |
+| `vasp_util` | Preparing VASP input, launching runs, and processing output. Extracted from RMC–DFT and distributed as a standalone Python package. [PyPI](https://pypi.org/project/vasp-util/) |
+
+In the coupled workflow, the CFG updated by RMC_POT is converted to POSCAR for VASP. The relaxed structure is converted back to CFG for the next RMC run. `rmc_util` provides the same API for this stage and for standalone RMC_POT calculations.
+
+The RMC stage can use classical potentials through built-in bonded and nonbonded terms or external pair tables, with SHIK and Thomas input examples. It can also load a pretrained AENET model, which an AENET-enabled RMC_POT executable evaluates during the run. Using a classical potential during RMC and integrating classical MD as a separate stage serve different purposes. The DFT stage currently centers on VASP relaxation. Extending that stage, training potentials, and coupling the MD stage are areas for future development. [Potential setup for the RMC stage](../potentials.md)
+
+## `rmc_util` architecture
 
 | Layer | Modules | Responsibility |
 |---|---|---|

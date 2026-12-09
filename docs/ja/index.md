@@ -7,7 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-RMC_UTIL は、RMC_POT の入力ファイルの作成・編集、計算実行、出力データの解析を Python から行うためのライブラリです。RMC 計算の準備から結果の評価まで、主要な機能とファイル形式を解説します。
+`rmc_util` は、**統合計算ツール RMC–DFT の RMC_POT 側を担う Python パッケージ**です。RMC–DFT は、実験データに基づく RMC 構造モデリングを、DFT による構造緩和、機械学習ポテンシャル、古典分子動力学（MD）と組み合わせることを目指します。
+
+現在は `rmc_dft` が RMC_POT と VASP を交互に実行し、`rmc_util` は RMC 側の入力、実行、解析と構造変換を担います。RMC_POT の単独計算にも使えます。 [目的・設計と実装範囲](guide/architecture.md#rmc-dft-design)
+
+連成を制御する `rmc_dft` と、VASP 側を分離した `vasp_util` も公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
 
 v0.1.24 では、CIF・CFG・POSCAR の構造変換コマンドを追加しました。 [構造変換](guide/installation.md#structure-conversion) · {ref}`X 線の設定例 <xray-weights>` · [非周期の計算例](guide/input.md#noper-calculation)
 

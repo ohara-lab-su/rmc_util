@@ -7,7 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-RMC_UTIL is a Python library for preparing and editing RMC_POT input files, running calculations, and analyzing results. This documentation describes the main workflows, APIs, and file formats used to prepare RMC calculations and evaluate their results.
+`rmc_util` is the **Python package that provides the RMC_POT stage of the integrated RMC–DFT workflow**. RMC–DFT aims to combine atomic structure modeling against experimental data with DFT relaxation, machine-learned potentials, and classical molecular dynamics (MD).
+
+In the current workflow, `rmc_dft` alternates RMC_POT and VASP, while `rmc_util` handles RMC input, execution, analysis, and structure conversion. It also supports standalone RMC_POT calculations. [Goals, design, and current capabilities](guide/architecture.md#rmc-dft-design)
+
+The coupled workflow is distributed as `rmc_dft`, and the VASP tools are available separately as `vasp_util`. [rmc_dft on PyPI](https://pypi.org/project/rmc-dft/) · [vasp_util on PyPI](https://pypi.org/project/vasp-util/) · [Ohara Lab software](https://ohara-lab-su.github.io/)
 
 Version 0.1.24 adds commands for converting CIF, CFG, and POSCAR files. [Structure conversion](guide/installation.md#structure-conversion) · {ref}`X-ray setup examples <xray-weights>` · [Non-periodic calculations](guide/input.md#noper-calculation)
 
