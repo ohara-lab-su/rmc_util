@@ -459,23 +459,30 @@ Args:
 Returns:
     更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
 
-### `get_renorm(self)`
+### `get_amplitude_scaling(self)`
 
-最初の実験データの再規格化フラグ ``RENORM`` を取得する。
+最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
 
 Returns:
-    再規格化が有効なら True。無効または未設定なら False。
+    振幅倍率のフィットが有効なら True。無効または未設定なら False。
 
-### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None)`
+互換名は `get_renorm()` です。
 
-最初の実験データの再規格化フラグ ``RENORM`` を設定する。
+### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None)`
+
+RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。
+
+最初の ``[ EXP ]`` の ``RENORM`` を更新する。
 
 Args:
-    value: 再規格化を有効にする場合は True。
+    value: 振幅倍率をフィットする場合は True。通常の F(Q) フィットでは
+        False にすると倍率を 1 に固定する。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Returns:
     更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
+
+互換名は `set_renorm()` です。
 
 ### `get_constant_background(self)`
 
@@ -1664,8 +1671,8 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `set_scale_factor()` | 1376 | 最初の実験データから引く定数 \`\`CONST-SUBTRACT\`\` を設定する。 |
 | `get_sigma_factor()` | 1397 | 最初の実験データの重みパラメーター \`\`SIGMA\`\` を取得する。 |
 | `set_sigma_factor()` | 1415 | 最初の実験データの重みパラメーター \`\`SIGMA\`\` を設定する。 |
-| `get_renorm()` | 1487 | 最初の実験データの再規格化フラグ \`\`RENORM\`\` を取得する。 |
-| `set_renorm()` | 1499 | 最初の実験データの再規格化フラグ \`\`RENORM\`\` を設定する。 |
+| `get_amplitude_scaling()` | 1487 | 最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。 |
+| `set_amplitude_scaling()` | 1499 | RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。 |
 | `get_constant_background()` | 1518 | 最初の実験データの定数項補正フラグを取得する。 |
 | `set_constant_background()` | 1526 | 最初の実験データの定数項補正フラグを設定する。 |
 | `get_linear_background()` | 1545 | 最初の実験データの一次項補正フラグを取得する。 |
@@ -2181,7 +2188,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 
 戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1415`。
 
-### `RmcPotDatFree.get_renorm`
+### `RmcPotDatFree.get_amplitude_scaling`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -2189,7 +2196,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 
 戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1487`。
 
-### `RmcPotDatFree.set_renorm`
+### `RmcPotDatFree.set_amplitude_scaling`
 
 | 引数 | 型注釈 |
 |---|---|

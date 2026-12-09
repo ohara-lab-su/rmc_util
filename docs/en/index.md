@@ -13,9 +13,9 @@ In the current workflow, `rmc_dft` alternates RMC_POT and VASP, while `rmc_util`
 
 The coupled workflow is distributed as `rmc_dft`, and the VASP tools are available separately as `vasp_util`. [rmc_dft on PyPI](https://pypi.org/project/rmc-dft/) · [vasp_util on PyPI](https://pypi.org/project/vasp-util/) · [Ohara Lab software](https://ohara-lab-su.github.io/)
 
-Version 0.1.25 clarifies the free-format DAT API and FNC setup in both DAT formats. [Free-format DAT API](api/rmc_pot_dat_free.md) · [FNC setup](guide/constraints.md#fnc-dat-api)
+Version 0.1.26 adds a shared amplitude scaling API for fixed and free DAT. [Amplitude scaling and background terms](api/rmc_pot_dat.md#xray-fit-corrections)
 
-[Structure conversion](guide/installation.md#structure-conversion) · {ref}`X-ray setup examples <xray-weights>` · [Non-periodic calculations](guide/input.md#noper-calculation)
+[Structure conversion](guide/installation.md#structure-conversion) · {ref}`X-ray setup examples <xray-weights>` · [FNC setup](guide/constraints.md#fnc-dat-api) · [Non-periodic calculations](guide/input.md#noper-calculation)
 
 ```{toctree}
 :maxdepth: 2

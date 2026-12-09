@@ -95,8 +95,8 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_scale_factor()`（定義行 1325）
   - `get_sigma_factor()`（定義行 1341）
   - `set_sigma_factor()`（定義行 1369）
-  - `get_renorm()`（定義行 1385）
-  - `set_renorm()`（定義行 1392）
+  - `get_amplitude_scaling()`（定義行 1385）
+  - `set_amplitude_scaling()`（定義行 1395）
   - `get_constant_background()`（定義行 1405）
   - `set_constant_background()`（定義行 1412）
   - `get_linear_background()`（定義行 1425）
@@ -222,8 +222,8 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_scale_factor()`（定義行 1376）
   - `get_sigma_factor()`（定義行 1397）
   - `set_sigma_factor()`（定義行 1415）
-  - `get_renorm()`（定義行 1487）
-  - `set_renorm()`（定義行 1499）
+  - `get_amplitude_scaling()`（定義行 1487）
+  - `set_amplitude_scaling()`（定義行 1499）
   - `get_constant_background()`（定義行 1518）
   - `set_constant_background()`（定義行 1526）
   - `get_linear_background()`（定義行 1545）

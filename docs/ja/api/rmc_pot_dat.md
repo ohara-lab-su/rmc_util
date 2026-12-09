@@ -64,18 +64,20 @@ Args:
 
 <a id="xray-fit-corrections"></a>
 
-### X 線の振幅・背景補正
+### X 線の振幅倍率と背景項のフィット
 
 固定・自由形式とも同じ getter と setter を使います。setter は `True` で有効、`False` で無効にします。`auto_write=False` を指定した場合は、最後に `write()` で保存します。
 
+通常の X 線 F(Q) フィットでは、RMC_POT は実験曲線を $aF_{\mathrm{exp}}(Q)+b+cQ+dQ^2+eQ^3$ として計算曲線と比較します。振幅倍率 $a$ は曲線全体に掛かり、背景項 $b$、$cQ$、$dQ^2$、$eQ^3$ は実験曲線に加わります。各スイッチは RMC_POT にその係数をフィットさせるかを指定します。出典は RMC_POT v2023.1 マニュアル I.G、式 E13 です。
+
 | 設定 | 固定 DAT の物理行 | 自由 DAT の先頭 `[ EXP ]` | v0.1.23 で削除した旧名 | 現行の名前 |
 | --- | --- | --- | --- | --- |
-| 振幅の再規格化 | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_renorm()` / `set_renorm()` |
+| 振幅倍率 $a$ | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_amplitude_scaling()` / `set_amplitude_scaling()` |
 | 定数背景 | 16 | `POLY-BACK-FLAGS` の第1値 | `get_flag_16()` / `set_flag_16()` | `get_constant_background()` / `set_constant_background()` |
 | 一次背景 | 17 | `POLY-BACK-FLAGS` の第2値 | `get_flag_17()` / `set_flag_17()` | `get_linear_background()` / `set_linear_background()` |
 | 二次背景 | 18 | `POLY-BACK-FLAGS` の第3値 | `get_flag_18()` / `set_flag_18()` | `get_quadratic_background()` / `set_quadratic_background()` |
 
-物理行番号は標準の XRD 1件の固定 DAT に対応します。自由 DAT の三次背景項は、上の setter を呼んでも保持されます。 [DAT と Python の設定例](../tutorial/input_editing.md#xray-dat)
+物理行番号は標準の XRD 1件の固定 DAT に対応します。`get_renorm()` と `set_renorm()` も互換名として使えます。三次背景項の設定は上の setter を呼んでも保持されます。 [DAT と Python の設定例](../tutorial/input_editing.md#xray-dat)
 
 ### FNC とトポロジー
 

@@ -69,12 +69,12 @@ def run_rmc_init(
     # 添付の右3列は Ni・Fe の2型用。6ペアの係数は CFG の組成から計算する。
     rmc_dat.set_calculated_xray_weights(True, auto_write=False)
 
-    # --- 振幅・背景補正 ---
-    # 必要な項目だけ有効にする。省略時は新規 DAT の初期値を使う。
-    # rmc_dat.set_renorm(False, auto_write=False)  # 振幅の再規格化（旧 set_flag_15()、固定 DAT の物理15行目）。
-    # rmc_dat.set_constant_background(False, auto_write=False)  # 定数背景（旧 set_flag_16()、固定 DAT の物理16行目）。
-    # rmc_dat.set_linear_background(False, auto_write=False)  # 一次背景（旧 set_flag_17()、固定 DAT の物理17行目）。
-    # rmc_dat.set_quadratic_background(False, auto_write=False)  # 二次背景（旧 set_flag_18()、固定 DAT の物理18行目）。
+    # --- 実験曲線の振幅倍率・背景項のフィット ---
+    # フィットする項目はコメントを外して True を指定する。呼び出さなければ DAT の設定を使う。
+    # rmc_dat.set_amplitude_scaling(False, auto_write=False)  # 実験曲線全体に掛ける倍率 a。
+    # rmc_dat.set_constant_background(False, auto_write=False)  # 加算する定数項 b。
+    # rmc_dat.set_linear_background(False, auto_write=False)  # 加算する一次項 cQ。
+    # rmc_dat.set_quadratic_background(False, auto_write=False)  # 加算する二次項 dQ²。
 
     rmc_dat.write()
     return True

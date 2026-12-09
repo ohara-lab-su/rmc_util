@@ -1382,25 +1382,43 @@ class RmcPotDatFixed:
         self._config.rmc_sigma_factor = float(sigma)
         self.set_line(14, self._fmt_number(sigma), auto_write=auto_write)
 
-    def get_renorm(self) -> bool:
-        """標準の X 線1件の DAT で物理15行目の振幅の再規格化が有効か返す。
+    def get_amplitude_scaling(self) -> bool:
+        """標準の X 線1件の DAT で実験曲線の振幅倍率のフィットが有効か返す。
 
-        旧名 ``get_flag_15()`` は固定形式 DAT の物理15行目に由来する。
+        物理15行目の先頭値を読む。
         """
-        return self.get_line(15).strip().lower().startswith(".t")
+        tokens = self.get_line(15).lower().split(maxsplit=1)
+        if not tokens:
+            return False
+        return tokens[0] == "1" or tokens[0].startswith(".t")
 
-    def set_renorm(
+    def set_amplitude_scaling(
         self,
         value: bool,
         *,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """振幅の再規格化を設定する。
+        """RMC_POT が実験曲線全体に掛ける振幅倍率をフィットするか設定する。
 
-        旧名 ``set_flag_15()`` の番号はX 線1件の標準固定形式 DAT の物理15行目に対応する。
+        標準の X 線1件の DAT の物理15行目を更新する。
+        同じ行に三次背景項の使用指定がある場合は保持する。
+
+        Args:
+            value: 振幅倍率をフィットする場合は True。False では倍率は 1。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+        Returns:
+            設定を更新した場合は True。
         """
-        self.set_line(15, self._to_bool_token(value), auto_write=auto_write)
+        tokens = self.get_line(15).split(maxsplit=1)
+        flag = self._to_bool_token(value)
+        if len(tokens) == 2:
+            flag = f"{flag} {tokens[1]}"
+        self.set_line(15, flag, auto_write=auto_write)
         return True
+
+    get_renorm = get_amplitude_scaling
+    set_renorm = set_amplitude_scaling
 
     def get_constant_background(self) -> bool:
         """標準の X 線1件の DAT で物理16行目の定数背景補正が有効か返す。
@@ -1415,7 +1433,7 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """定数背景補正を設定する。
+        """実験曲線に加える定数項をフィットするか設定する。
 
         旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
         """
@@ -1435,7 +1453,7 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """一次背景補正を設定する。
+        """実験曲線に加える Q の一次項をフィットするか設定する。
 
         旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
         """
@@ -1455,7 +1473,7 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """二次背景補正を設定する。
+        """実験曲線に加える Q の二次項をフィットするか設定する。
 
         旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
         """

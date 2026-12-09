@@ -15,7 +15,7 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.25** clarifies the free-format DAT API and documents how to configure and switch FNC modes in both DAT formats. [Changelog](CHANGELOG.md#v0125)
+**v0.1.26** adds a shared amplitude scaling API for fixed and free DAT and preserves the cubic background flag when switching amplitude scaling in fixed DAT. [Changelog](CHANGELOG.md#v0126)
 
 ### Installation
 
@@ -371,7 +371,7 @@ This example uses all 1,065 points in `Ni3Fe1_08W.xsq` for one XRD dataset. In a
 | Use the file's right-hand columns | Always reads these columns | Set `READ-COEFFS = 1` in the XRD block | `dat.set_xray_weights()`. In free format, `dat.set_calculated_xray_weights(False)` also switches back to file weights |
 | Have RMC_POT calculate coefficients | Fixed format uses file weights | Set `READ-COEFFS = 0` in the XRD block and put `CHEMICAL-SYMBOLS = Ni Fe` in CFG type order under `[ GENERAL ]` | In free format, call `dat.set_element_info(["Ni", "Fe"])` and `dat.set_calculated_xray_weights(True)`. This also switches from previously selected file weights |
 | Set the subtraction constant and residual weight | Put `1.0` on line 3 of the XRD block and `0.01` on line 4 as an example σ | Set `CONST-SUBTRACT = 1.0` and `SIGMA = 0.01` in the XRD block | `dat.set_scale_factor(1.0)` and `dat.set_sigma_factor(0.01)` |
-| Disable amplitude renormalization and background correction | Set lines 5 through 8 of the XRD block to `.false.` | Set `RENORM = 0` and `POLY-BACK-FLAGS = 0 0 0 0` in the XRD block | `dat.set_renorm(False)`, `dat.set_constant_background(False)`, `dat.set_linear_background(False)`, and `dat.set_quadratic_background(False)` |
+| Disable amplitude renormalization and background correction | Set lines 5 through 8 of the XRD block to `.false.` | Set `RENORM = 0` and `POLY-BACK-FLAGS = 0 0 0 0` in the XRD block | `dat.set_amplitude_scaling(False)`, `dat.set_constant_background(False)`, `dat.set_linear_background(False)`, and `dat.set_quadratic_background(False)` |
 
 These four settings correspond to physical lines 15–18 in the standard fixed DAT with one XRD dataset. The numbered getters and setters for these four settings were removed in v0.1.23. [Old and new method names](docs/en/api/rmc_pot_dat.md#xray-fit-corrections)
 

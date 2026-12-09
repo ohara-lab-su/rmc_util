@@ -21,7 +21,7 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.25** では、自由形式 DAT の API 説明と、固定・自由形式での FNC の設定・切替手順を整理しました。 [変更履歴](CHANGELOG.ja.md#v0125)
+**v0.1.26** では、固定・自由 DAT 共通の振幅倍率 API を追加し、固定 DAT で振幅倍率の設定を切り替える際に三次背景の使用指定を保持するようにしました。 [変更履歴](CHANGELOG.ja.md#v0126)
 
 ## インストール
 
@@ -385,7 +385,7 @@ X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S
 | ファイルの右列を使う | 常に右列を読む | XRD の `READ-COEFFS = 1` | `dat.set_xray_weights()`。自由形式で計算値から戻すには `dat.set_calculated_xray_weights(False)` も使える |
 | RMC_POT が係数を計算する | 固定形式では右列を使う | XRD の `READ-COEFFS = 0`、`[ GENERAL ]` に CFG 型順で `CHEMICAL-SYMBOLS = Ni Fe` | 自由形式で `dat.set_element_info(["Ni", "Fe"])` と `dat.set_calculated_xray_weights(True)`。先にファイル係数を選んでいても切り替わる |
 | 減算定数・残差の重みを設定 | X 線ブロックの3行目に `1.0`、4行目に `0.01`（σの例） | XRD に `CONST-SUBTRACT = 1.0` と `SIGMA = 0.01` | `dat.set_scale_factor(1.0)` と `dat.set_sigma_factor(0.01)` |
-| 振幅の再規格化・背景補正を無効にする | X 線ブロックの5～8行目を `.false.` | XRD に `RENORM = 0` と `POLY-BACK-FLAGS = 0 0 0 0` | `dat.set_renorm(False)`、`dat.set_constant_background(False)`、`dat.set_linear_background(False)`、`dat.set_quadratic_background(False)` |
+| 振幅の再規格化・背景補正を無効にする | X 線ブロックの5～8行目を `.false.` | XRD に `RENORM = 0` と `POLY-BACK-FLAGS = 0 0 0 0` | `dat.set_amplitude_scaling(False)`、`dat.set_constant_background(False)`、`dat.set_linear_background(False)`、`dat.set_quadratic_background(False)` |
 
 標準の XRD 1件の固定 DAT では、上の4項目は物理15〜18行目に対応します。v0.1.23 でこの4項目の番号付き getter・setter を削除しました。 [旧名と新しい名前の対応](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections)
 
