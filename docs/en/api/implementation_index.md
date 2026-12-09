@@ -435,7 +435,7 @@ See [Classical potentials](../potentials.md) for setup and scope.
 
 ## [`util_cfg2poscar`](util_cfg2poscar.md)
 
-- Function [`cif2vasp()`](util_cfg2poscar.md#cif2vasp) (`util/cif2vasp.py`, line 73)
+- Function [`cif2vasp()`](util_cfg2poscar.md#cif2vasp) (`util/cif2vasp.py`, line 96)
 
 
 - Function `parse_elements()` (line 47)

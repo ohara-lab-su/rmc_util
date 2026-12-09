@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """POSCAR を RMC_POT CFG へ変換する。
 
+CFG の型番号は入力 POSCAR の元素ブロック順に対応する。
+
 Usage:
     poscar2cfg.py input.vasp aaa
     poscar2cfg.py aaa

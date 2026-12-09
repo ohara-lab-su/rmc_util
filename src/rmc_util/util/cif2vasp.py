@@ -1,22 +1,26 @@
 """CIF の結晶構造を分率座標の VASP POSCAR 形式に書き出す。"""
 
 import logging
+import re
 from collections import Counter
 from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 from inspect import Parameter, signature
 from itertools import zip_longest
-from typing import Any, Optional, Sequence, Tuple, Union
+from typing import Any, List, Optional, Sequence, Tuple, Union
 
 from rmc_util.util.cfg2poscar import parse_elements
 
 
-def _cif2vasp_validate_sites(input_name: str) -> Tuple[int, int]:
-    """CIF のサイトを検査し、占有率が明記された数と省略された数を返す。"""
+def _cif2vasp_validate_sites(
+    input_name: str,
+) -> Tuple[int, int, List[Tuple[str, ...]]]:
+    """CIF のサイトを検査し、占有率の件数とブロックごとの元素順を返す。"""
     from pymatgen.io.cif import CifFile
 
     cif = CifFile.from_file(input_name)
     explicit_count = 0
     omitted_count = 0
+    block_element_orders = []
     for block_name, block in cif.data.items():
         fields = {}
         for name, value in block.data.items():
@@ -24,6 +28,7 @@ def _cif2vasp_validate_sites(input_name: str) -> Tuple[int, int]:
                 value = [value]
             fields[name.lower()] = value
         labels = fields.get("_atom_site_label", [])
+        type_symbols = fields.get("_atom_site_type_symbol", [])
         occupancies = fields.get("_atom_site_occupancy", [])
         coordinates = zip(
             fields.get("_atom_site_fract_x", []),
@@ -31,8 +36,9 @@ def _cif2vasp_validate_sites(input_name: str) -> Tuple[int, int]:
             fields.get("_atom_site_fract_z", []),
         )
         occupied_sites = {}
-        rows = zip_longest(labels, occupancies, coordinates)
-        for index, (label, occupancy, position) in enumerate(rows, 1):
+        element_order = {}
+        rows = zip_longest(labels, occupancies, coordinates, type_symbols)
+        for index, (label, occupancy, position, type_symbol) in enumerate(rows, 1):
             site = str(index)
             if label:
                 site = label
@@ -67,7 +73,24 @@ def _cif2vasp_validate_sites(input_name: str) -> Tuple[int, int]:
                     raise ValueError(f"{context} は {occupied_sites[key]} と同じ位置です。")
                 occupied_sites[key] = site
 
-    return explicit_count, omitted_count
+                # CIF では型記号がサイトラベルに優先する。
+                if type_symbol in (None, ".", "?"):
+                    type_symbol = label
+                if type_symbol is None:
+                    type_symbol = ""
+                match = re.match(r"[A-Z][a-z]?", type_symbol)
+                if match is None:
+                    element_order[""] = None
+                else:
+                    element = match.group()
+                    if element in ("D", "T"):
+                        element = "H"
+                    element_order[element] = None
+
+        if element_order:
+            block_element_orders.append(tuple(element_order))
+
+    return explicit_count, omitted_count, block_element_orders
 
 
 def cif2vasp(
@@ -75,6 +98,8 @@ def cif2vasp(
     vasp_name: Optional[str] = None,
     element_info: Optional[Union[str, Sequence[str]]] = None,
     logger: Optional[Any] = None,
+    *,
+    sort_elements: bool = False,
 ) -> bool:
     """CIF の格子と配置を保持して、元素順を揃えた VASP ファイルを書く。
 
@@ -83,15 +108,19 @@ def cif2vasp(
         vasp_name: 出力の基底名、または `.vasp` 付きのファイル名。
             省略時は入力と同じディレクトリと基底名を使う。
         element_info: 出力の元素順。元素記号のリスト、カンマ区切り文字列、
-            またはその文字列を記したファイル名。省略時は元素記号の昇順。
+            またはその文字列を記したファイル名。省略時は CIF の原子サイトで
+            各元素が最初に現れる順を使う。
         logger: ロガー。省略時は標準 logging を使う。
+        sort_elements: True の場合は元素記号の英字順で出力する。
+            element_info と同時には指定できない。
 
     Returns:
         保存に成功した場合は True。
 
     Raises:
         ValueError: 部分占有または同じ位置に複数の原子サイトがあるか、
-            指定した元素が構造と一致しない。
+            元素順を一意に決められないか、指定した元素が構造と一致しない。
+            sort_elements と element_info を同時に指定した場合も送出する。
 
     Notes:
         分率座標の丸めを制御できる pymatgen では丸めを無効にする。
@@ -99,6 +128,9 @@ def cif2vasp(
         出力は元素記号行を持つ VASP 5 形式。CFG が必要な場合は、
         出力の基底名を既存の ``vasp2cfg()`` に渡す。
     """
+    if sort_elements and element_info is not None:
+        raise ValueError("英字順のソートと元素順の明示指定は併用できません。")
+
     from pymatgen.core import Structure
     from pymatgen.io.vasp import Poscar
 
@@ -113,7 +145,9 @@ def cif2vasp(
     output_name = vasp_name
     if not output_name.endswith(".vasp"):
         output_name = f"{vasp_name}.vasp"
-    explicit_count, omitted_count = _cif2vasp_validate_sites(input_name)
+    explicit_count, omitted_count, block_element_orders = _cif2vasp_validate_sites(
+        input_name,
+    )
     logger.info(f"Converting {input_name} to {output_name}")
     read_parameters = signature(Structure.from_file).parameters
     accepts_parser_options = any(
@@ -138,12 +172,24 @@ def cif2vasp(
                 f"{site.species} です。"
             )
 
-    # POSCAR では同じ元素の原子を連続して並べ、CFG の型順に対応させる。
+    # 出力する元素順に合わせ、同じ元素の座標を連続させる。
     counts = Counter(site.specie.symbol for site in structure)
     elements = set(counts)
     ordered_elements = parse_elements(element_info)
-    if ordered_elements is None:
+    if sort_elements:
         ordered_elements = sorted(elements)
+    elif ordered_elements is None:
+        matching_orders = {
+            order for order in block_element_orders if set(order) == elements
+        }
+        if len(matching_orders) != 1:
+            parsed_elements = ", ".join(sorted(elements))
+            raise ValueError(
+                f"{input_name}: CIF の原子サイトから元素順を一意に決められません。"
+                f"読み取った全元素 ({parsed_elements}) の順を明示するか、"
+                "英字順のソートを指定してください。"
+            )
+        ordered_elements = list(matching_orders.pop())
     if len(ordered_elements) != len(elements) or set(ordered_elements) != elements:
         raise ValueError("element_info に CIF の全元素を重複なく指定してください。")
 

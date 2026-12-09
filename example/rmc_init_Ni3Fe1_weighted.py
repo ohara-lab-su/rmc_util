@@ -5,7 +5,8 @@
 config.cfg_name に対応する CFG を置く。
 配布版 rmc.py から使う場合は、このファイルを作業ディレクトリに
 rmc_init.py として配置する。config.yml の rmc_bin には NOPER 版を、
-element_info には CFG 型順の [Ni, Fe, O] を指定する。
+element_info には元の POSCAR から CFG に引き継いだ型順を指定する。
+この例の CFG と外部散乱重みは Ni、Fe、O 順に対応する。
 """
 
 from typing import Any, Optional

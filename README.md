@@ -15,7 +15,7 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.26** adds a shared amplitude scaling API for fixed and free DAT and preserves the cubic background flag when switching amplitude scaling in fixed DAT. [Changelog](CHANGELOG.md#v0126)
+**v0.1.27** changes the default CIF-to-POSCAR element order to the order each element first appears in the CIF atom sites. Use `--sort` to reproduce the previous alphabetical order. [Changelog](CHANGELOG.md#v0127)
 
 ### Installation
 
@@ -117,7 +117,7 @@ python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
 python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp and POSCAR
 ```
 
-CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion backs up an existing `POSCAR` to `POSCAR.bak`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
+By default, `cif2poscar.py` groups coordinates in the order each element first appears in the CIF atom sites. Use `python cif2poscar.py --sort sample.cif aaa` for the previous alphabetical order. Specify the order as shown above to match a VASP POTCAR or RMC CFG type order. CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion backs up an existing `POSCAR` to `POSCAR.bak`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
 
 ### Separation of Execution Processing and Calculation Conditions
 

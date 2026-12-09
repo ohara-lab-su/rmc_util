@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.27
+
+- **Changed the default element order.** CIF-to-POSCAR conversion now writes element symbols, counts, and coordinate blocks in the order each element first appears in the CIF atom sites when no order is specified. [CIF conversion API](docs/en/api/util_cfg2poscar.md#cif2vasp)
+- To reproduce the previous alphabetical order for existing analyses, use `cif2poscar.py --sort` or `cif2vasp(..., sort_elements=True)`. An explicit element order is still supported. If the CIF does not establish a unique order, conversion stops before writing and asks for an order. [Structure conversion commands](docs/en/guide/installation.md#structure-conversion)
+- Clarified that CFG type order follows the source POSCAR element blocks and that the initialization script generates a new DAT using that same type order. [Structure conversion commands](docs/en/guide/installation.md#structure-conversion)
+
 ## v0.1.26
 
 - Added the shared `get_amplitude_scaling()` and `set_amplitude_scaling()` names for fitting a single multiplier for the experimental curve. The `get_renorm()` and `set_renorm()` names remain available.

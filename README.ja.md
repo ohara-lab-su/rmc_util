@@ -21,7 +21,7 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.26** では、固定・自由 DAT 共通の振幅倍率 API を追加し、固定 DAT で振幅倍率の設定を切り替える際に三次背景の使用指定を保持するようにしました。 [変更履歴](CHANGELOG.ja.md#v0126)
+**v0.1.27** では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイトでの初出順に変更しました。従来の英字順を再現するには `--sort` を指定します。 [変更履歴](CHANGELOG.ja.md#v0127)
 
 ## インストール
 
@@ -123,7 +123,7 @@ python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
 python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp と POSCAR
 ```
 
-CIF の占有率が 1 でないサイト、または同じ位置に複数のサイトがあれば変換は停止します。変換時は占有率の記載状況と元素別原子数を表示します。CFG から変換するときは、既存の `POSCAR` を `POSCAR.bak` に退避します。 [各コマンドの引数](docs/ja/guide/installation.md#structure-conversion)
+`cif2poscar.py` は、元素順を省略すると CIF の原子サイトで各元素が最初に現れる順に座標をまとめます。従来の英字順で出力するには `python cif2poscar.py --sort sample.cif aaa` とします。VASP の POTCAR や RMC の CFG 型順に合わせる場合は、上の例のように元素順を指定できます。CIF の占有率が 1 でないサイト、または同じ位置に複数のサイトがあれば変換は停止します。変換時は占有率の記載状況と元素別原子数を表示します。CFG から変換するときは、既存の `POSCAR` を `POSCAR.bak` に退避します。 [各コマンドの引数](docs/ja/guide/installation.md#structure-conversion)
 
 ## 実行処理と計算条件の分離
 

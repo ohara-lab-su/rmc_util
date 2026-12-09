@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.1.27
+
+- **既定の元素順を変更しました。** CIF→POSCAR 変換で順を省略すると、CIF の原子サイトに各元素が最初に現れる順に、元素記号・個数・座標ブロックを揃えます。 [CIF 変換 API](docs/ja/api/util_cfg2poscar.md#cif2vasp)
+- 既存の解析で従来の英字順を使う場合は、`cif2poscar.py --sort` または `cif2vasp(..., sort_elements=True)` を指定します。任意の順は従来どおり明示できます。CIF から順を一意に決められない場合は、出力前に停止して指定を求めます。 [構造変換コマンド](docs/ja/guide/installation.md#structure-conversion)
+- 元の POSCAR の元素ブロック順が CFG の型順に引き継がれることと、初期化スクリプトがその順に合わせて新規 DAT を生成する手順を明記しました。 [構造変換コマンド](docs/ja/guide/installation.md#structure-conversion)
+
 ## v0.1.26
 
 - 実験曲線全体の振幅倍率をフィットする設定に、固定・自由形式共通の `get_amplitude_scaling()` と `set_amplitude_scaling()` を追加しました。`get_renorm()` と `set_renorm()` も引き続き使えます。
