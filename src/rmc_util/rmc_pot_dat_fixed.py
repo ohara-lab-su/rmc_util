@@ -461,7 +461,14 @@ class RmcPotDatFixed:
         return False
 
     def get_comment(self) -> str:
-        """1 行目 comment を str で返す。"""
+        """1 行目の試料タイトルを取得する。
+
+        Returns:
+            先頭の空白区切りの語。
+
+        Raises:
+            IndexError: 1 行目がないか、タイトルが空の場合。
+        """
         return str(self.get_line(1).split()[0])
 
     def set_comment(
@@ -513,16 +520,20 @@ class RmcPotDatFixed:
 
     def get_cutoffs(self) -> List[Union[int, float]]:
         """
-        3 行目 cut offs を (c1, c2, c3) で返す。
+        3 行目の原子タイプ対の最小距離を取得する。
 
         例)
         1 1 1 1 1 1 ! cut offs
 
-        - 説明: 原子種ごとのカットオフ距離（またはカットオフの有無フラグ）を指定するフィールド。
+        - 説明: 原子タイプ対ごとの最小許容距離 [Å] を指定するフィールド。
         - 実務上: 多くの実装では「最低許容距離（min separation）」や「ペアごとの距離カットオフ」を指定。
                  型の数 (ntypes) に応じた個数を並べる必要がある
         - 並びは3元型の場合、11,12,13,22,23,33となっている
         - n元型の場合、11,12,13,14, ... , 1n, 22, 23,...,2n, 33, 34, ..., 3n, ..., nn となる
+
+        Returns:
+            3 行目を空白で分割した文字列のリスト。数値として利用する場合は
+            呼び出し側で変換する。
         """
         toks = self.get_line(3).split()
         try:
@@ -625,6 +636,12 @@ class RmcPotDatFixed:
                    または移動タイプごとの設定になっていることがある。単位は Å。
             - 備考: 値が小さいほど受理率が高くなるがサンプリング効率は落ちます
                    調整して受理率を 20–50% 程度に保つのが一般的
+
+        Returns:
+            先頭 2 要素の最大移動距離 [Å]。3 要素目以降は返さない。
+
+        Raises:
+            ValueError: 要素が 2 個未満、または先頭 2 要素が数値でない場合。
         """
         toks = self.get_line(4).split()
         if len(toks) < 2:
@@ -1286,7 +1303,11 @@ class RmcPotDatFixed:
         Args:
             start (int): 1 始まりの開始行（inclusive, >=1）
             end (int):   1 始まりの終了行（inclusive, >=start）
+            exp_index: 先頭の実験ブロックを表す 0。
             auto_write (bool | None): True で即時保存。None はインスタンス既定に従う。
+
+        Raises:
+            ValueError: 範囲が不正、または exp_index が 0 以外の場合。
         """
         if exp_index != 0:
             raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
@@ -1530,27 +1551,41 @@ class RmcPotDatFixed:
         self.set_line(22, str(int(value)), auto_write=auto_write)
 
     def get_fnc_switch(self) -> int:
-        """
-        23 行目（FNC switch）の先頭番号を取得する。
+        """FNC またはトポロジーの設定を番号で取得する。
 
-        Note:
+        配布テンプレートと同じレコード構成で、23 行目の先頭番号を読む。
+
+        Notes:
             - 0: FNC なし
             - 1: 通常 FNC。初期構造が FNC 距離範囲内にあることを要求する。
             - 2: FNC 距離範囲を初期構造に合わせて調整して開始する。
             - 3: 範囲外ペアを許して開始し、範囲内へ近づく move を受理する。
             - 4: flexible molecule / bonded potential。通常 FNC ではなく topology を使う。
 
+            モード 1～3 は対応する ``.fnc``、モード 4 は柔軟分子用の ``.top``
+            を使う。
+
         Returns:
-            int: FNC switch の先頭番号。
+            FNC switch の先頭番号。
+
+        Raises:
+            IndexError: 23 行目がないか、値が空の場合。
+            ValueError: 先頭の値が数値に変換できない場合。
         """
         return int(float(self.get_line(23).split()[0]))
 
     def get_fnc_options(self) -> List[str]:
-        """
-        23 行目（FNC switch）の先頭番号以降のオプションを取得する。
+        """FNC またはトポロジーの追加オプションを取得する。
+
+        配布テンプレートと同じレコード構成で、23 行目の先頭番号に
+        続くトークンを読む。
 
         Returns:
-            List[str]: 例: ["-D_FF_OPLS", "-D_FLEX", "-DORI_ANGLE"]
+            追加オプションのリスト。例は
+            ``["-D_FF_OPLS", "-D_FLEX", "-DORI_ANGLE"]``。未設定なら空リスト。
+
+        Raises:
+            IndexError: 23 行目がない場合。
         """
         toks = self.get_line(23).split()
         return toks[1:]
@@ -1559,14 +1594,16 @@ class RmcPotDatFixed:
     def _coerce_fnc_switch_value(
         value: Union[bool, int],
     ) -> int:
-        """
-        FNC switch のユーザー入力を RMC_POT の番号へ変換する。
+        """FNC とトポロジーの指定をモード番号に変換する。
 
-        bool 入力はユーザー向け I/F として扱う。
-            False -> 0
-            True  -> 1
+        Args:
+            value: 真偽値、または 0～4 のモード番号。
 
-        int 入力は RMC_POT の生番号指定として扱い、bool より優先してその番号を使う。
+        Returns:
+            整数のモード番号。False は 0、True は 1。
+
+        Raises:
+            ValueError: モード番号が 0～4 の範囲外の場合。
         """
         if isinstance(value, bool):
             return 1 if value else 0
@@ -1580,7 +1617,14 @@ class RmcPotDatFixed:
     def _coerce_fnc_options(
         opt: Optional[Union[str, Sequence[str]]],
     ) -> List[str]:
-        """FNC switch 行の追加オプションを token list に正規化する。"""
+        """FNC またはトポロジーの追加オプションを文字列の列に変換する。
+
+        Args:
+            opt: 空白で区切った文字列、文字列の列、または None。
+
+        Returns:
+            追加オプションのリスト。空の項目を除き、None なら空リストを返す。
+        """
         if opt is None:
             return []
         if isinstance(opt, str):
@@ -1598,25 +1642,32 @@ class RmcPotDatFixed:
         keep_existing_opt: bool = True,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """
-        23 行目（FNC switch）を設定する。
+        """FNC またはトポロジーの使用方法を設定する。
+
+        配布テンプレートと同じレコード構成で、23 行目のモード番号と
+        追加オプションを置き換える。必要な ``.fnc`` または ``.top`` は
+        別途用意する。
 
         Args:
-            value: True/False または RMC_POT の FNC switch 番号。
-                True は 1、False は 0 に変換する。
-                int を渡した場合は、その番号指定を最優先する。
-            opt: FNC switch 番号の後ろに付ける追加オプション。
+            value: 0 は無効、1 は NORMAL、2 は ADJUST、3 は MOVE_IN、4 は
+                トポロジー。False は 0、True は 1 として扱う。
+            opt: モード番号の後ろに付ける追加オプション。空白区切り文字列か
+                文字列の列を指定する。空の指定は既存オプションを取り除く。
                 例: "-D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND"
-            keep_existing_opt: opt が None の場合に、既存行の追加オプションを保持する。
-                ただし value が bool の場合は通常の有効/無効操作なので保持しない。
+            keep_existing_opt: ``opt=None`` かつ ``value`` が整数の場合に、現在の
+                追加オプションを引き継ぐかどうか。
             auto_write: True 指定で即時保存。None の場合はインスタンス既定に従う。
+
+        Raises:
+            IndexError: 対象の 23 行目が存在しない場合。
+            ValueError: モード番号が範囲外の場合。
 
         Examples:
             set_fnc_switch(True)
                 -> "1"
             set_fnc_switch(False)
                 -> "0"
-            set_fnc_switch(3)
+            set_fnc_switch(3, keep_existing_opt=False)
                 -> "3"
             set_fnc_switch(4, opt="-D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND")
                 -> "4 -D_FF_OPLS -D_FLEX -DORI_ANGLE -DORI_BOND"
@@ -1638,8 +1689,13 @@ class RmcPotDatFixed:
         self,
         fnc_name: Optional[str] = None,
     ) -> Path:
-        """
-        FNC ファイルパスを解決する。
+        """距離範囲を扱う FNC ファイルのパスを決める。
+
+        Args:
+            fnc_name: FNC ファイル名。拡張子は省略できる。None の場合は現在の構成名。
+
+        Returns:
+            ``.fnc`` 拡張子付きのパス。
         """
         if fnc_name is None:
             return Path(f"{self._cfg_name}.fnc")
@@ -1655,8 +1711,17 @@ class RmcPotDatFixed:
         lines: List[str],
         path: Path,
     ) -> int:
-        """
-        FNC ファイル内の rmin/rmax 定義ヘッダ行を探す。
+        """FNC ファイル内で距離範囲の見出しを探す。
+
+        Args:
+            lines: FNC ファイルの物理行。
+            path: エラー時に表示するファイルパス。
+
+        Returns:
+            最初の ``No. of possible rmin-rmax pairs`` を含む行の 0 始まりの番号。
+
+        Raises:
+            ValueError: 見出しが見つからない場合。
         """
         for index, line in enumerate(lines):
             if "No. of possible rmin-rmax pairs" in line:
@@ -1668,8 +1733,20 @@ class RmcPotDatFixed:
         self,
         fnc_name: Optional[str] = None,
     ) -> Dict[int, Tuple[float, float]]:
-        """
-        FNC ファイルの constraint type ごとの rmin/rmax を取得する。
+        """FNC ファイルから制約タイプ別の距離範囲を読み取る。
+
+        DAT で選択中のモードに関係なく、指定された距離制約用の
+        ``.fnc`` を読み取る。
+
+        Args:
+            fnc_name: FNC ファイル名。拡張子は省略できる。None の場合は現在の構成名。
+
+        Returns:
+            1 始まりの制約タイプ番号をキー、``(下限, 上限)`` [Å] を値とする辞書。
+
+        Raises:
+            FileNotFoundError: 対象ファイルが存在しない場合。
+            ValueError: 見出し、タイプ数、または距離の値や個数が不正な場合。
         """
         path = self._resolve_fnc_path(fnc_name)
 
@@ -1720,11 +1797,20 @@ class RmcPotDatFixed:
         ranges: Dict[int, Tuple[float, float]],
         fnc_name: Optional[str] = None,
     ) -> None:
-        """
-        FNC ファイルの constraint type ごとの rmin/rmax を更新する。
+        """FNC ファイルのヘッダーにある距離範囲を更新する。
 
-        既存の FNC ペア、neighbor index、constraint type は変更しない。
-        変更するのはヘッダの rmin/rmax のみである。
+        指定した制約タイプの下限と上限を更新し、ペアとタイプの対応は保持する。
+        DAT の自動保存設定に関係なく、その場で既存の ``.fnc`` に書き込む。
+        DAT のモードや ``.top`` の設定は変わらない。
+
+        Args:
+            ranges: 1 始まりの制約タイプ番号をキー、``(下限, 上限)`` [Å] を値とする辞書。
+            fnc_name: 更新する FNC ファイル名。拡張子は省略できる。
+                None の場合は現在の構成名を使う。
+
+        Raises:
+            FileNotFoundError: 対象ファイルが存在しない場合。
+            ValueError: ヘッダーが不正、タイプ番号が範囲外、または下限が上限以上の場合。
         """
         path = self._resolve_fnc_path(fnc_name)
 
@@ -1962,7 +2048,8 @@ class RmcPotDatFixed:
         32 行目（fraction of swaps, allow flag）を取得する。
 
         Returns:
-            tuple[int, int]: (swap_fraction, allow_flag)
+            交換試行の割合と最初の原子タイプ対の許可フラグ。
+            割合は整数に変換されるため、小数部は保持されない。
         """
         toks = self.get_line(32).split()
         if len(toks) < 2:
@@ -1976,7 +2063,17 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """32 行目（swap fraction と許可フラグ）を設定する。"""
+        """32 行目の交換割合と許可フラグを設定する。
+
+        このメソッドが書く値は割合と許可フラグ 1 個の 2 要素。
+        RMC_POT の固定形式では、交換を使う場合は異種原子タイプ対ごとに
+        許可フラグが必要。小数の割合や複数の許可フラグは行単位で編集する。
+
+        Args:
+            fraction: 交換試行の割合。保存時に整数へ変換する。
+            allow_flag: 最初の原子タイプ対の許可フラグ。0 は無効、1 は有効。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+        """
         self.set_line(32, f"{int(fraction)} {int(allow_flag)}", auto_write=auto_write)
 
     def get_thread_count(self) -> int:
@@ -2001,7 +2098,17 @@ class RmcPotDatFixed:
         self,
         line_no_1based: int,
     ) -> Tuple[int, List[float], int, List[float]]:
-        """_LOCAL_INV 有効時の fixed-format local invariance 行を読む。"""
+        """``_LOCAL_INV`` 有効時の固定形式の局所不変性設定を読む。
+
+        Args:
+            line_no_1based: 局所不変性設定を記録した 1 始まりの物理行番号。
+
+        Returns:
+            ``(区間数, sigma の列, 計算モード番号, 区間境界の列)``。
+
+        Raises:
+            ValueError: 要素数が不足しているか、値を数値に変換できない場合。
+        """
         tokens = self.get_line(line_no_1based).split()
         count = int(tokens[0])
         minimum = 2 * count + 3
@@ -2021,7 +2128,20 @@ class RmcPotDatFixed:
         mode: int = 1,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """_LOCAL_INV 有効時の fixed-format local invariance 行を設定する。"""
+        """``_LOCAL_INV`` 有効時の固定形式の局所不変性設定を書き込む。
+
+        Args:
+            line_no_1based: 設定先の 1 始まりの物理行番号。
+            sigma_values: 区間ごとの sigma。要素数を区間数として書き込む。
+            ratios: 区間の境界。モード 0 では換算距離、1 では近接原子の割合。
+                少なくとも区間数より 1 個多い境界を指定する。
+            mode: 0 はビン基準、1 は距離順の近接原子割合を基準とする。
+                RMC_POT のビン基準で使用できる区間は 1 個。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+        Raises:
+            ValueError: sigma の列が空、境界の個数が不足、またはモードが不正な場合。
+        """
         sigma = list(sigma_values)
         ratio = list(ratios)
         if not sigma:
@@ -2040,7 +2160,18 @@ class RmcPotDatFixed:
         self,
         line_no_1based: int,
     ) -> Tuple[float, bool]:
-        """_NO_PERIODIC 有効時の fixed-format spherical sample 行を読む。"""
+        """``_NO_PERIODIC`` 有効時の固定形式の球状試料設定を読む。
+
+        Args:
+            line_no_1based: 球状試料の設定を記録した 1 始まりの物理行番号。
+
+        Returns:
+            ``(球半径 [Å], 中心合わせの有効フラグ)``。
+            行に中心合わせの指定がなければ False。
+
+        Raises:
+            ValueError: 要素数または数値表記が不正な場合。
+        """
         tokens = self.get_line(line_no_1based).split()
         if len(tokens) < 1 or len(tokens) > 2:
             raise ValueError("non-periodic 行の要素数が fixed-format 規格と一致しません。")
@@ -2058,7 +2189,21 @@ class RmcPotDatFixed:
         recentre: bool = False,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """_NO_PERIODIC 有効時の fixed-format spherical sample 行を設定する。"""
+        """``_NO_PERIODIC`` 有効時の固定形式の球状試料設定を書き込む。
+
+        球体積に対応する数密度も設定する場合は、共通 API の
+        ``RmcPotDat.set_sphere_radius()`` を使う。
+
+        Args:
+            line_no_1based: 球状試料設定を書き込む既存の 1 始まりの物理行番号。
+            sample_radius: 球半径 [Å]。有限の正の値を指定する。
+            recentre: 試料を計算箱の中心に移す場合は True。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+        Raises:
+            IndexError: 設定先の行が存在しない場合。
+            ValueError: 球半径が有限の正の値でない場合。
+        """
         self.set_line(
             line_no_1based,
             self._sphere_radius_values(sample_radius, recentre),
@@ -2134,7 +2279,17 @@ class RmcPotDatFixed:
         self,
         line_no_1based: int,
     ) -> List[float]:
-        """_VIBR_AMP 有効時の fixed-format sigma 行を読む。"""
+        """振動振幅補正に用いるガウス分布の幅を取得する。
+
+        Args:
+            line_no_1based: ``_VIBR_AMP`` 用の設定を記録した 1 始まりの物理行番号。
+
+        Returns:
+            原子タイプ順に並べたガウス分布の標準偏差 [Å] のリスト。
+
+        Raises:
+            ValueError: 幅を数値に変換できない場合。
+        """
         return [float(value) for value in self.get_line(line_no_1based).split()]
 
     def set_vibrational_amplitudes(
@@ -2144,7 +2299,18 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """_VIBR_AMP 有効時の fixed-format sigma 行を設定する。"""
+        """振動振幅補正の幅を固定形式の指定行に書き込む。
+
+        実行には RMC_POT の ``_VIBR_AMP`` ビルドが必要。
+
+        Args:
+            line_no_1based: 設定先の 1 始まりの物理行番号。
+            sigma_values: 原子タイプ順に並べたガウス分布の標準偏差 [Å]。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+        Raises:
+            ValueError: 幅の列が空の場合。
+        """
         values = list(sigma_values)
         if not values:
             raise ValueError("sigma_values は1件以上必要です。")

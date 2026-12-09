@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.1.25
+
+- **自由形式 DAT の API 説明を整理。** 実験セクションの 0 始まりの番号と使用点の 1 始まりの番号、保存間隔の単位、結合角分布の幅、未設定時の戻り値と例外を明記しました。 [自由形式 DAT API](docs/ja/api/rmc_pot_dat_free.md)
+- **固定・自由 DAT の FNC 設定を照合。** 両形式の共通メソッド、距離 FNC と TOP の切替、追加オプションの扱い、距離範囲を変更したときの保存先を記載しました。FNC ファイルの原子番号、制約タイプ、ペアの相互登録も説明を補いました。この更新による API シグネチャや入力ファイルの読み書き動作の変更はありません。 [FNC の設定](docs/ja/guide/constraints.md#fnc-dat-api) · [FNC ファイル API](docs/ja/api/rmc_pot_dat_fnc.md)
+- README と Pages に、単独計算と RMC–DFT の連成での `rmc_util` の役割、および `rmc_dft` と `vasp_util` の担当範囲を記載しました。 [RMC–DFT の目的と設計](docs/ja/guide/architecture.md#rmc-dft-design)
+- 配布設定に非周期実行ファイル `rmcp_nop.exe` の指定例を追記しました。 [コンパイルオプション](README.ja.md#rmc-pot-build-options)
+
 ## v0.1.24
 
 - CIF→VASP、CFG→POSCAR、POSCAR→CFG の変換コマンド3本を同梱しました。POSIX の `rmc_util install` は、配置するすべての Python スクリプトに実行権限を付けます。 [変換コマンド](docs/ja/guide/installation.md#structure-conversion)

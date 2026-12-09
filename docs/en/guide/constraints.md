@@ -24,6 +24,20 @@ FNC preserves molecular connectivity by restricting distances between pairs iden
 
 In free-format `*.dat`, `FNC-TYPE` uses `NONE`, `NORMAL`, `ADJUST`, or `MOVE_IN`. If an older Python version saved `MOVE-IN`, call `set_fnc_switch(3)` to write the spelling used by v2023.1. See the [FNC API](../api/rmc_pot_dat_fnc.md) for RMC_UTIL file operations.
 
+<a id="fnc-dat-api"></a>
+
+### Shared Python API for fixed and free DAT
+
+Use `RmcPotDat.set_fnc_switch()` with either DAT format. Modes 1–3 use the matching distance-constraint `.fnc` file. Mode 4 uses a flexible-molecule `.top` file. `get_fnc_switch()` returns the mode number.
+
+| Operation | Fixed format | Free format |
+|---|---|---|
+| Switch from mode 4 to modes 1–3 | Set the target mode directly. Pass `keep_existing_opt=False` to discard the old options. | Call `set_fnc_switch(False)` to remove `[ BPOT ]`, then set the target mode. |
+| Mode 4 options | Writes `opt` after the mode number. An empty sequence clears the existing options. | A nonempty `opt` updates `COMP-OPTION`. An empty sequence preserves the existing values. |
+| `get_fnc_options()` | Returns the whitespace-separated values after the mode number. | In mode 4, returns one item for each `COMP-OPTION` value in the first `[ BPOT ]` section. |
+
+Use `get_fnc_distance_ranges()` and `set_fnc_distance_ranges({1: (1.20, 1.80)})` the same way with either DAT format. Distances are in Å. The setter updates only the specified constraint types and saves the existing `.fnc` immediately. It works independently of the DAT mode. [Direct DAT and FNC editing examples](../tutorial/input_editing.md#fnc-top-settings)
+
 ## Advanced geometric constraints and potentials
 
 See manual section I.O for advanced geometric constraints such as common-neighbor constraints and the [build guide](installation.md#rmc-pot-build-options) for the corresponding executable.

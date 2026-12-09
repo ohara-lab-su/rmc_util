@@ -10,19 +10,15 @@ This module provides section- and keyword-based access to free-format RMC_POT DA
 
 `RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Settings can be changed through the standard getters and setters or through the free-format-specific `get()`, `set()`, and `add()` operations.
 
+Direct key edits are in memory until `write()` is called. The getters describe what this class returns for missing keys. At calculation time, absent DAT keys use the defaults of the RMC_POT version being run.
+
 See the [build guide](../guide/installation.md#rmc-pot-build-options) for the executable that supports advanced geometric constraints.
 
-### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003')`
+### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
-Initialize the free-format input editor.
+Defined at line 75.
 
-- `config`: Overall configuration; a new `Config` is used when omitted.
-- `logger`: `XLogger` instance; a new logger is created when omitted.
-- `cfg_name`: File basename without `.dat`; defaults to `config.cfg_name`.
-- `auto_write`: Save the DAT file after each setter by default.
-- `version`: Format marker for newly created files, normally `#002` or `#003`.
-
-If `<cfg_name>.dat` already exists, its format marker is preserved. The `version` argument applies when creating a new file. Set `auto_write=False` to apply multiple changes before writing the result.
+Loads an existing free-format DAT, preserving its format marker. If the file is absent, creates a template and applies the Config defaults. `prefer_existing` controls whether registering a tabulated pair potential checks saved settings and reference files.
 
 ### `create_dat_file(self, basename: str)`
 
@@ -38,11 +34,15 @@ Write the current free-format data to `<out_name>.dat`, or to the current `cfg_n
 
 ### `set(self, section: str, key: str, value: Any, index: int=0)`
 
-Replace the value of `key` in the zero-based occurrence `index` of `section`. Missing section occurrences are created as needed. Existing values for the key are replaced.
+Defined at line 501.
+
+Sets a single value in the specified zero-based occurrence of the section, creating sections as needed. Call `write()` to save low-level edits.
 
 ### `add(self, section: str, key: str, value: Any, index: int=0)`
 
-Append a value to `key` in the selected occurrence of `section`, retaining existing values and their order.
+Defined at line 520.
+
+Appends a value in the specified zero-based occurrence of the section, creating sections as needed. Call `write()` to save low-level edits.
 
 ### `get(self, section: str, key: str, index: int=0, default: Optional[str]=None)`
 
@@ -82,171 +82,175 @@ Change the DAT file basename (without `.dat`) and update the corresponding `Conf
 
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 734.
+Defined at line 701.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_comment(self) -> str`
 
-Defined at line 833.
+Defined at line 820.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 837.
+Defined at line 828.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_density(self) -> Union[float, bool]`
 
-Defined at line 850.
+Defined at line 846.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the number density in Å⁻³, or `False` if the value is missing or is not numeric.
 
 ### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=True) -> None`
 
 Defined at line 864.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets the number density in Å⁻³ and removes competing `HALFBOX` entries and duplicate `NDENS` keys from later `[ GENERAL ]` sections.
 
 ### `get_cutoffs(self) -> List[Union[int, float, str]]`
 
-Defined at line 877.
+Defined at line 892.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the minimum allowed distances for atom type pairs in DAT order. Numeric values are returned as numbers and tokens such as `MIN` as strings.
 
 ### `set_cutoffs(self, values: Union[str, Sequence[Union[int, float]]], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 899.
+Defined at line 915.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_max_moves(self) -> List[float]`
 
-Defined at line 920.
+Defined at line 940.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 931.
+Defined at line 955.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_r_spacing(self) -> float`
 
-Defined at line 944.
+Defined at line 973.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 949.
+Defined at line 985.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_moveout_option(self) -> bool`
 
-Defined at line 958.
+Defined at line 999.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 963.
+Defined at line 1011.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_num_config_to_collect(self) -> int`
 
-Defined at line 972.
+Defined at line 1025.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 977.
+Defined at line 1034.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_print_interval(self) -> int`
 
-Defined at line 988.
+Defined at line 1047.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 993.
+Defined at line 1056.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_time_and_save(self) -> Tuple[float, int]`
 
-Defined at line 1004.
+Defined at line 1069.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns `(run_time, save_interval)` in minutes. The save interval is converted to an integer. An unset value is returned as zero.
 
 ### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=True) -> None`
 
-Defined at line 1010.
+Defined at line 1080.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets `RUN-TIME` and `SAVE-TIME` in minutes. The name `save_interval_step` is retained for compatibility.
 
 ### `get_data_flags(self) -> Tuple[int, int, int, int]`
 
-Defined at line 1027.
+Defined at line 1103.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=True) -> bool`
 
-Defined at line 1034.
+Defined at line 1111.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_exp_filename(*, exp_index=0)`
+### `get_exp_filename(self, *, exp_index: int=0)`
 
-Return the `DATAFILE` of a selected `[ EXP ]`. The zero-based `exp_index` counts all experimental sections and defaults to the first. Return `False` if the section or filename is missing.
+Defined at line 1188.
 
-### `set_exp_filename(path, *, exp_index=0, auto_write=None)`
+Returns the filename from the selected zero-based `[ EXP ]` section, or `False` when the filename is absent or empty.
 
-Update the `DATAFILE` of the selected `[ EXP ]`. Use the shared `RmcPotDat.set_exp_filename()` to select columns and `set_exp_range()` to select points.
+### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None)`
+
+Defined at line 1220.
+
+Updates `DATAFILE` in the selected zero-based `[ EXP ]` section. Returns `False` for a missing or empty section.
 
 ### `get_exp_range(self) -> Union[Tuple[int, int], bool]`
 
-Defined at line 1133.
+Defined at line 1289.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the one-based inclusive `(start, end)` point numbers from the first `[ EXP ]` section, or `False` if `POINT-RANGE` is absent or invalid.
 
-### `set_exp_range(self, start: int, end: int, *, auto_write: Optional[bool]=None) -> bool`
+### `set_exp_range(self, start: int, end: int, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1157.
+Defined at line 1318.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets the inclusive one-based point numbers in the selected zero-based `[ EXP ]` section and removes its `Q-RANGE`. Returns `False` if the point numbers or target section are invalid.
 
 ### `get_scale_factor(self) -> Union[float, bool]`
 
-Defined at line 1176.
+Defined at line 1357.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1190.
+Defined at line 1376.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_sigma_factor(self) -> Union[float, bool]`
 
-Defined at line 1203.
+Defined at line 1397.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_sigma_factor(self, sigma: float, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1217.
+Defined at line 1415.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
@@ -284,343 +288,332 @@ Enables or disables quadratic background correction. This setting corresponds to
 
 ### `get_angle_constraint_count(self) -> int`
 
-Defined at line 1310.
+Defined at line 1599.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_angle_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1314.
+Defined at line 1607.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_coord_constraint_count(self) -> int`
 
-Defined at line 1341.
+Defined at line 1642.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1345.
+Defined at line 1650.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_avg_coord_constraint_count(self) -> int`
 
-Defined at line 1372.
+Defined at line 1685.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_avg_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1376.
+Defined at line 1693.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_potential_flag(self) -> int`
 
-Defined at line 1405.
+Defined at line 1730.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_potential_flag(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1412.
+Defined at line 1742.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_fnc_switch(self) -> int`
 
-Defined at line 1441.
+Defined at line 1780.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns 4 if `[ BPOT ]` is present. Otherwise returns 0–3 for `NONE`, `NORMAL`, `ADJUST`, and `MOVE_IN`. Reads the legacy `MOVE-IN` spelling as mode 3.
 
 ### `get_fnc_options(self) -> List[str]`
 
-Defined at line 1477.
+Defined at line 1812.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+In mode 4, returns one item per `COMP-OPTION` value in the first `[ BPOT ]`. In other modes, returns the tokens following the mode in `FNC-TYPE`.
 
 ### `set_fnc_switch(self, value: Union[bool, int], *, opt: Optional[Union[str, Sequence[str]]]=None, keep_existing_opt: bool=True, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1540.
+Defined at line 1889.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets the FNC or topology mode. Mode 4 creates `[ BPOT ]` and sets `FNC-TYPE=NONE`. To switch from mode 4 to modes 1–3, first clear it with `set_fnc_switch(False)`. In mode 4, passing empty options preserves existing `COMP-OPTION` values. See the [mode and option comparison](../guide/constraints.md#fnc-dat-api).
 
 ### `validate_mode_configuration(self, *, check_input_files: bool=False) -> None`
 
-Defined at line 1620.
+Defined at line 1976.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Checks FNC, topology, and AENET settings for conflicts. With `check_input_files=True`, checks that the required matching `.fnc` or `.top` path exists.
 
 ### `get_fnc_distance_ranges(self, fnc_name: Optional[str]=None) -> Dict[int, Tuple[float, float]]`
 
-Defined at line 1720.
+Defined at line 2083.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Reads the distance-constraint `.fnc` header as a dictionary of one-based constraint type numbers to `(minimum, maximum)` in Å. The DAT mode does not affect which file is read.
 
 ### `set_fnc_distance_ranges(self, ranges: Dict[int, Tuple[float, float]], fnc_name: Optional[str]=None) -> None`
 
-Defined at line 1771.
+Defined at line 2146.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Updates the specified types in the existing `.fnc` header and saves it immediately, independently of DAT autosave. Atom pairs and their type assignments are preserved.
 
 ### `get_initial_bin_shift(self) -> int`
 
-Defined at line 1842.
+Defined at line 2226.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_initial_bin_shift(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1847.
+Defined at line 2235.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_xmax_used(self) -> float`
 
-Defined at line 1855.
+Defined at line 2248.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_xmax_used(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1860.
+Defined at line 2257.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_num_atoms_per_move(self) -> int`
 
-Defined at line 1866.
+Defined at line 2268.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_num_atoms_per_move(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1878.
+Defined at line 2280.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_history_buffer_size(self) -> int`
 
-Defined at line 1902.
+Defined at line 2312.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1907.
+Defined at line 2321.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_display_update_interval(self) -> int`
 
-Defined at line 1915.
+Defined at line 2334.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns `HST-STEP-FACTOR`, the number of saves between history buffer updates. Returns 1 when the key is unset.
 
 ### `set_display_update_interval(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1920.
+Defined at line 2343.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets `HST-STEP-FACTOR` as a multiple of the `SAVE-TIME` interval.
 
 ### `get_custom_move_flag(self) -> int`
 
-Defined at line 1928.
+Defined at line 2356.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_custom_move_flag(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1934.
+Defined at line 2366.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_load_histogram_flag(self) -> int`
 
-Defined at line 1962.
+Defined at line 2403.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_load_histogram_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1967.
+Defined at line 2412.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_max_atoms_per_cell(self) -> int`
 
-Defined at line 1975.
+Defined at line 2425.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_max_atoms_per_cell(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1980.
+Defined at line 2434.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_swap_settings(self) -> Tuple[float, int]`
 
-Defined at line 1992.
+Defined at line 2457.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_swap_settings(self, fraction: float, allow_flag: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2005.
+Defined at line 2470.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_thread_count(self) -> int`
 
-Defined at line 2034.
+Defined at line 2502.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_thread_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2039.
+Defined at line 2511.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_angle_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 2175.
+Defined at line 2661.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns a dictionary for each `[ COS ]` section, including the central type, two neighbour ranges in Å, distribution settings, and sigma.
 
 ### `set_angle_constraint(self, central_type: int, neighbor1: Tuple[int, Union[int, float], Union[int, float]], neighbor2: Tuple[int, Union[int, float], Union[int, float]], *, distribution_type: str='GAUSSIAN', angle_degrees: Optional[Union[int, float]]=None, distribution_width: Optional[Union[int, float]]=None, dcosth: Optional[Union[int, float]]=None, sigma: Union[int, float], sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 2288.
+Defined at line 2782.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Sets or replaces a zero-based `[ COS ]` section. Use degrees for the target angle and the uniform half-width. For `GAUSSIAN` and `ABSENT`, specify the width in cosine space. For a distribution file, omit both angle and width. `dcosth` sets the bin width in cosine space.
 
 ### `remove_angle_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2421.
+Defined at line 2928.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `clear_angle_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2433.
+Defined at line 2948.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_coord_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 2446.
+Defined at line 2965.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `add_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 2536.
+Defined at line 3055.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, index: int=0, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 2572.
+Defined at line 3096.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `remove_coord_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2686.
+Defined at line 3209.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `clear_coord_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2698.
+Defined at line 3229.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_qn_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 2711.
+Defined at line 3246.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `remove_qn_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2829.
+Defined at line 3353.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `add_qn_constraint(self, central_type: int, first_neighbor_type: int, first_neighbor_minimum: Union[int, float], first_neighbor_maximum: Union[int, float], second_neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float], *, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> int`
 
-Defined at line 2846.
+Defined at line 3373.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_qn_constraint(self, central_type: int, first_neighbor_type: int, first_neighbor_minimum: Union[int, float], first_neighbor_maximum: Union[int, float], second_neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float], *, index: int=0, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> int`
 
-Defined at line 2890.
+Defined at line 3426.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `clear_qn_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3009.
+Defined at line 3561.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_bvs_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3024.
+Defined at line 3576.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_bvs_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Optional[Union[int, float]], Optional[Union[int, float]], Optional[int]]], valence: Union[int, float], sigma: Union[int, float], *, central_charge: Optional[int]=None, sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 3115.
+Defined at line 3672.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `remove_bvs_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3258.
+Defined at line 3819.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `clear_bvs_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3269.
+Defined at line 3838.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_pair_potential_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3277.
+Defined at line 3850.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 (tabulated-pair-potential)=
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
-Set `NB-TYPE = TABULATED` in the free-format `[ NBPOT ]` section. Use an atomic system with `FNC-TYPE = NONE` and omit the `[ BPOT ]` and `[ AENET ]` sections.
+Defined at line 3927.
 
-- For `tables`, pass ascending, equally spaced `(distance [Å], energy [eV])` pairs keyed by alphabetically ordered element tuples such as `("O", "Si")`. Pair indices follow the species order in `CHEMICAL-SYMBOLS`. For a fresh DAT with that key unset, use the element order in `config.yml` under `element_info` to generate the key and the table references.
-- `sigma` must be a finite positive number. It sets the normal-mode potential weight for all pairs supplied through `tables`.
-- `energy_scale` is required with `tables`. It multiplies the eV values before writing the second column. Use `1.0` for eV or `96.4853321233` for kJ/mol. When scaling table values by `c`, multiply `sigma` by `sqrt(c)` to preserve the intended weight. For the old kJ-per-atom-pair tables, changing `sigma` alone cannot restore trial contributions routed away by the threshold before `U / sigma²` is evaluated. With eV or kJ/mol tables, the Linux v2023.1 `E/kT` output has no physical interpretation.
-- For `partials`, pass `(partial_index, filename, sigma, sigma_mode)` tuples that refer to existing tables in the executable's input units. Pair indices start at 1. The supported modes are `normal`, `master`, and `scalable`.
-- `cutoff` writes `CUTOFF-TAB` in Å under `[ NBPOT ]`. RMC_POT Linux v2023.1 takes the smaller of this setting and each table's final distance and excludes contributions at or beyond that limit. The table values and shifts are used as supplied. See `Source/FNC_POT.cpp:2765` and `Source/HistoSet.cpp:3502–3525`.
-- `temperature` in K is used for the `U/kT` display. With `auto_write=False`, the `.tabpot` files are still written next to the DAT file. Call `write()` to save the DAT.
-
-When migrating a `tables=` call from v0.1.13, set the output energy scale and `sigma` together. The bundled eV example was checked in a completed run with RMC_POT Linux v2023.1. The `.tabpot` files are inputs written by `rmc_util`. Their filename suffix is derived from the table contents, so a different output scale can create another file for the same pair. Check `IND_SIGMA_FILE` in the DAT file for the files used by that run.
-
-For a new calculation, generate the DAT with `RmcPotDat.init(prefer_existing=False)`. With `prefer_existing=True`, the requested tabulated potential must match the saved `[ NBPOT ]` settings and use the referenced table files. The run stops if the settings differ or a referenced table is missing or empty.
-
-{ref}`SHIK table input and bug report <shik-zeolite>`
+Registers existing tables through `partials` or writes computed tables through `tables` with explicit `sigma` and `energy_scale`. `auto_write` controls DAT saving. With `prefer_existing=True`, the saved settings and referenced files are checked and reused. [Tabulated potential setup](../potentials.md#shik-zeolite)
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3546.
+Defined at line 4228.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
@@ -630,37 +623,37 @@ Write equally spaced distances in Å and potential energies. The first line is t
 
 ### `get_cos_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3604.
+Defined at line 4301.
 
 Return angle (COS) constraints. This is an alias of `get_angle_constraints()` and returns the same list of constraint dictionaries.
 
 ### `set_cos_constraint(self, *args: Any, **kwargs: Any) -> int`
 
-Defined at line 3608.
+Defined at line 4308.
 
 Add or update a COS angle constraint. This is an alias of `set_angle_constraint()`; positional and keyword arguments are forwarded unchanged, and the integer result is returned.
 
 ### `get_snc_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3612.
+Defined at line 4323.
 
 Return SNC (Qn) constraints using `get_qn_constraints()`. This alias preserves the underlying list-of-dictionaries representation.
 
 ### `set_snc_constraint(self, *args: Any, **kwargs: Any) -> int`
 
-Defined at line 3616.
+Defined at line 4330.
 
 Set an SNC (Qn) constraint by forwarding all arguments to `set_qn_constraint()`. The return value is the integer returned by the underlying method.
 
 ### `get_lj_potential(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3620.
+Defined at line 4345.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3634.
+Defined at line 4364.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
@@ -670,108 +663,108 @@ Refer to the implementation for detailed semantics, side effects, and return val
 
 ### `get_custom_move(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3692.
+Defined at line 4460.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_custom_move(self, nmoved_atoms: int, custom_lines: Sequence[Union[str, int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3702.
+Defined at line 4475.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_local_invariance(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3724.
+Defined at line 4507.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns a dictionary with the mode, radial bin width, interval entries, and final boundary. Each interval entry is a DAT key and its unparsed value. Returns `None` when absent.
 
 ### `set_local_invariance(self, mode: str, intervals: Sequence[Tuple[Union[int, float], Union[int, float, str], str]], *, r_spacing: Optional[Union[int, float]]=None, end: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3745.
+Defined at line 4534.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Replaces `[ LOCINV ]`. Use one interval with reduced-distance boundaries for `BIN-BASED`, or neighbour fractions for `DISTANCE-BASED`. Running with these settings requires an `_LOCAL_INV` build.
 
 ### `get_non_periodic(self) -> Optional[Tuple[float, bool]]`
 
-Defined at line 3784.
+Defined at line 4587.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns `(sample_radius_in_Å, recentre)` from `[ NOPER ]`, or `None` if the section is missing.
 
 ### `set_non_periodic(self, sample_radius: Union[int, float], *, recentre: bool=False, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3794.
+Defined at line 4605.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Replaces `[ NOPER ]` with the sphere radius in Å and recentering flag. Running with these settings requires an `_NO_PERIODIC` build. Use `RmcPotDat.set_sphere_radius()` to set the associated number density.
 
 ### `get_vibrational_amplitudes(self) -> List[float]`
 
-Defined at line 3813.
+Defined at line 4636.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the Gaussian widths in Å in atom type order, or an empty list when unset.
 
 ### `set_vibrational_amplitudes(self, sigma_values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3823.
+Defined at line 4654.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Replaces `[ VIBRAMP ]` with the Gaussian widths in Å in atom type order. Running with these settings requires an `_VIBR_AMP` build.
 
 ### `get_common_neighbor_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3839.
+Defined at line 4680.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_common_neighbor_constraint(self, index: int, primary_type1: int, primary_type2: int, primary_minimum: Union[int, float], primary_maximum: Union[int, float], secondary: Sequence[Tuple[int, Union[int, float], Union[int, float], Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float, str], *, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3849.
+Defined at line 4695.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_ann_potential_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3897.
+Defined at line 4764.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `set_ann_potential(self, *args: Any, **kwargs: Any) -> None`
 
-Defined at line 3901.
+Defined at line 4771.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
 ### `get_aenet_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 3934.
+Defined at line 4806.
 
 Read the `[ AENET ]` section. Return `None` if the section is absent, otherwise a dictionary containing the atom-type potential files, sigma mode, cutoff, atomic-energy output option, and evaluation interval. Each `IND_ANN-FILE_TYPE-NAME` entry contains `atom_type filename [type_name]`. The section must occur only once and must specify exactly one of `SIGMA`, `SIGMA-MASTER`, or `SIGMA-SCALABLE`; malformed or missing mandatory entries raise `ValueError`.
 
 ### `set_aenet_potential(self, potentials: Sequence[Tuple[int, str, Optional[str]]], sigma: Union[int, float], *, sigma_mode: str='normal', cutoff: Optional[Union[int, float]]=None, write_atomic_energy: bool=False, aenet_step: int=5, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4022.
+Defined at line 4895.
 
 Create or replace the `[ AENET ]` section for the supplied `(atom_type, filename, type_name)` tuples. `type_name=None` omits the explicit type name, allowing RMC_POT to derive it from `[ GENERAL ]` / `CHEMICAL-SYMBOLS`. `sigma_mode` selects `normal`, `master`, or `scalable`; `cutoff=None` uses the cutoff stored in the potential file. `write_atomic_energy` enables per-atom energy output to `*.en`, and `aenet_step` sets the evaluation interval (default 5). The method validates section compatibility, requires at least one potential, positive sigma and cutoff values, and `aenet_step >= 1`; invalid settings raise `ValueError`. `auto_write` controls whether the edited DAT is saved immediately.
 
 ### `add_aenet_potential_file(self, atom_type: int, filename: str, type_name: Optional[str]=None, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4137.
+Defined at line 5005.
 
 Append one atom-type potential-file entry to an existing `[ AENET ]` section. Atom-type indices are 1-based and must be unique. `type_name=None` omits the optional type-name field. Raises `ValueError` if AENET is not configured, the type already exists, or the filename is invalid. `auto_write` controls saving.
 
 ### `remove_aenet_potential_file(self, atom_type: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4199.
+Defined at line 5067.
 
 Remove the potential-file entry for the specified 1-based atom type. Raises `ValueError` if `[ AENET ]` is absent, the type does not exist, or removal would leave the mandatory potential-file list empty. `auto_write` controls saving.
 
 ### `clear_aenet_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4249.
+Defined at line 5117.
 
 Remove the complete `[ AENET ]` section and its ANN-potential settings. `auto_write` controls whether the change is saved immediately.
 
 ## `main() -> None`
 
-Defined at line 4271.
+Defined at line 5139.
 
 Refer to the implementation for detailed semantics, side effects, and return values.

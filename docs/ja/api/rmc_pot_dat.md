@@ -77,6 +77,12 @@ Args:
 
 物理行番号は標準の XRD 1件の固定 DAT に対応します。自由 DAT の三次背景項は、上の setter を呼んでも保持されます。 [DAT と Python の設定例](../tutorial/input_editing.md#xray-dat)
 
+### FNC とトポロジー
+
+固定・自由形式で同じ呼び出しを使えます。 `set_fnc_switch(value, *, opt=None, keep_existing_opt=True, auto_write=None)` でモードを設定し、`get_fnc_switch()` と `get_fnc_options()` で設定を読み取ります。追加オプションの書式とモード切替条件は形式によって異なります。 [形式ごとの違い](../guide/constraints.md#fnc-dat-api)
+
+`get_fnc_distance_ranges(fnc_name=None)` は、1 始まりの制約タイプ番号を `(下限, 上限)` [Å] に対応付けた辞書を返します。 `set_fnc_distance_ranges(ranges, fnc_name=None)` は、指定タイプの範囲を同じ `.fnc` に即時保存します。 `fnc_name` の省略時は現在の構成名を使います。ペア自体の追加や削除には [FNC ファイル API](rmc_pot_dat_fnc.md) を使います。
+
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
 指定した球半径 [Å] と初期配置の中心合わせを DAT に設定し、原子系 CFG v3 の総原子数から球密度も書きます。球内に収まるかは RMC_POT が実行時に座標を検査します。同じ呼び出しで固定・自由の両形式を設定します。固定形式の自動配置は、追加の拘束レコードがない実験0件・標準X線1件に対応します。
@@ -108,17 +114,17 @@ Notes:
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 25 | RmcPotDat ラッパーを生成する。 |
-| `set_free_format()` | 55 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
-| `set_cfg_name()` | 71 | 読み書き対象の構成名を変更する。 |
-| `init()` | 82 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
-| `set_exp_filename()` | 163 | 実験ファイル、列順、使用点範囲を指定する。 |
-| `set_xray_weights()` | 222 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
-| `is_free_format()` | 540 | 現在使用中の実体が自由形式かどうかを返す。 |
+| `__init__()` | 37 | RmcPotDat ラッパーを生成する。 |
+| `set_free_format()` | 67 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
+| `set_cfg_name()` | 83 | 読み書き対象の構成名を変更する。 |
+| `init()` | 94 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
+| `set_exp_filename()` | 173 | 実験ファイル、列順、使用点範囲を指定する。 |
+| `set_xray_weights()` | 232 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
+| `is_free_format()` | 562 | 現在使用中の実体が自由形式かどうかを返す。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：565 行
+- 定義位置：587 行
 - 説明：自由形式 DAT を選択し、基本設定を書き込む利用例。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -126,7 +132,7 @@ Notes:
 
 ### `RmcPotDat.__init__`
 
-| 引数 | 型注釈 |
+__init__| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `config` | `Optional[Config]` |
@@ -139,7 +145,7 @@ Notes:
 
 ### `RmcPotDat.set_free_format`
 
-| 引数 | 型注釈 |
+set_free_format| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `use_free_format` | `bool` |
@@ -148,7 +154,7 @@ Notes:
 
 ### `RmcPotDat.set_cfg_name`
 
-| 引数 | 型注釈 |
+set_cfg_name| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
@@ -157,7 +163,7 @@ Notes:
 
 ### `RmcPotDat.init`
 
-| 引数 | 型注釈 |
+init| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `use_free_format` | `Optional[bool]` |
@@ -167,7 +173,7 @@ Notes:
 
 ### `RmcPotDat.is_free_format`
 
-| 引数 | 型注釈 |
+is_free_format| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
@@ -175,7 +181,7 @@ Notes:
 
 ### `main`
 
-| 引数 | 型注釈 |
+main| 引数 | 型注釈 |
 |---|---|
 | （なし） | — |
 

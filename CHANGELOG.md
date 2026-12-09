@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.25
+
+- **Clarified the free-format DAT API.** The reference now documents zero-based experiment indices and one-based data point numbers, the units of save intervals and bond-angle distribution widths, and return values and exceptions for missing settings. [Free-format DAT API](docs/en/api/rmc_pot_dat_free.md)
+- **Aligned the FNC documentation for fixed and free DAT.** It covers the shared methods, switching between distance FNC and TOP, handling additional options, and where updates to distance ranges are saved. The FNC file reference also explains atom numbering, constraint types, and reciprocal pair entries. API signatures and input file behavior are unchanged. [FNC setup](docs/en/guide/constraints.md#fnc-dat-api) · [FNC file API](docs/en/api/rmc_pot_dat_fnc.md)
+- The README and Pages describe the role of `rmc_util` in standalone runs and coupled RMC–DFT calculations, alongside the responsibilities of `rmc_dft` and `vasp_util`. [RMC–DFT goals and design](docs/en/guide/architecture.md#rmc-dft-design)
+- Added a commented example selecting the non-periodic executable `rmcp_nop.exe` in the bundled configuration. [Compile options](README.md#rmc-pot-build-options)
+
 ## v0.1.24
 
 - Bundled three commands for CIF-to-VASP, CFG-to-POSCAR, and POSCAR-to-CFG conversion. On POSIX, `rmc_util install` adds execute permissions to every Python script it copies. [Conversion commands](docs/en/guide/installation.md#structure-conversion)

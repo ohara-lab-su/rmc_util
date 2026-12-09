@@ -61,7 +61,7 @@ if sys.argv[1:2] == ["install"]:
 
 setup(
     name="rmc-util",
-    version="0.1.24",
+    version="0.1.25",
     description="Python toolkit for RMC_POT input preparation, calculation automation, and result analysis.",
     python_requires=">=3.6",
     package_dir={"": "src"},
