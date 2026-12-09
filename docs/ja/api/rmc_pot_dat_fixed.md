@@ -650,65 +650,37 @@ Args:
     sigma (float): 標準偏差（σ）。
     auto_write (bool | None): True で即時保存。
 
-### `get_flag_15(self)`
+### `get_renorm(self)`
 
-15 行目（boolean flag 1）を取得する。
+振幅の再規格化の有効状態を返す。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
 
-Notes:
-    - ブール値 (.true./.false.)。
-      通常は S(Q) のバックグラウンド補正や平滑化の有無を指定する。
+### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-Returns:
-    bool: True の場合は有効化。
+振幅の再規格化を設定する。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
 
-### `set_flag_15(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `get_constant_background(self)`
 
-15 行目（boolean flag 1）を設定する。
+定数背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理16行目に対応する。
 
-### `get_flag_16(self)`
+### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-16 行目（boolean flag 2）を取得する。
+定数背景補正を設定する。標準の X 線1件の固定形式 DAT では物理16行目に対応する。
 
-Notes:
-    - ブール値 (.true./.false.)。
-      データ重み付けを行うかどうかを示すことが多い。
+### `get_linear_background(self)`
 
-Returns:
-    bool: True の場合は有効化。
+一次背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理17行目に対応する。
 
-### `set_flag_16(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-16 行目（boolean flag 2）を設定する。
+一次背景補正を設定する。標準の X 線1件の固定形式 DAT では物理17行目に対応する。
 
-### `get_flag_17(self)`
+### `get_quadratic_background(self)`
 
-17 行目（boolean flag 3）を取得する。
+二次背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理18行目に対応する。
 
-Notes:
-    - ブール値 (.true./.false.)。
-      追加オプション（誤差正規化・スムージングなど）を制御する場合がある。
+### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-Returns:
-    bool: True の場合は有効化。
-
-### `set_flag_17(self, value: bool, *, auto_write: Optional[bool]=None)`
-
-17 行目（boolean flag 3）を設定する。
-
-### `get_flag_18(self)`
-
-18 行目（boolean flag 4）を取得する。
-
-Notes:
-    - ブール値 (.true./.false.)。
-      一般的に、データ処理や誤差解析の補助機能をオン/オフする。
-
-Returns:
-    bool: True の場合は有効化。
-
-### `set_flag_18(self, value: bool, *, auto_write: Optional[bool]=None)`
-
-18 行目（boolean flag 4）を設定する。
+二次背景補正を設定する。標準の X 線1件の固定形式 DAT では物理18行目に対応する。
 
 ### `get_angle_constraint_count(self)`
 
@@ -1026,14 +998,14 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `set_scale_factor()` | 1294 | 標準 X 線1件の物理13行目に減算定数を設定する。 |
 | `get_sigma_factor()` | 1299 | 14 行目（standard deviation / temperature factor）を取得する。 |
 | `set_sigma_factor()` | 1327 | 14 行目（standard deviation / temperature factor）を設定する。 |
-| `get_flag_15()` | 1343 | 15 行目（boolean flag 1）を取得する。 |
-| `set_flag_15()` | 1356 | 15 行目（boolean flag 1）を設定する。 |
-| `get_flag_16()` | 1365 | 16 行目（boolean flag 2）を取得する。 |
-| `set_flag_16()` | 1378 | 16 行目（boolean flag 2）を設定する。 |
-| `get_flag_17()` | 1387 | 17 行目（boolean flag 3）を取得する。 |
-| `set_flag_17()` | 1400 | 17 行目（boolean flag 3）を設定する。 |
-| `get_flag_18()` | 1409 | 18 行目（boolean flag 4）を取得する。 |
-| `set_flag_18()` | 1422 | 18 行目（boolean flag 4）を設定する。 |
+| `get_renorm()` | 1364 | 振幅の再規格化 |
+| `set_renorm()` | 1371 | 振幅の再規格化 |
+| `get_constant_background()` | 1384 | 定数背景補正 |
+| `set_constant_background()` | 1391 | 定数背景補正 |
+| `get_linear_background()` | 1404 | 一次背景補正 |
+| `set_linear_background()` | 1411 | 一次背景補正 |
+| `get_quadratic_background()` | 1424 | 二次背景補正 |
+| `set_quadratic_background()` | 1431 | 二次背景補正 |
 | `get_angle_constraint_count()` | 1431 | 19 行目（number of cos. distr of bond angles constraint）を取得する。 |
 | `set_angle_constraint_count()` | 1444 | 19 行目（角度制約数）を設定する。 |
 | `get_coord_constraint_count()` | 1453 | 20 行目（number of coordination constraints）を取得する。 |
@@ -1441,33 +1413,15 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1327`。
 
-### `RmcPotDatFixed.get_flag_15`
+### `RmcPotDatFixed.get_renorm`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed(10).py:1343`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1364`。
 
-### `RmcPotDatFixed.set_flag_15`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `value` | `bool` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1356`。
-
-### `RmcPotDatFixed.get_flag_16`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed(10).py:1365`。
-
-### `RmcPotDatFixed.set_flag_16`
+### `RmcPotDatFixed.set_renorm`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1475,35 +1429,17 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1378`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1371`。
 
-### `RmcPotDatFixed.get_flag_17`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed(10).py:1387`。
-
-### `RmcPotDatFixed.set_flag_17`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `value` | `bool` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1400`。
-
-### `RmcPotDatFixed.get_flag_18`
+### `RmcPotDatFixed.get_constant_background`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed(10).py:1409`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1384`。
 
-### `RmcPotDatFixed.set_flag_18`
+### `RmcPotDatFixed.set_constant_background`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1511,7 +1447,43 @@ _VIBR_AMP 有効時の fixed-format sigma 行を設定する。
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:1422`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1391`。
+
+### `RmcPotDatFixed.get_linear_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1404`。
+
+### `RmcPotDatFixed.set_linear_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+| `value` | `bool` |
+| `auto_write` | `Optional[bool]` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1411`。
+
+### `RmcPotDatFixed.get_quadratic_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1424`。
+
+### `RmcPotDatFixed.set_quadratic_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+| `value` | `bool` |
+| `auto_write` | `Optional[bool]` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_fixed.py:1431`。
 
 ### `RmcPotDatFixed.get_angle_constraint_count`
 

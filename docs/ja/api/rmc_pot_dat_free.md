@@ -356,37 +356,37 @@ Notes:
 
 最初の ``[ EXP ]`` の ``SIGMA`` を設定する。
 
-### `get_flag_15(self)`
+### `get_renorm(self)`
 
-固定形式15行目に対応する ``RENORM`` を返す。
+振幅の再規格化の有効状態を返す。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
 
-### `set_flag_15(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-固定形式15行目に対応する ``RENORM`` を設定する。
+振幅の再規格化を設定する。標準の X 線1件の固定形式 DAT では物理15行目に対応する。
 
-### `get_flag_16(self)`
+### `get_constant_background(self)`
 
-固定形式16行目に対応する定数項補正フラグを返す。
+定数背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理16行目に対応する。
 
-### `set_flag_16(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-固定形式16行目に対応する定数項補正フラグを設定する。
+定数背景補正を設定する。標準の X 線1件の固定形式 DAT では物理16行目に対応する。
 
-### `get_flag_17(self)`
+### `get_linear_background(self)`
 
-固定形式17行目に対応する一次項補正フラグを返す。
+一次背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理17行目に対応する。
 
-### `set_flag_17(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-固定形式17行目に対応する一次項補正フラグを設定する。
+一次背景補正を設定する。標準の X 線1件の固定形式 DAT では物理17行目に対応する。
 
-### `get_flag_18(self)`
+### `get_quadratic_background(self)`
 
-固定形式18行目に対応する二次項補正フラグを返す。
+二次背景補正の有効状態を返す。標準の X 線1件の固定形式 DAT では物理18行目に対応する。
 
-### `set_flag_18(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None)`
 
-固定形式18行目に対応する二次項補正フラグを設定する。
+二次背景補正を設定する。標準の X 線1件の固定形式 DAT では物理18行目に対応する。
 
 ### `get_angle_constraint_count(self)`
 
@@ -1046,14 +1046,14 @@ Notes:
 | `set_scale_factor()` | 1190 | 固定形式13行目に対応する \`\`CONST-SUBTRACT\`\` を設定する。 |
 | `get_sigma_factor()` | 1203 | 最初の \`\`[ EXP ]\`\` の \`\`SIGMA\`\` を返す。 |
 | `set_sigma_factor()` | 1217 | 最初の \`\`[ EXP ]\`\` の \`\`SIGMA\`\` を設定する。 |
-| `get_flag_15()` | 1267 | 固定形式15行目に対応する \`\`RENORM\`\` を返す。 |
-| `set_flag_15()` | 1275 | 固定形式15行目に対応する \`\`RENORM\`\` を設定する。 |
-| `get_flag_16()` | 1286 | 固定形式16行目に対応する定数項補正フラグを返す。 |
-| `set_flag_16()` | 1290 | 固定形式16行目に対応する定数項補正フラグを設定する。 |
-| `get_flag_17()` | 1294 | 固定形式17行目に対応する一次項補正フラグを返す。 |
-| `set_flag_17()` | 1298 | 固定形式17行目に対応する一次項補正フラグを設定する。 |
-| `get_flag_18()` | 1302 | 固定形式18行目に対応する二次項補正フラグを返す。 |
-| `set_flag_18()` | 1306 | 固定形式18行目に対応する二次項補正フラグを設定する。 |
+| `get_renorm()` | 1331 | 振幅の再規格化 |
+| `set_renorm()` | 1342 | 振幅の再規格化 |
+| `get_constant_background()` | 1356 | 定数背景補正 |
+| `set_constant_background()` | 1363 | 定数背景補正 |
+| `get_linear_background()` | 1375 | 一次背景補正 |
+| `set_linear_background()` | 1382 | 一次背景補正 |
+| `get_quadratic_background()` | 1394 | 二次背景補正 |
+| `set_quadratic_background()` | 1401 | 二次背景補正 |
 | `get_angle_constraint_count()` | 1310 | \`\`[ COS ]\`\` セクション数を返す。 |
 | `set_angle_constraint_count()` | 1314 | 固定形式互換で角度制約数を設定する。 |
 | `get_coord_constraint_count()` | 1341 | \`\`[ COORD ]\`\` セクション数を返す。 |
@@ -1559,33 +1559,15 @@ Notes:
 
 戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1217`。
 
-### `RmcPotDatFree.get_flag_15`
+### `RmcPotDatFree.get_renorm`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1267`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1331`。
 
-### `RmcPotDatFree.set_flag_15`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `value` | `bool` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1275`。
-
-### `RmcPotDatFree.get_flag_16`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1286`。
-
-### `RmcPotDatFree.set_flag_16`
+### `RmcPotDatFree.set_renorm`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1593,35 +1575,17 @@ Notes:
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1290`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1342`。
 
-### `RmcPotDatFree.get_flag_17`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1294`。
-
-### `RmcPotDatFree.set_flag_17`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `value` | `bool` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1298`。
-
-### `RmcPotDatFree.get_flag_18`
+### `RmcPotDatFree.get_constant_background`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1302`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1356`。
 
-### `RmcPotDatFree.set_flag_18`
+### `RmcPotDatFree.set_constant_background`
 
 | 引数 | 型注釈 |
 |---|---|
@@ -1629,7 +1593,43 @@ Notes:
 | `value` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1306`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1363`。
+
+### `RmcPotDatFree.get_linear_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1375`。
+
+### `RmcPotDatFree.set_linear_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+| `value` | `bool` |
+| `auto_write` | `Optional[bool]` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1382`。
+
+### `RmcPotDatFree.get_quadratic_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1394`。
+
+### `RmcPotDatFree.set_quadratic_background`
+
+| 引数 | 型注釈 |
+|---|---|
+| `self` | `指定なし` |
+| `value` | `bool` |
+| `auto_write` | `Optional[bool]` |
+
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1401`。
 
 ### `RmcPotDatFree.get_angle_constraint_count`
 

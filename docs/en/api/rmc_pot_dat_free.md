@@ -250,53 +250,37 @@ Defined at line 1217.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_flag_15(self) -> bool`
+### `get_renorm(self) -> bool`
 
-Defined at line 1267.
+Returns whether amplitude renormalization is enabled. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+### `set_renorm(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-### `set_flag_15(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+Enables or disables amplitude renormalization. This setting corresponds to physical line 15 in the standard fixed-format DAT for one XRD dataset.
 
-Defined at line 1275.
+### `get_constant_background(self) -> bool`
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns whether constant background correction is enabled. This setting corresponds to physical line 16 in the standard fixed-format DAT for one XRD dataset.
 
-### `get_flag_16(self) -> bool`
+### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1286.
+Enables or disables constant background correction. This setting corresponds to physical line 16 in the standard fixed-format DAT for one XRD dataset.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+### `get_linear_background(self) -> bool`
 
-### `set_flag_16(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
+Returns whether linear background correction is enabled. This setting corresponds to physical line 17 in the standard fixed-format DAT for one XRD dataset.
 
-Defined at line 1290.
+### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Enables or disables linear background correction. This setting corresponds to physical line 17 in the standard fixed-format DAT for one XRD dataset.
 
-### `get_flag_17(self) -> bool`
+### `get_quadratic_background(self) -> bool`
 
-Defined at line 1294.
+Returns whether quadratic background correction is enabled. This setting corresponds to physical line 18 in the standard fixed-format DAT for one XRD dataset.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-### `set_flag_17(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
-
-Defined at line 1298.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `get_flag_18(self) -> bool`
-
-Defined at line 1302.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
-
-### `set_flag_18(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
-
-Defined at line 1306.
-
-Refer to the implementation for detailed semantics, side effects, and return values.
+Enables or disables quadratic background correction. This setting corresponds to physical line 18 in the standard fixed-format DAT for one XRD dataset.
 
 ### `get_angle_constraint_count(self) -> int`
 

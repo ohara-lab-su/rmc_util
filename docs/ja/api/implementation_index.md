@@ -95,14 +95,14 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_scale_factor()`（定義行 1284）
   - `get_sigma_factor()`（定義行 1299）
   - `set_sigma_factor()`（定義行 1327）
-  - `get_flag_15()`（定義行 1343）
-  - `set_flag_15()`（定義行 1356）
-  - `get_flag_16()`（定義行 1365）
-  - `set_flag_16()`（定義行 1378）
-  - `get_flag_17()`（定義行 1387）
-  - `set_flag_17()`（定義行 1400）
-  - `get_flag_18()`（定義行 1409）
-  - `set_flag_18()`（定義行 1422）
+  - `get_renorm()`（定義行 1364）
+  - `set_renorm()`（定義行 1371）
+  - `get_constant_background()`（定義行 1384）
+  - `set_constant_background()`（定義行 1391）
+  - `get_linear_background()`（定義行 1404）
+  - `set_linear_background()`（定義行 1411）
+  - `get_quadratic_background()`（定義行 1424）
+  - `set_quadratic_background()`（定義行 1431）
   - `get_angle_constraint_count()`（定義行 1431）
   - `set_angle_constraint_count()`（定義行 1444）
   - `get_coord_constraint_count()`（定義行 1453）
@@ -222,14 +222,14 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_scale_factor()`（定義行 1190）
   - `get_sigma_factor()`（定義行 1203）
   - `set_sigma_factor()`（定義行 1217）
-  - `get_flag_15()`（定義行 1267）
-  - `set_flag_15()`（定義行 1275）
-  - `get_flag_16()`（定義行 1286）
-  - `set_flag_16()`（定義行 1290）
-  - `get_flag_17()`（定義行 1294）
-  - `set_flag_17()`（定義行 1298）
-  - `get_flag_18()`（定義行 1302）
-  - `set_flag_18()`（定義行 1306）
+  - `get_renorm()`（定義行 1331）
+  - `set_renorm()`（定義行 1342）
+  - `get_constant_background()`（定義行 1356）
+  - `set_constant_background()`（定義行 1363）
+  - `get_linear_background()`（定義行 1375）
+  - `set_linear_background()`（定義行 1382）
+  - `get_quadratic_background()`（定義行 1394）
+  - `set_quadratic_background()`（定義行 1401）
   - `get_angle_constraint_count()`（定義行 1310）
   - `set_angle_constraint_count()`（定義行 1314）
   - `get_coord_constraint_count()`（定義行 1341）

@@ -62,6 +62,21 @@ Opening an existing DAT preserves its values. Config supplies defaults when crea
 
 `True` selects calculation in RMC_POT. `False` (the default) selects the coefficient columns in the experimental file. Fixed-format calls warn and preserve the existing setting. Use `set_xray_weights()` to validate or select file columns. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients.
 
+<a id="xray-fit-corrections"></a>
+
+### X-ray amplitude and background corrections
+
+Fixed and free format use the same getters and setters. Pass `True` to enable a setting or `False` to disable it. If you specify `auto_write=False`, call `write()` after editing.
+
+| Setting | Fixed DAT physical line | First `[ EXP ]` in free DAT | Names removed in v0.1.23 | Current names |
+| --- | --- | --- | --- | --- |
+| Amplitude renormalization | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_renorm()` / `set_renorm()` |
+| Constant background | 16 | First value in `POLY-BACK-FLAGS` | `get_flag_16()` / `set_flag_16()` | `get_constant_background()` / `set_constant_background()` |
+| Linear background | 17 | Second value in `POLY-BACK-FLAGS` | `get_flag_17()` / `set_flag_17()` | `get_linear_background()` / `set_linear_background()` |
+| Quadratic background | 18 | Third value in `POLY-BACK-FLAGS` | `get_flag_18()` / `set_flag_18()` | `get_quadratic_background()` / `set_quadratic_background()` |
+
+The physical line numbers apply to the standard fixed DAT with one XRD dataset. These setters preserve the cubic background term in free DAT. [DAT and Python examples](../tutorial/input_editing.md#xray-dat)
+
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
 Set the radius in Å and the initial centering option, and write the sphere density calculated from the atom count in the atomic CFG v3 file. RMC_POT checks at startup whether the coordinates fit inside the sphere. Use this operation for either DAT format. Automatic fixed-format placement supports zero datasets and the standard one-XRD layout without additional constraint records.

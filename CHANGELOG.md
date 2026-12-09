@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.23
+
+- **API change.** Fixed and free DAT now use the same getter and setter names for X-ray amplitude renormalization and constant, linear, and quadratic background correction. Removed the numbered methods for these four settings, which correspond to physical lines 15–18 in the standard fixed DAT with one XRD dataset. [Migration table](docs/en/api/rmc_pot_dat.md#xray-fit-corrections)
+- Updated the English and Japanese README and Pages examples for fixed DAT, free DAT, and Python. In-memory checks covered getters, setters, DAT output, and preservation of the free-format cubic background term for fixed format and free `#002` and `#003`.
+
 ## v0.1.22
 
 - **Added direct setup for Python 3.6.** `python3.6 setup.py install` installs seven templates and a standalone `rmc_util` command that does not import the package. Listing, bulk and individual deployment, skipping existing files, and overwriting with `--force` work as before. [Setup instructions](README.md#python36-setup)

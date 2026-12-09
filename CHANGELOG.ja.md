@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.23
+
+- **API 変更。** X 線の振幅再規格化と定数・一次・二次背景補正に、固定・自由 DAT 共通の getter・setter を追加しました。標準の XRD 1件の固定 DAT で物理15〜18行目に対応する番号付き getter・setter は削除しました。 [旧名からの置き換え](docs/ja/api/rmc_pot_dat.md#xray-fit-corrections)
+- 日英の README と Pages に、固定 DAT・自由 DAT と Python の設定の対応を記載しました。固定形式と自由形式 `#002`・`#003` で、設定・取得、DAT 出力、自由形式の三次背景項の保持を Python のメモリ上で確認しました。
+
 ## v0.1.22
 
 - **Python 3.6 向けの直接セットアップを追加。** `python3.6 setup.py install` で、パッケージ本体を import しない `rmc_util` コマンドと7件のテンプレートを配置します。一覧表示、全件・個別の配置、既存ファイルのスキップと `--force` による上書きは従来どおりです。 [セットアップ手順](README.ja.md#python36-setup)
