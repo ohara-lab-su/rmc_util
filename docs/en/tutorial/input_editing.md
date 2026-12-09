@@ -128,7 +128,7 @@ The format-specific implementations are organized in `rmc_pot_dat_fixed` and `rm
 
 For complete parameter examples, including different atom-type counts and structural constraints, see [Calculation parameters](configure.md) and [Structural constraints](constraints.md). The [API reference](../api/rmc_pot_dat.md) documents the Python interface, while the [RMC_POT input reference](../reference/rmcpot_input_explained.md) describes the file specification.
 
-For direct fixed- and free-format edits and Python setup for a non-periodic sphere, see the {ref}`non-periodic input guide <noper>`.
+For a non-periodic sphere, see the [radius and density calculations](../guide/input.md#noper-calculation) and the [fixed DAT, free DAT, and Python mapping](../guide/input.md#noper-dat-python).
 
 <a id="xray-dat"></a>
 
@@ -177,7 +177,7 @@ When `READ-COEFFS` is omitted, `#002` reads file weights and `#003` calculates w
 
 The DAT selects how coefficients are obtained and supplies the chemical symbols. When calculation is selected, RMC_POT computes the coefficients at each Q during the run from atomic scattering factors and the CFG type concentrations.
 
-### Register weights with Python
+### Use file weights with Python
 
 This example opens an existing one-XRD DAT. For newly generated input, call the same setter after preparing the XRD block.
 
@@ -191,8 +191,14 @@ dat.set_exp_range(1, 1065, auto_write=False)
 dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # Constant to subtract.
 dat.set_sigma_factor(0.01, auto_write=False)
+dat.set_flag_15(False, auto_write=False)  # Amplitude renormalization.
+dat.set_flag_16(False, auto_write=False)  # Constant background.
+dat.set_flag_17(False, auto_write=False)  # Linear background.
+dat.set_flag_18(False, auto_write=False)  # Quadratic background.
 dat.write()
 ```
+
+The bundled templates enable the constant background. These four calls explicitly disable amplitude renormalization and the background terms to match the direct editing examples.
 
 With no options, `set_exp_filename()` references all original columns in file order and preserves the DAT point range. Set the point range used by RMC_POT with `set_exp_range()`. `columns` writes the selected columns to a separate file and keeps the original point indices.
 
@@ -208,7 +214,19 @@ dat.set_exp_filename("reversed.xsq")
 dat.set_xray_weights(weight_columns=(3, 2, 1))
 ```
 
-`columns` counts from the start of the original file. `weight_columns` counts from column 3 of the file currently referenced by the DAT, including any previous column changes. It keeps Q and the measurement column in place. Use `set_calculated_xray_weights(True)` for calculated coefficients in free format. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients. The coefficient columns remain in the experimental file. `exp_index` counts all experimental datasets and `xrd_index` counts only XRD datasets, both from zero.
+`columns` counts from the start of the original file. `weight_columns` counts from column 3 of the file currently referenced by the DAT, including any previous column changes. It keeps Q and the measurement column in place. `exp_index` counts all experimental datasets and `xrd_index` counts only XRD datasets, both from zero.
+
+### Switch to coefficients calculated by RMC_POT in free format
+
+Continue from the one-XRD example above. The calls correspond to `CHEMICAL-SYMBOLS = Ni Fe` in `[ GENERAL ]` and `READ-COEFFS = 0` in the XRD block. The switch also works after explicitly selecting the right-hand columns, and the same experimental file stays in use.
+
+```python
+dat.set_element_info(["Ni", "Fe"])  # CFG type order
+dat.set_calculated_xray_weights(True)
+dat.write()
+```
+
+Call `dat.set_calculated_xray_weights(False)` and `dat.write()` to return to the right-hand columns, equivalent to `READ-COEFFS = 1`. Use `dat.set_xray_weights()` to validate or select the weight columns. Fixed format uses the right-hand columns and logs a warning if the switch is called.
 
 **Second-column convention.** For a standard build, subtract 1 if column 2 contains `S(Q)`, or 0 if it already contains `S(Q)-1`. Apply this shift once. For a binary built with `MULQ=0`, prepare `Q[S(Q)-1]` before fitting.
 

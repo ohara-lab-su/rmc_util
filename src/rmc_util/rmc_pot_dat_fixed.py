@@ -1362,16 +1362,7 @@ class RmcPotDatFixed:
         self.set_line(14, self._fmt_number(sigma), auto_write=auto_write)
 
     def get_flag_15(self) -> bool:
-        """
-        15 行目（boolean flag 1）を取得する。
-
-        Notes:
-            - ブール値 (.true./.false.)。
-              通常は S(Q) のバックグラウンド補正や平滑化の有無を指定する。
-
-        Returns:
-            bool: True の場合は有効化。
-        """
+        """標準の X 線1件の DAT で物理15行目の振幅の再規格化が有効か返す。"""
         return self.get_line(15).strip().lower().startswith(".t")
 
     def set_flag_15(
@@ -1380,20 +1371,11 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """15 行目（boolean flag 1）を設定する。"""
+        """標準の X 線1件の DAT で物理15行目の振幅の再規格化を設定する。"""
         self.set_line(15, self._to_bool_token(value), auto_write=auto_write)
 
     def get_flag_16(self) -> bool:
-        """
-        16 行目（boolean flag 2）を取得する。
-
-        Notes:
-            - ブール値 (.true./.false.)。
-              データ重み付けを行うかどうかを示すことが多い。
-
-        Returns:
-            bool: True の場合は有効化。
-        """
+        """標準の X 線1件の DAT で物理16行目の定数背景補正が有効か返す。"""
         return self.get_line(16).strip().lower().startswith(".t")
 
     def set_flag_16(
@@ -1402,20 +1384,11 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """16 行目（boolean flag 2）を設定する。"""
+        """標準の X 線1件の DAT で物理16行目の定数背景補正を設定する。"""
         self.set_line(16, self._to_bool_token(value), auto_write=auto_write)
 
     def get_flag_17(self) -> bool:
-        """
-        17 行目（boolean flag 3）を取得する。
-
-        Notes:
-            - ブール値 (.true./.false.)。
-              追加オプション（誤差正規化・スムージングなど）を制御する場合がある。
-
-        Returns:
-            bool: True の場合は有効化。
-        """
+        """標準の X 線1件の DAT で物理17行目の一次背景補正が有効か返す。"""
         return self.get_line(17).strip().lower().startswith(".t")
 
     def set_flag_17(
@@ -1424,20 +1397,11 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """17 行目（boolean flag 3）を設定する。"""
+        """標準の X 線1件の DAT で物理17行目の一次背景補正を設定する。"""
         self.set_line(17, self._to_bool_token(value), auto_write=auto_write)
 
     def get_flag_18(self) -> bool:
-        """
-        18 行目（boolean flag 4）を取得する。
-
-        Notes:
-            - ブール値 (.true./.false.)。
-              一般的に、データ処理や誤差解析の補助機能をオン/オフする。
-
-        Returns:
-            bool: True の場合は有効化。
-        """
+        """標準の X 線1件の DAT で物理18行目の二次背景補正が有効か返す。"""
         return self.get_line(18).strip().lower().startswith(".t")
 
     def set_flag_18(
@@ -1446,7 +1410,7 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """18 行目（boolean flag 4）を設定する。"""
+        """標準の X 線1件の DAT で物理18行目の二次背景補正を設定する。"""
         self.set_line(18, self._to_bool_token(value), auto_write=auto_write)
 
     def get_angle_constraint_count(self) -> int:

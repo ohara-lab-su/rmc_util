@@ -10,6 +10,24 @@ pip install rmc-util
 
 To install from a source checkout, run `pip install .` at the repository root. RMC_UTIL is a Python library for preparing RMC_POT inputs, running calculations, and analyzing results. **This command does not install the RMC_POT calculation executable.** The RMC_POT executable, experimental data, and initial atomic configuration must be prepared separately.
 
+<a id="rmc-pot-build-options"></a>
+
+## RMC_POT compile options
+
+Unpack the Linux distribution sources for RMC_POT v2023.1 and run the appropriate command in its `Source/` directory. The executable names below apply when each option is specified on its own.
+
+| Calculation | Linux build command | Enabled macro | Executable |
+| --- | --- | --- | --- |
+| Non-periodic spherical sample | `make NOPER=0` | `_NO_PERIODIC` | `rmcp_nop.exe` |
+| Qn / SNC (second-neighbor coordination constraint) | `make AGC=0` | `_ADVANCED_GEOM_CONST` | `rmcp_agc.exe` |
+| Pretrained AENET | `make AENET=0` | `_AENET` | `rmcp_ann.exe` |
+
+In the supplied Makefile, passing an option with `=0` enables the feature. When changing options in the same `Source/` directory, run `make clean` first to remove the previous object files. To use the bundled launcher, set `rmc_bin` in `config.yml` to the path of the resulting executable.
+
+- **Non-periodic runs.** Check for `_NO_PERIODIC option is ON` at startup. Both fixed and free DAT formats are supported. [Radius and density settings](input.md#noper)
+- **Qn / SNC runs.** Check for `_ADVANCED_GEOM_CONST option is ON` at startup. Use `[ SNC ]` in a free-format DAT or `set_qn_constraint()` in Python. This build also enables common-neighbor and bond-valence sum constraints. [SNC in DAT and Python](../tutorial/constraints.md#snc-dat)
+- **AENET runs.** Check for `AENET option is ON` at startup. The supplied Makefile uses `LIB_AENET` to link `libaenet.a`, `liblbfgsb.a`, the Fortran runtime, and BLAS. The v2023.1 AENET build requires `[ AENET ]`. [AENET in DAT and Python](../tutorial/constraints.md#aenet-dat)
+
 ## What `rmc_util install` does
 
 `rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, and the four plotting scripts to the current directory.

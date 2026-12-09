@@ -59,10 +59,6 @@ READ-COEFFS = 1
 class RmcPotDatFree:
     """RMC_POT 自由形式 ``*.dat`` をセクション／キーワード単位で扱う。
 
-    # 実行バイナリが _ADVANCED_GEOM_CONST を有効に置く必要がある
-    # make AGC=0
-    # が必要となる
-
     Attributes:
         直接公開する属性はない。設定値は既存の getter/setter または
         自由形式固有の ``get()``, ``set()``, ``add()`` を通して操作する。

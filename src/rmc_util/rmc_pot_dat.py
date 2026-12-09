@@ -464,6 +464,10 @@ class RmcPotDat:
         Args:
             sphere_radius_angstrom: 密度を求める球半径 [Å]。
             auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
+
+        Notes:
+            DAT の半径欄は保持する。RMC_POT v2023.1 では数密度と半径の
+            不一致が許容差を超えると、実行時に数密度から有効半径を決め直す。
         """
         density = self._sphere_number_density(sphere_radius_angstrom)
         self._ensure_initialized().set_density(density, auto_write=auto_write)
@@ -484,6 +488,8 @@ class RmcPotDat:
 
         Notes:
             密度は原子系 CFG v3 の総原子数と指定球半径から求める。
+            原子座標を読むのは RMC_POT の実行時。球に収まらない場合は、
+            RMC_POT が有効半径を保って全原子の座標を一律に縮める。
             固定形式の自動配置は、追加の拘束レコードがない実験0件または
             標準の X 線1件の入力に対応する。
             実行には NOPER ビルドを選び、動径ビン幅・シフト・xmax を別途設定する。

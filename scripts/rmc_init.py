@@ -127,7 +127,7 @@ def run_rmc_init(
     # DAT に半径が設定済みで、密度だけをその半径から計算し直す場合の例。
     # rmc_dat.set_density_from_sphere_radius(25.0)
     # 球の数密度を明示する場合は、同じ半径・原子数で求めた値を使う。
-    # 半径も同時に設定する場合、この明示指定は set_sphere_radius() の後に置く。
+    # 半径も同時に設定する場合は、次の行を下の set_sphere_radius() の直後へ移して有効にする。
     # rmc_dat.set_density(0.082337855)  # 半径 25 Å、5389 原子の場合。
 
     ###################################
@@ -297,6 +297,7 @@ def run_rmc_init(
     # この設定例は X 線データ1件用。実験0件の公式固定例は本体を直接起動する。
     # 固定・自由とも球半径 [Å] を指定する。recentre=True で初期配置を中心に寄せる。
     # CFG の原子数とこの半径から求めた数密度も一緒に DAT へ書く。
+    # 球外に原子があると、RMC_POT は半径を保ち、全原子の座標を一律に縮める。
     # rmc_dat.set_sphere_radius(25.0, recentre=False)
 
     ###################################
@@ -331,6 +332,13 @@ def run_rmc_init(
 
     # --- X 線実験値の基準 ---
     # rmc_dat.set_scale_factor(1.0)  # 第2列が S(Q) なら1を引く。S(Q)-1 なら0を指定する。
+
+    # --- X 線の振幅・背景補正 ---
+    # README の Ni–Fe 例と同じ条件にする場合は、次の4行を有効にする。
+    # rmc_dat.set_flag_15(False)  # 振幅の再規格化
+    # rmc_dat.set_flag_16(False)  # 定数背景（配布テンプレートでは有効）
+    # rmc_dat.set_flag_17(False)  # 一次背景
+    # rmc_dat.set_flag_18(False)  # 二次背景
 
     ###################################
     # swap

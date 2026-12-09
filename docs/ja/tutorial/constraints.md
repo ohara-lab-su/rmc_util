@@ -1,41 +1,12 @@
 # 3. 自由形式の構造制約
 
-以下は README の coordination / Qn 設定例です。自由形式を指定して初期化します。
-
-```python
-from rmc_util import RmcPotDat
-
-rmc_dat = RmcPotDat(cfg_name="sample", use_free_format=True)
-rmc_dat.init(use_free_format=True, prefer_existing=False)
-rmc_dat.set_element_info(["Si", "O"])
-rmc_dat.set_coord_constraint(
-    central_type=1,
-    neighbors=[(2, 1.40, 1.90)],
-    subconstraints=[(4, 1.0, 0.01)],
-    index=0,
-)
-rmc_dat.set_qn_constraint(
-    central_type=1,
-    first_neighbor_type=2,
-    first_neighbor_minimum=1.45,
-    first_neighbor_maximum=1.80,
-    second_neighbors=[(1, 1.45, 1.80)],
-    coordination_number=4,
-    fraction=1.0,
-    sigma=0.04,
-    index=0,
-)
-```
-
-制約の物理的意味と RMC_POT の書式は [RMC 法・ファイル形式の解説](../reference/index.md) に分離しています。FNC は `RmcPotDatFnc`、topology は `RmcPotDatTop` を使用します。
-
-[API: 自由形式](../api/rmc_pot_dat_free.md) / [FNC](../api/rmc_pot_dat_fnc.md) / [topology](../api/rmc_pot_dat_top.md)
+角度・第一近接配位数の設定は [固定・自由 DAT と Python の例](input_editing.md#geometry-dat)、FNC と TOP は [距離拘束とトポロジーの切替](input_editing.md#fnc-top-settings) を参照してください。
 
 <a id="snc-dat"></a>
 
 ## SNC / Qn：ネットワーク形成
 
-SNC を使うには `_ADVANCED_GEOM_CONST` を有効にした本体と自由形式 DAT が必要です。次は SiO₂ の配布例にある Q4 の直接編集です。Q5、Q3 も指定する場合は `[ SNC ]` を別々に追加し、それぞれ `5 0.002 0.04`、`3 0.004 0.04` を `COORDNUM_FRACT_SIGMA` に書きます。
+[ビルドガイド](../guide/installation.md#rmc-pot-build-options)の Qn / SNC 用実行ファイルと自由形式 DAT を使います。次は SiO₂ の配布例にある Q4 の直接編集です。Q5、Q3 も指定する場合は `[ SNC ]` を別々に追加し、それぞれ `5 0.002 0.04`、`3 0.004 0.04` を `COORDNUM_FRACT_SIGMA` に書きます。
 
 ```text
 [ SNC ]
@@ -49,6 +20,12 @@ COORDNUM_FRACT_SIGMA = 4 0.994 0.04
 SNC は単なる第一近接配位数とは異なり、中心原子―第一近接原子―第二近接原子の連結を評価します。`coordination_number` は条件を満たす第一近接原子の数、`fraction` は条件を満たす中心原子の目標割合（0～1）です。各 `index` は独立した `[ SNC ]` セクションに対応します。
 
 ```python
+from rmc_util import RmcPotDat
+
+rmc_dat = RmcPotDat(cfg_name="sample")
+rmc_dat.init(use_free_format=True)
+rmc_dat.set_element_info(["Si", "O"])
+
 # SiO2: 1=Si, 2=O。Q5 / Q4 / Q3 を別々の SNC として設定
 for index, coordination_number, fraction in [
     (0, 5, 0.002),

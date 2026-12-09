@@ -9,7 +9,7 @@
 
 RMC_UTIL は、RMC_POT の入力ファイルの作成・編集、計算実行、出力データの解析を Python から行うためのライブラリです。RMC 計算の準備から結果の評価まで、主要な機能とファイル形式を解説します。
 
-v0.1.20 では、X 線実験ファイルの列を指定できます。自由形式では、ファイルの係数と RMC_POT が計算する係数を切り替えられます。 {ref}`直接編集と Python の設定例 <xray-weights>`
+v0.1.21 では、手書き DAT と Python の X 線設定例を揃え、非周期の半径と数密度の計算例を整理しました。 {ref}`X 線の設定例 <xray-weights>` · [非周期の計算例](guide/input.md#noper-calculation)
 
 ```{toctree}
 :maxdepth: 2

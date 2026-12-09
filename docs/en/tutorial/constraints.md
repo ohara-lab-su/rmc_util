@@ -8,7 +8,7 @@ See the [RmcPot API](../api/rmc_pot.md) and the [input format reference](../refe
 
 ## SNC / Qn: network connectivity
 
-SNC requires a free-format DAT and an executable with `_ADVANCED_GEOM_CONST`. The following is the Q4 section corresponding to the bundled SiO₂ example. For Q5 and Q3, add separate `[ SNC ]` sections with `5 0.002 0.04` and `3 0.004 0.04`, respectively, as `COORDNUM_FRACT_SIGMA`.
+Use a free-format DAT and the Qn / SNC executable from the [build guide](../guide/installation.md#rmc-pot-build-options). The following is the Q4 section corresponding to the bundled SiO₂ example. For Q5 and Q3, add separate `[ SNC ]` sections with `5 0.002 0.04` and `3 0.004 0.04`, respectively, as `COORDNUM_FRACT_SIGMA`.
 
 ```text
 [ SNC ]
@@ -22,6 +22,12 @@ The first record specifies the central type, first-neighbor type, and minimum an
 Unlike a first-shell coordination constraint, SNC evaluates central–first-neighbor–second-neighbor connectivity. `coordination_number` is the number of first neighbors satisfying the connectivity condition; `fraction` is the target fraction (0–1) of central atoms. Each `index` identifies a separate `[ SNC ]` section.
 
 ```python
+from rmc_util import RmcPotDat
+
+rmc_dat = RmcPotDat(cfg_name="sample")
+rmc_dat.init(use_free_format=True)
+rmc_dat.set_element_info(["Si", "O"])
+
 # SiO2: 1=Si, 2=O. Separate SNC sections for Q5 / Q4 / Q3
 for index, coordination_number, fraction in [
     (0, 5, 0.002),

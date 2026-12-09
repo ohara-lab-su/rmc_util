@@ -64,11 +64,11 @@ Opening an existing DAT preserves its values. Config supplies defaults when crea
 
 ### `set_sphere_radius(sphere_radius_angstrom, *, recentre=False, auto_write=None)`
 
-Set the radius in Å and the initial centering option, and write the sphere density calculated from the atom count in the atomic CFG v3 file. Use this operation for either DAT format. Automatic fixed-format placement supports zero datasets and the standard one-XRD layout without additional constraint records.
+Set the radius in Å and the initial centering option, and write the sphere density calculated from the atom count in the atomic CFG v3 file. RMC_POT checks at startup whether the coordinates fit inside the sphere. Use this operation for either DAT format. Automatic fixed-format placement supports zero datasets and the standard one-XRD layout without additional constraint records.
 
 ### `set_density_from_sphere_radius(sphere_radius_angstrom, *, auto_write=None)`
 
-Write only the number density calculated from the supplied radius. Both methods use the editor's save default when `auto_write=None`. {ref}`Non-periodic input guide <noper>`
+Write only the number density calculated from the supplied radius. If the density and DAT radius differ beyond the tolerance, RMC_POT sets the effective radius from the density at startup. Both methods use the editor's save default when `auto_write=None`. {ref}`Non-periodic input guide <noper>`
 
 ### `is_free_format(self)`
 

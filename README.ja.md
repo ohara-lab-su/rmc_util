@@ -28,7 +28,7 @@ RMC-DFT などの計算ワークフローにも利用できます。
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.1.20** では、X 線実験ファイルの列を指定できます。自由形式では、ファイルの係数と RMC_POT が計算する係数を切り替えられます。 [設定例](docs/ja/tutorial/input_editing.md#xray-dat) · [変更履歴](CHANGELOG.ja.md#v0120)
+**v0.1.21** では、手書き DAT と Python の X 線設定例を揃え、非周期の半径と数密度の計算例を整理しました。 [X 線の設定例](docs/ja/tutorial/input_editing.md#xray-dat) · [非周期の計算例](docs/ja/guide/input.md#noper-calculation) · [変更履歴](CHANGELOG.ja.md#v0121)
 
 ## インストール
 
@@ -50,6 +50,36 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 pip install .
 ```
 
+<a id="rmc-pot-build-options"></a>
+
+## RMC_POT のコンパイルオプション
+
+Linux 用 RMC_POT v2023.1 の配布ソースを展開し、`Source/` で目的のコマンドを一つ実行します。以下は各オプションを単独で指定した場合の名前です。配布 Makefile では `=0` を付けて指定すると機能が有効になります。同じ `Source/` でビルド条件を切り替える場合は、ビルド前に `make clean` を実行します。
+
+| 用途 | ビルドコマンド | 生成ファイル | 起動時の確認 |
+| --- | --- | --- | --- |
+| 非周期の球状試料 | `make NOPER=0` | `rmcp_nop.exe` | `_NO_PERIODIC option is ON` |
+| Qn / SNC（第二近接配位数拘束） | `make AGC=0` | `rmcp_agc.exe` | `_ADVANCED_GEOM_CONST option is ON` |
+| 学習済み AENET | `make AENET=0` | `rmcp_ann.exe` | `AENET option is ON` |
+
+AENET の配布 Makefile は `libaenet.a`、`liblbfgsb.a`、Fortran ランタイム、BLAS をリンクします。ライブラリが別の場所にある場合は `LIB_AENET` を環境に合わせて設定します。v2023.1 の AENET ビルドでは `[ AENET ]` が必須です。ポテンシャルなし、SHIK、Thomas を選ぶ場合は AENET を組み込んでいない実行ファイルを選びます。
+
+**配布ランチャーで実行する場合**は、作業ディレクトリの `config.yml` で、計算に合う行を一つ使います。`/path/to/Source/` は実際のビルド先に置き換えます。
+
+```yaml
+rmc_bin: "/path/to/Source/rmcp_nop.exe"  # 非周期
+# rmc_bin: "/path/to/Source/rmcp_agc.exe"  # Qn / SNC
+```
+
+**RMC_POT を直接実行する場合**は、`sample.cfg` と `sample.dat` を置いた計算ディレクトリから、対象の実行ファイルに拡張子なしの基底名 `sample` を渡します。
+
+```bash
+/path/to/Source/rmcp_nop.exe sample  # 非周期
+# /path/to/Source/rmcp_agc.exe sample  # Qn / SNC
+```
+
+非周期では固定・自由 DAT のどちらも使えます。Qn / SNC には自由 DAT の `[ SNC ]` が必要です。入力例はこの README の各節にあります。 [ビルドの詳細](docs/ja/guide/installation.md#rmc-pot-build-options)
+
 ## 起動スクリプトと設定ファイルの配置
 
 指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml` と4本の plot スクリプトをカレントディレクトリに配置します。
@@ -69,14 +99,14 @@ rmc_util install config
 rmc_util install --force
 ```
 
-配置した `config.yml` で実行ファイルや実験データなどを指定し、`rmc_init.py` で計算条件を編集します。パッケージを更新しても、作業ディレクトリに配置済みのファイルは自動更新されません。
+配置した `config.yml` で実行ファイルと実験データを指定し、`rmc_init.py` で計算条件を編集します。パッケージを更新しても、配置済みのファイルは自動更新されません。準備ができたら、同じ作業ディレクトリで `python rmc.py` を実行します。
 
 ## 実行処理と計算条件の分離
 
 RMC の実行系は、**パッケージで管理する実行処理**と、**計算ごとに編集するパラメーター**から構成されます。実行処理はパッケージ内に置き、作業ディレクトリには起動用スクリプトと計算条件を配置します。
 
 - `src/rmc_util/runners/run_rmc.py`：パッケージ側で保守する RMC 実行処理。各作業ディレクトリにはコピーしません。
-- `scripts/rmc.py`：`rmc_util.runners.run_rmc` を起動するだけのスクリプト。`python rmc.py` で実行できます。
+- `scripts/rmc.py`：設定とログを準備して `run_rmc_init()` を実行し、`config`、`rmc_log`、`rmc_dat` を runner に渡す起動スクリプト。
 - `scripts/rmc_init.py`：計算条件を編集するための初期化・パラメータースクリプト。`rmc.py` が、このファイルで設定した条件をパッケージ側の runner に渡します。
 - `scripts/config.yml`：`rmc.py` が起動時に読み込む設定の雛形です。
 - `src/rmc_util/install.py`：同梱ファイルを作業ディレクトリに展開します。
@@ -115,14 +145,7 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 
 Python は RMC_POT の入力を準備し、試行中のエネルギー評価は RMC_POT が行います。配布版 `rmc_init.py` の設定例から、目的に合う入力を選べます。
 
-| 入力 | 適した用途と `rmc_util` の対応 |
-| --- | --- |
-| **RMC_POT 標準の結合・非結合項** | `RmcPotDatTop` で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を記述し、`set_lj_potential()` で組み込みの LJ と Coulomb を指定できます。既知の結合を柔軟に保つ分子・ネットワークに使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058) |
-| **Thomas（論文係数を RMC_POT 標準項に指定）** | 非結合項は `NB-TYPE = LJ` で、RMC_POT 標準の LJ＋Coulomb に Thomas らの係数・電荷を使います。調和結合・角度には `[ BPOT ]` と TOP で論文の係数と対象原子を指定します。`ThomasPotential.from_cfg()` は指定範囲内で各 T に4本・各 O に2本の結合を選び、酸素を2型に分けます。確認済みの結合表も入力できます。配布例は Urey–Bradley 項を省く近似です。 [Thomas ら、式 (1)–(4)・表 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
-| **SHIK または任意の外部二体表** | 骨格の結合相手を固定しない原子系の距離依存エネルギーを指定します。`ShikPotential.make_potential()` が Na–Si–Al–O の距離–エネルギー表を eV で計算し、`set_pair_potential(tables=...)` が `.tabpot` と DAT の参照を書きます。RMC_POT は `NB-TYPE = TABULATED` で表を補間します。既存の表は `partials=` で指定できます。SHIK の原著の検証対象は酸化物ガラス・融体です。 [SHIK 原論文、式 (1)–(3)・表 1–2](https://doi.org/10.1063/1.5079663) |
-| **学習済み AENET** | `set_aenet_potential()` で対応する外部モデルを参照します。入力には学習済みファイルと AENET 対応の RMC_POT 実行ファイルが必要です。 [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047) |
-
-v0.1.17 から、`ThomasPotential.make_bonds_from_cfg()` で CFG から結合表だけを作って確認できます。候補範囲内で結合表を完成できなければ、選べた本数と不足した原子番号を表示します。
+SHIK は骨格の結合相手を固定しない距離依存の二体表です。Thomas は既知の骨格を TOP の調和結合・角度で保ち、RMC_POT 標準の LJ＋Coulomb を使います。配布 Thomas 例は Urey–Bradley 項を省いた近似です。 `ThomasPotential.make_bonds_from_cfg()` で結合表だけを作って確認でき、候補範囲内で完成できないときは不足した原子番号を確認できます。 [SHIK 原論文](https://doi.org/10.1063/1.5079663) · [Thomas 原論文](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
 配布 init のポテンシャル例は、すべて自由形式 DAT 用です。固定形式には次のセクションを置けません。周期系で、用途に合わせて次の設定を選びます。
 
@@ -138,6 +161,60 @@ SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を�
 
 そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
 
+**配布版の古典ポテンシャル例。** 下の設定は、`rmc_dat.init(use_free_format=True, prefer_existing=False)` で新規 DAT を用意した後に適用します。4型ゼオライトでは CFG、`set_element_info(["Si", "Al", "O", "Na"])`、Thomas で使う `config.element_info` の型順を揃えます。SHIK の元素別原子数は実際の CFG に合わせます。
+
+```python
+from rmc_util.potential_shik import ShikPotential
+
+shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+rmc_dat.set_pair_potential(
+    tables=shik.make_potential(),
+    cutoff=shik.cutoff,
+    energy_scale=1.0,
+    sigma=0.237009665774,
+)
+```
+
+SHIK を手書きする場合は、各表の1行目に点数、2行目にコメント、3行目以降に距離 [Å] とエネルギー [eV] を等間隔の点で書きます。`IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot` はペア1の例です。4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順に全10ペアを指定します。
+
+Thomas のコメント例を有効にするときは、`config.yml` に選んだ `thomas_potential_sigma` を記入します。以下は CFG から結合候補を選び、同じ基底名の新規 TOP を保存する例です。検証済みの結合表を使う場合は `ThomasPotential.from_file("thomas_network.json")` に置き換えます。JSON の `elements` は CFG の原子番号順の元素、`bonds` は1始まりの原子番号ペアの配列です。
+
+```python
+from rmc_util.potential_thomas import ThomasPotential
+from rmc_util.util.zeolite import ZeoliteCutoffs
+
+thomas = ThomasPotential.from_cfg(
+    f"{config.cfg_name}.cfg",
+    config.element_info,
+    cutoffs=ZeoliteCutoffs(si_o=(1.40, 1.90), al_o=(1.55, 2.10)),
+)
+topology, lj_settings = thomas.make_potential(
+    config.cfg_name,
+    cutoff=12.0,
+    exclusions=2,
+    sigma=config.thomas_potential_sigma,
+)
+topology.write()
+rmc_dat.set_fnc_switch(4)
+rmc_dat.set_lj_potential(**lj_settings)
+```
+
+手書きでは同じ CFG に対応する TOP に結合・角度・電荷・除外段数を記入します。自由 DAT の `[ BPOT ]` で TOP を有効にし、下の LJ 例を使う場合は TOP に現れる力場型の順序を `Si, Al, O_Si, O_Al, Na` に揃えます。元素型4種とは別に酸素を2つの力場型に分けます。`SIGMA-OVERALLPOT = 1.0` は手書き例の値で、実際には選んだ重みに置き換えます。
+
+```text
+[ BPOT ]
+
+[ NBPOT ]
+NB-TYPE = LJ
+NGR-TYPES = 5
+CUTOFF-VDW_COUL = 12 12
+LJ-SIG-AMEAN = 3.92 3.92 3.15 3.15 2.43
+LJ-EPS-GMEAN = 2.51 2.72 0.64 0.64 0.67
+SIGMA-OVERALLPOT = 1.0
+LJ-POW = 12
+1-4-SCALE-VDW_COUL = 1 1
+```
+
 ### FNC と topology
 
 `RmcPotDatFnc` は、FNC データの作成、読み込み、編集、検証、書き出しを扱います。constraint type ごとの距離範囲、各原子のneighbour、原子ペアなどを
@@ -151,8 +228,9 @@ site などを扱い、topology の検証も行えます。
 | 距離 FNC | FNC スイッチ `3`。実験が標準 X 線1件で追加拘束がなければ23行目。 | `[ GENERAL ] FNC-TYPE = MOVE_IN` | `set_fnc_switch(3)`。`sample.fnc` の原子ペアと距離範囲を使う。 |
 | TOP による結合・角度 | FNC スイッチ `4`。必要なコンパイル条件は使用する本体に合わせる。 | `[ GENERAL ] FNC-TYPE = NONE` と `[ BPOT ]` | `set_fnc_switch(4)`。`sample.top` または対応する topology 入力を用意する。 |
 | FNC の許容距離だけを変更 | 同名 `.fnc` のヘッダーにある型ごとの `rmin`・`rmax` を変更。 | 同じ `.fnc` 書式 | `set_fnc_distance_ranges({1: (1.20, 1.80)})`。型1の距離 [Å] を変更し、原子ペアは保持する。この呼び出しは `.fnc` を保存する。 |
+| FNC・TOP を使わない | FNC スイッチを `0` | `FNC-TYPE = NONE` とし、`[ BPOT ]` を外す | 新規テンプレートの既定。既存の距離 FNC や TOP の選択を外す場合は `set_fnc_switch(0)` |
 
-距離 FNC と TOP を切り替える場合は対応するファイルを用意します。`set_fnc_distance_ranges()` は TOP の平衡結合長の設定には使いません。 [FNC・TOP の直接編集と設定例](docs/ja/tutorial/input_editing.md#fnc-top-settings)
+距離 FNC を手書きで修正する場合は、`sample.fnc` の `No. of possible rmin-rmax pairs:` の直後に型数、型順の下限 [Å]、型順の上限 [Å] を書きます。型1だけの例なら順に `1`、`1.20`、`1.80` です。TOP に切り替える場合は `sample.top` を用意し、平衡結合長はそのファイルで設定します。 [FNC・TOP の直接編集と設定例](docs/ja/tutorial/input_editing.md#fnc-top-settings)
 
 ### 計算結果と解析
 
@@ -191,6 +269,7 @@ rmc_dat.set_time_and_save(15, 1, auto_write=False)
 rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
 rmc_dat.set_exp_filename("sample.xsq", auto_write=False)
 rmc_dat.set_exp_range(1, 588, auto_write=False)
+rmc_dat.set_xray_weights(auto_write=False)
 rmc_dat.set_scale_factor(1.0, auto_write=False)  # 第2列の S(Q) から1を引く。
 rmc_dat.set_sigma_factor(0.05, auto_write=False)
 rmc_dat.write()
@@ -204,7 +283,16 @@ rmc_dat.write()
 
 固定形式の物理行は、以下では配布版の X 線1件の入力を基準にします。実験データや拘束の件数を変更すると後続の行が移動します。自由形式では先頭に `#003` を置き、下表のセクションに値を書きます。
 
-配布 init の FeSiB、Li₃PO₄、SiO₂、ゼオライト、LiSPC のコメント例は、同じ設定操作に与える試料別の値です。試料を切り替えるときは、表題、数密度、型順とペア順、移動幅、測定ファイルと点範囲を一緒に揃えます。
+配布版 `rmc_init.py` のコメント例は、条件ごとに有効な呼び出しを選んで使います。FeSiB、Li₃PO₄、SiO₂、ゼオライト、LiSPC を切り替える場合は、表題、数密度、cutoff のペア順、移動幅の型順、実験ファイルと使用点範囲を一組として置き換えます。試行条件の異なる同じ setter を複数有効にすると、後の呼び出しがその値を書き換えます。自由形式では元素記号も CFG 型順に設定します。
+
+| 選ぶ例 | `rmc_init.py` で変更する箇所 |
+| --- | --- |
+| 新規作成・既存 DAT の利用 | 新規は `init(use_free_format=..., prefer_existing=False)` を使います。既存を使う場合は先頭の `init()` と `return True` の例を有効にし、編集する setter と `write()` はその間に置きます。 |
+| X 線重み付きファイル | `set_exp_filename()` と `set_exp_range()` を組で指定し、右列の利用を `set_xray_weights()`、自由形式での計算を `set_calculated_xray_weights(True)` で選びます。減算定数と背景補正は X 線の表に従います。 |
+| 非周期 | 周期用の `set_density()` と `set_r_spacing(0.025)` を外し、非周期の半径・ビン幅・シフト・xmax の例を有効にします。FNC・TOP・ポテンシャルを外します。 |
+| 距離 FNC または TOP | `set_fnc_switch(3)` または `set_fnc_switch(4)` を選びます。距離範囲の変更例 `set_fnc_distance_ranges()` は距離 FNC を選んだ場合に使います。 |
+| AENET、SHIK、Thomas | 自由形式で対象のブロックを一つ選びます。SHIK・Thomas を使う場合は有効な AENET の呼び出しを外します。 |
+| 角度・配位数・Qn / SNC | 自由形式で対象の呼び出しを選び、同じ制約種別の別設定には異なる `index` を使います。固定形式の角度・配位数は下の物理レコードを直接編集します。 |
 
 | 設定 | 固定 DAT | 自由 DAT | Python |
 | --- | --- | --- | --- |
@@ -261,31 +349,94 @@ Python で既存の XRD 1件を編集する場合は `rmc_dat.init()` で開き�
 
 `Q、実験値、w11、w12、w22` は2原子型の例です。右列は各 Q で部分構造因子を合成する係数です。`SIGMA` は全計算曲線と実験値を比較するときのデータセット単位の設定です。係数は CFG 型順の上三角に並べ、3型なら6列になります。
 
-- **固定 DAT**。件数行で X 線セット数を指定し、X 線ブロックにデータファイル名を書きます。RMC_POT は右列の重みを読みます。第2列が `S(Q)` なら、通常ビルドでは X 線ブロックの3行目に減算定数 `1.0` を指定します。
-- **自由 DAT**。対象の `[ EXP ]` に `TYPE = XRD`、`DATAFILE`、`READ-COEFFS = 1` を書きます。上と同じ減算は `CONST-SUBTRACT = 1.0` です。`#003` で `READ-COEFFS` を省略すると RMC_POT が係数を計算します。
-- **Python**。ファイル名は `rmc_dat.set_exp_filename("sample.xsq")` で指定します。その右列を重みに使うときは `rmc_dat.set_xray_weights()` を呼びます。自由形式で RMC_POT に係数を計算させるときは `set_calculated_xray_weights(True)` を指定します。`set_xray_weights()` を先に呼んでいても、後から `True` を指定すれば RMC_POT の計算値を使います。固定形式は常に右列を使います。 [設定例と出力の照合](docs/ja/tutorial/input_editing.md#xray-dat)
+#### 固定 DAT・自由 DAT・Python の対応
+
+X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S(Q)` の通常ビルドでは、減算定数を `1.0` にします。すでに `S(Q)-1` なら `0.0` です。
+
+| 操作 | 固定 DAT | 自由 DAT | Python の `RmcPotDat` |
+| --- | --- | --- | --- |
+| データと使用点を指定 | 件数行に `0 0 1 0`。X 線ブロックの冒頭に `Ni3Fe1_08W.xsq` と `1 1065` | `[ EXP ]` に `TYPE = XRD`、`DATAFILE = Ni3Fe1_08W.xsq`、`POINT-RANGE = 1 1065` | 準備済み X 線ブロックに `dat.set_exp_filename("Ni3Fe1_08W.xsq")` と `dat.set_exp_range(1, 1065)` |
+| ファイルの右列を使う | 常に右列を読む | XRD の `READ-COEFFS = 1` | `dat.set_xray_weights()`。自由形式で計算値から戻すには `dat.set_calculated_xray_weights(False)` も使える |
+| RMC_POT が係数を計算する | 固定形式では右列を使う | XRD の `READ-COEFFS = 0`、`[ GENERAL ]` に CFG 型順で `CHEMICAL-SYMBOLS = Ni Fe` | 自由形式で `dat.set_element_info(["Ni", "Fe"])` と `dat.set_calculated_xray_weights(True)`。先にファイル係数を選んでいても切り替わる |
+| 減算定数・残差の重みを設定 | X 線ブロックの3行目に `1.0`、4行目に `0.01`（σの例） | XRD に `CONST-SUBTRACT = 1.0` と `SIGMA = 0.01` | `dat.set_scale_factor(1.0)` と `dat.set_sigma_factor(0.01)` |
+| 振幅の再規格化・背景補正を無効にする | X 線ブロックの5～8行目を `.false.` | XRD に `RENORM = 0` と `POLY-BACK-FLAGS = 0 0 0 0` | `dat.set_flag_15(False)`、`dat.set_flag_16(False)`、`dat.set_flag_17(False)`、`dat.set_flag_18(False)` |
+
+自由形式で `READ-COEFFS` を省略したときの既定は、`#002` が右列、`#003` が RMC_POT による計算です。固定形式で計算への切替を呼ぶと警告が出ます。手編集で係数列を並べ替えるときは、実験ファイルを別名で保存し、その名前を DAT に指定します。 [固定・自由 DAT の全 X 線ブロックと Python の設定例](docs/ja/tutorial/input_editing.md#xray-dat)
 
 ### 非周期の球状試料
 
-RMC_POT v2023.1 の Linux ソースで `make NOPER=0` を実行し、`rmcp_nop.exe sample` を使います。CFG の総原子数 `N` と球半径 `R` から、数密度を `N/(4πR³/3)` とします。固定形式では非周期でも2行目の密度が必須で、半径行はスレッド数の直後です。自由形式では `NDENS` と `[ NOPER ] SAMPLE-RADIUS` を揃えます。指定密度と半径が食い違うと本体は半径を再計算します。
+[コンパイルオプション](#rmc-pot-build-options)の非周期版を使います。非周期例では FNC、結合・非結合ポテンシャル、AENET を外します。配布版 `rmc_init.py` の自由形式例で有効な `set_aenet_potential()` もコメントアウトします。起動後は有効半径、箱寸法、ビン幅を確認します。
 
-Python では原子系 `sample.cfg` を用意し、`set_sphere_radius(25.0, recentre=False)` で半径と球密度を一緒に書きます。密度だけを計算し直す場合は `set_density_from_sphere_radius(25.0)` です。配置・動径ビン・非周期で併用できない設定、および実験データ0件の制限は [非周期入力ガイド](docs/ja/guide/input.md#noper) に記載しています。
+#### 半径と数密度の計算例
 
-周期計算ではセルの体積を使います。非周期では試料を箱の中心に置き、v2023.1 では全箱長を `4R` に揃えます。球面で切られる殻体積が補正されるため、動径ヒストグラムの設定も変わります。たとえばシフト0、半径25 Å, ビン幅0.1 Å なら250ビンで、xmax は0.5です。初回のログでは非周期バナーと、有効な半径・箱寸法・ビン幅を確認します。FNC、結合・非結合ポテンシャル、AENET はこの計算ではオフにします。
+原子数 `N = 5389`、ビン幅 `Δr = 0.1 Å`、シフト 0、中心合わせなしの例です。球の中心は原点です。表の最遠距離は、RMC_POT が箱長を有効半径の4倍に合わせた後、座標を拡大・縮小する前の値です。
 
-この例を手書きする場合は、固定で半径行に `25.0 0`、自由で `[ NOPER ]` に `SAMPLE-RADIUS = 25.0` と `RECENTRE-SPHERE = 0` を書きます。第2値または `RECENTRE-SPHERE` を1にすると中心合わせを有効にします。ビンの指定は固定なら物理5・24・25行目（標準X線1件）、自由なら `R-SPACING = 0.1`、`BIN-SHIFT = 0`、`XMAX-FACTOR = 0.5` です。Python は `set_r_spacing(0.1)`、`set_initial_bin_shift(0)`、`set_xmax_used(0.5)` を呼びます。 [固定0件・X線1件の行配置と非周期の詳細](docs/ja/guide/input.md#noper)
+| 例 | 入力と初期配置 | RMC_POT v2023.1 が採用する値と処理 |
+| --- | --- | --- |
+| A. 半径を省略 | 半径行または `SAMPLE-RADIUS` を省く | 固定・自由とも半径の指定が必要です。原子座標から外接球は求めません。 |
+| B. 密度だけ省略 | 自由形式で半径 25 Å、CFG の全箱長 100 Å。 `NDENS` と `HALFBOX` を省く | CFG の全箱長の 1/4 から数密度を求めます。有効半径は 25 Å、数密度は 0.082337855 Å⁻³ です。 |
+| C. 半径と密度が整合し、球内に収まる | 半径 25 Å、数密度 0.082337855 Å⁻³、最遠距離 24.997 Å | 半径・密度は入力どおりです。この最遠距離では座標の拡大・縮小も行いません。 |
+| D. 指定密度と半径が不整合 | 半径 25 Å、数密度 0.09119 Å⁻³ | 指定密度を使い、有効半径は約 24.163367 Å になります。先にこの半径に合わせて箱長を変更し、その後に座標を検査します。 |
+| E. 半径を指定しても球外に原子がある | 半径 25 Å、数密度 0.082337855 Å⁻³、最遠距離 28 Å | 半径・数密度・原子数を維持し、最遠距離が 24.995 Å になるよう全座標を一律に縮めます。 |
+| F. 球内だが配置が小さい | 半径 25 Å、数密度 0.082337855 Å⁻³、最遠距離 20 Å | 半径・数密度・原子数を維持し、最遠距離が 24.995 Å になるよう全座標を一律に拡大します。 |
+
+球の数密度は `N/(4πR³/3)`、指定密度から求める半径は `(3N/(4πρ))^(1/3)` です。例 E・F の目標距離は `R − Δr/20 = 24.995 Å` です。
+
+#### 半径・数密度の固定 DAT・自由 DAT・Python の対応
+
+次の表では、固定 DAT の「半径行」はスレッド数の直後、自由 DAT の `NDENS` と `HALFBOX` は `[ GENERAL ]` の項目です。既存の計算用 DAT を Python で編集するときは `dat.init()` でその形式を読み込み、該当する setter を呼び、最後に `dat.write()` で保存します。
+
+| 計算例 | 固定 DAT | 自由 DAT | Python の `RmcPotDat` |
+| --- | --- | --- | --- |
+| A. 半径を省略 | 半径行を省いた入力は不可 | `SAMPLE-RADIUS` を省いた非周期入力は不可 | `set_sphere_radius()` に半径 [Å] を明示する |
+| B. 密度を省略 | 物理2行目の数密度が必須。25 Å の例なら `0.082337855` | `SAMPLE-RADIUS = 25.0` を残し、`NDENS` と `HALFBOX` を両方削除する | CFG の箱長に基づく自動計算を使う場合、その自由 DAT を手編集して `dat.init()` で読み込む。`set_sphere_radius(25.0)` は密度も明示する |
+| C・E・F. 半径と密度を揃える | 物理2行目に `0.082337855`、半径行に `25.0 0` | `NDENS = 0.082337855`、`[ NOPER ]` に `SAMPLE-RADIUS = 25.0` と `RECENTRE-SPHERE = 0` | `dat.set_sphere_radius(25.0, recentre=False)`。C・E・F の違いは CFG の座標 |
+| D. 指定密度で有効半径が変わる | 物理2行目に `0.09119`、半径行に `25.0 0` | `NDENS = 0.09119`、`[ NOPER ]` に `SAMPLE-RADIUS = 25.0` | `dat.set_sphere_radius(25.0)` の後で `dat.set_density(0.09119)`。密度を後から指定した結果の確認例 |
+| 密度欄だけを合わせ直す | 物理2行目を修正し、半径行を保持する | `NDENS` を修正し、`SAMPLE-RADIUS` を保持する | 半径がすでに 25 Å なら `dat.set_density_from_sphere_radius(25.0)` |
+
+中心合わせは固定の半径行の第2値、自由の `RECENTRE-SPHERE` を 1 にするか、Python の `recentre=True` で有効にします。シフト0、半径25 Å、ビン幅0.1 Å なら250ビンで、xmax は0.5です。固定 DAT の標準 X 線1件例では物理5・24・25行目、自由 DAT では `R-SPACING = 0.1`、`BIN-SHIFT = 0`、`XMAX-FACTOR = 0.5` に対応し、Python では `set_r_spacing(0.1)`、`set_initial_bin_shift(0)`、`set_xmax_used(0.5)` を使います。CFG のセットアップや固定 DAT の実験データ0件・X線1件の物理行の詳細も Pages にあります。 [計算例](docs/ja/guide/input.md#noper-calculation) · [DAT と Python の設定例](docs/ja/guide/input.md#noper-dat-python)
 
 ## 例：自由形式の coordination / Qn constraint
 
 自由形式では、構造制約を Python から直接設定できます。
 
-| 制約 | 固定 DAT | 自由 DAT と Python |
-| --- | --- | --- |
-| O–Si–O 角度分布 | COS の件数と `cos θ` のビン幅、中心型・近接型・距離窓・分布をレコードに書く。 | `[ COS ]` に中心型と近接2組、`DISTRIB-TYPE = GAUSSIAN`、`DISTRIB-DEGREES = 109.47`、`DISTRIB-WIDTH = 0.12`、`DCOSTH = 0.05`、`SIGMA = 0.01`。`set_angle_constraint()` で角度は度、ガウス幅は `cos θ` 空間の値で指定。 |
-| Si–O 配位数 | COORD の件数、中心型・近接型・距離窓・配位数・割合・σを書く。 | `[ COORD ]` の `CENT-TYPE`、`NEIGH-TYPE_FROM_TO`、`COORDNUM_FRACT_SIGMA`。`set_coord_constraint()` の `(4, 1.0, 0.01)` は4配位、割合1.0、σ0.01。 |
-| Si–O–Si の Qn / SNC | 配布例の SNC を置く欄はない。 | `[ SNC ]` の `CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80`、`STYPE_FROM_TO = 1 1.45 1.80`、`COORDNUM_FRACT_SIGMA = 4 1.0 0.04`。`set_qn_constraint()` は中央型・第一近接・第二近接と目標割合を設定する。 |
+固定形式の COS・COORD は付随行ごと手編集します。自由形式では距離窓を Å、割合を0〜1、Python の `index` を同名セクション内の0始まりで指定します。SNC では [コンパイルオプション](#rmc-pot-build-options)の Qn / SNC 用実行ファイルを使います。ゼオライトの例では Si と Al の両方を第二近接候補にでき、Al–O–Al を除く場合は Al 中心の候補から Al を外します。 [固定・自由の角度と配位数の実物](docs/ja/tutorial/input_editing.md#geometry-dat)・[SNC の DAT と Python](docs/ja/tutorial/constraints.md#snc-dat)
 
-固定形式の COS・COORD は付随行ごと手編集します。自由形式では距離窓を Å、割合を0〜1、Python の `index` を同名セクション内の0始まりで指定します。SNC には `_ADVANCED_GEOM_CONST` を有効にした本体が必要です。ゼオライトの例では Si と Al の両方を第二近接候補にでき、Al–O–Al を除く場合は Al 中心の候補から Al を外します。 [固定・自由の角度と配位数の実物](docs/ja/tutorial/input_editing.md#geometry-dat)・[SNC の DAT と Python](docs/ja/tutorial/constraints.md#snc-dat)
+**固定形式を直接編集する場合。** 配布の X 線1件例で、XRD ブロック直後の COS・COORD・平均配位数の件数行を次の5行に置き換えます。順に COS の件数とビン幅、角度分布、COORD の件数と近接型数・サブ制約数、4配位のレコード、平均配位数の件数です。次行以降にポテンシャルや FNC のレコードが続きます。追加後に後続項目を直すときは、標準テンプレートの物理行番号ではなく配置後の実際の行を使います。固定形式に SNC は追加できません。
+
+```text
+1 0.05
+1 1 2 2 1.40 1.40 1.90 1.90 109.47 0.12 0.01
+1 1 1
+1 2 1.40 1.90 4 1.0 0.01
+0
+```
+
+**自由形式を直接編集する場合。** 同じ角度と第一近接配位数は `[ COS ]` と `[ COORD ]` で指定します。SNC を使う場合だけ `[ SNC ]` を追加します。
+
+```text
+[ COS ]
+DISTRIB-TYPE = GAUSSIAN
+CENT-TYPE = 1
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+DISTRIB-DEGREES = 109.47
+DISTRIB-WIDTH = 0.12
+DCOSTH = 0.05
+SIGMA = 0.01
+
+[ COORD ]
+CENT-TYPE = 1
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+COORDNUM_FRACT_SIGMA = 4 1.0 0.01
+
+[ SNC ]
+CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80
+STYPE_FROM_TO = 1 1.45 1.80
+COORDNUM_FRACT_SIGMA = 4 1.0 0.04
+```
+
+**Python で作る場合。** 以下は3つの制約を設定する例です。使う制約の呼び出しを選び、配布版の SiO₂ 用 Q5・Q4・Q3 の分布を使う場合は、最後の Q4 一件を `(配位数, 割合, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` の3件に置き換え、各 `index` を 0、1、2 とします。手書きでは `COORDNUM_FRACT_SIGMA` を変えた独立の `[ SNC ]` を3つ置きます。
 
 ```python
 from rmc_util import RmcPotDat
@@ -411,13 +562,13 @@ CFG / POSCAR 変換などの構造変換・補助機能は `rmc_util.util` に�
 
 ## ドキュメント
 
-- [ドキュメントホーム](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/index.md)
-- [RMC 法と RMC_POT](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/guide/overview.md)
-- [入力ファイル](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/guide/input.md)
-- [構造制約](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/guide/constraints.md)
-- [出力と解析](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/guide/output.md)
-- [ファイル形式の詳説](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/reference/index.md)
-- [API リファレンス](https://github.com/ohara-lab-su/rmc_util/blob/main/docs/api/index.md)
+- [ドキュメントホーム](docs/ja/index.md)
+- [RMC 法と RMC_POT](docs/ja/guide/overview.md)
+- [入力ファイル](docs/ja/guide/input.md)
+- [構造制約](docs/ja/guide/constraints.md)
+- [出力と解析](docs/ja/guide/output.md)
+- [ファイル形式の詳説](docs/ja/reference/index.md)
+- [API リファレンス](docs/ja/api/index.md)
 
 ドキュメントをローカルで HTML 化する場合は次を実行します。
 
@@ -434,21 +585,5 @@ HTML は `docs/_build/html/` に出力されます。
 ## 参考文献
 
 Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
-
-### RMCの実行
-
-`rmc_util install` で同梱ファイルを展開し、`config.yml` と `rmc_init.py` を計算に合わせて編集した後、同じ作業ディレクトリで実行します。
-
-```bash
-rmc_util install
-python rmc.py
-```
-
-`rmc.py` は `rmc_util.runners.run_rmc` を実行するだけで、実行処理を複製しません。runner が `__main__` として実行可能であることが前提です。
-
-`run_rmc()` は `config` を必須引数として受け取り、`rmc_dat` などの実行に必要なオブジェクトを呼び出し側から受け取ります。
-`scripts/rmc.py` で `Config("config.yml")`、`RmcPotLog`、`RmcPotDat` を生成し、`rmc_init.py` による条件設定後に
-`run_rmc(config=..., rmc_log=..., rmc_dat=..., rmc_pot=None, auto_converge=False, postprocess=True, msg=None, logger=...)`
-を呼び出します。runner 側に旧単独スクリプトの `if __name__ == "__main__":` は残しません。
 
 本ソフトウェアが研究の参考になったり、研究成果に役立ったりした場合には、論文等の謝辞（Acknowledgments）に「島根大学 Ohara Lab」の名前を記載していただけると幸いです。

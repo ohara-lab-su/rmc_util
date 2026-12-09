@@ -10,7 +10,7 @@ This module provides section- and keyword-based access to free-format RMC_POT DA
 
 `RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Settings can be changed through the standard getters and setters or through the free-format-specific `get()`, `set()`, and `add()` operations.
 
-The RMC_POT executable must support the required advanced geometric constraints when those constraints are used; the corresponding build options are described in the RMC_POT manual.
+See the [build guide](../guide/installation.md#rmc-pot-build-options) for the executable that supports advanced geometric constraints.
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003')`
 
