@@ -14,9 +14,9 @@ Classes, functions, methods, and their definition locations are listed by RMC_UT
 ## [`install`](install.md)
 
 
-- Function `find_installed_scripts()` (line 29)
-- Function `install_scripts()` (line 53)
-- Function `main()` (line 114)
+- Function `find_installed_scripts()` (line 35)
+- Function `install_scripts()` (line 62)
+- Function `main()` (line 126)
 
 ## Classical potentials
 
@@ -435,10 +435,12 @@ See [Classical potentials](../potentials.md) for setup and scope.
 
 ## [`util_cfg2poscar`](util_cfg2poscar.md)
 
+- Function [`cif2vasp()`](util_cfg2poscar.md#cif2vasp) (`util/cif2vasp.py`, line 73)
 
-- Function `parse_elements()` (line 42)
-- Function `make_vasp_elements_line()` (line 87)
-- Function `cfg2poscar()` (line 99)
+
+- Function `parse_elements()` (line 47)
+- Function `make_vasp_elements_line()` (line 92)
+- Function `cfg2poscar()` (line 166)
 
 ## [`util_ensure_vasp5_format`](util_ensure_vasp5_format.md)
 

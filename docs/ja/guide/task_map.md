@@ -16,7 +16,7 @@ RMC_UTIL は RMC_POT の計算エンジンそのものではなく、入力フ�
 | 履歴ファイルの読込み | `RmcPotHst` | [履歴 API](../api/rmc_pot_hst.md)、[出力ファイル](output.md) |
 | フィット結果の読込み | `RmcPotFit` | [フィット API](../api/rmc_pot_fit.md)、[出力ファイル](output.md) |
 | 部分二体分布関数の読込み | `RmcPotPpcf` | [PPCF API](../api/rmc_pot_ppcf.md)、[出力ファイル](output.md) |
-| 原子配置形式の変換 | `util.cfg2poscar`、`util.poscar2cfg` | [CFG→POSCAR](../api/util_cfg2poscar.md)、[POSCAR→CFG](../api/util_poscar2cfg.md) |
+| 原子配置形式の変換 | `util.cif2vasp`、`util.cfg2poscar`、`util.poscar2cfg` | [CIF→VASP](../api/util_cfg2poscar.md#cif2vasp)、[CFG→POSCAR](../api/util_cfg2poscar.md)、[POSCAR→CFG](../api/util_poscar2cfg.md) |
 
 ## 入力を準備する段階
 

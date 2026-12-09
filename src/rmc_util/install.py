@@ -19,18 +19,25 @@ DISTRIBUTION_NAME: str = "rmc-util"
 SCRIPTS_RELATIVE_DIRECTORY: Path = Path("share/rmc_util/scripts")
 
 _SCRIPT_DESCRIPTIONS = {
+    "cfg2poscar.py": "RMC_POT の CFG を VASP POSCAR 形式へ変換",
+    "cif2poscar.py": "CIF を VASP POSCAR 形式へ変換",
     "config.yml": "RMC_POT の実行設定テンプレート",
     "plot_fit.py": ".fit の計算値と実験値の S(Q) を比較",
     "plot_hst.py": ".hst の χ² の推移を表示",
     "plot_ppcf.py": ".ppcf の原子種ペア別の g(r) を重ねて表示",
     "plot_ppcf2.py": ".ppcf の原子種ペア別の g(r) を個別のパネルに表示",
+    "poscar2cfg.py": "VASP POSCAR 形式を RMC_POT の CFG へ変換",
     "rmc.py": "RMC 計算を起動",
     "rmc_init.py": "RMC の計算条件を設定",
 }
 
 
 def find_installed_scripts() -> List[Path]:
-    """インストール先と配布記録を調べ、同名の雛形を一度だけ取得する。"""
+    """インストール先と配布記録を調べ、同名の雛形を一度だけ取得する。
+
+    配布記録を取得する importlib.metadata が使えない場合は、
+    Python 環境のデータディレクトリだけを調べる。
+    """
     sources_by_name: Dict[str, Path] = {}
     data_directory = Path(sysconfig.get_path("data"))
     installed_directory = data_directory / SCRIPTS_RELATIVE_DIRECTORY
@@ -69,6 +76,9 @@ def install_scripts(
     Returns:
         コピー件数とスキップ件数。
 
+    Notes:
+        POSIX 環境ではコピーしたすべての .py に実行権限を付ける。
+
     Raises:
         ValueError: 指定したファイルが配布物に含まれていない。
         RuntimeError: 配布済みの雛形が見つからない。
@@ -103,7 +113,7 @@ def install_scripts(
             raise IsADirectoryError(f"コピー先がディレクトリです: {target}")
         existed = target.exists()
         shutil.copy2(source, target)
-        if os.name == "posix" and target.name == "rmc.py":
+        if os.name == "posix" and target.suffix == ".py":
             target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         if existed:
             print(f"上書き: {target.name}")

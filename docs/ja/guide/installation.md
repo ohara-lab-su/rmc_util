@@ -30,16 +30,35 @@ Linux 用 RMC_POT v2023.1 の配布ソースを展開し、その `Source/` で�
 
 ## `rmc_util install` の役割
 
-指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml` と4本の plot スクリプトをカレントディレクトリに配置します。
+指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml`、4本の作図スクリプト、3本の構造変換スクリプトをカレントディレクトリに配置します。
 
 ```bash
 rmc_util install
 rmc_util list
 rmc_util install plot_fit.py
+rmc_util install cif2poscar
 rmc_util install config
 ```
 
 `rmc_util list` は配置可能なファイル名と用途を表示します。個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
+
+<a id="structure-conversion"></a>
+
+## 構造ファイルの変換
+
+構造変換は、入力ファイルがあるディレクトリで実行します。以下は元素順が Si、O の試料の例です。
+
+| コマンド | 入力と出力 |
+| --- | --- |
+| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` と `POSCAR`。既存の `POSCAR` は `POSCAR.bak` に退避 |
+| `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
+| `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
+
+`cfg2poscar.py` は基底名と元素順の2引数、または YAML 設定ファイルの1引数を受け付けます。`cif2poscar.py` の引数は入力名、出力名、元素情報の順です。入出力名の `.cif` と `.vasp` は省略でき、出力名を省略すると入力と同じ基底名になります。元素情報にはカンマ区切りの元素名か、元素順を記したファイル名を指定できます。`poscar2cfg.py` は引数が1つなら `POSCAR` を読み、その引数を出力基底名に使います。引数なしなら `POSCAR.cfg` に出力します。
+
+CIF の原子サイトの占有率が 1 でない場合、または同じ位置に複数の原子サイトがある場合、`cif2poscar.py` は該当サイトを示して変換を中止します。変換できる場合は、占有率が 1 と明記されたサイト数、省略されたサイト数、出力順の元素別原子数をログに表示します。
+
+旧版の pymatgen では分率座標が既定の許容差で丸められることがあります。丸めを無効にする引数に対応する版では、丸めを無効にして読み込みます。
 
 作図するには、対象の結果ファイルがあるディレクトリで、たとえば `python plot_fit.py aaa` を実行します。引数の `aaa` は結果ファイルの基底名です。
 
@@ -57,7 +76,7 @@ rmc_util install --force
 
 `rmc_util.install.find_installed_scripts()` は、Pythonのインストール先にある `share/rmc_util/scripts` と、インストール済み配布物のファイル記録から雛形を探します。同名ファイルは重複してコピーしません。雛形が見つからない場合はエラーになります。
 
-`rmc_util.install.install_scripts(destination, force=False, script_name=None)` はコピー件数とスキップ件数を返します。`rmc.py` についてはPOSIX環境で実行権限を付加します。
+`rmc_util.install.install_scripts(destination, force=False, script_name=None)` はコピー件数とスキップ件数を返します。POSIX 環境では、コピーしたすべての `.py` に実行権限を付けます。
 
 ## 計算の開始と設定の分離
 

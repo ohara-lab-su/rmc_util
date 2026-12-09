@@ -29,17 +29,17 @@ Returns:
 
 ### モジュール関数 `parse_elements()`
 
-- 定義位置：42 行
+- 定義位置：47 行
 - 説明：ソース内に説明なし
 
 ### モジュール関数 `make_vasp_elements_line()`
 
-- 定義位置：87 行
+- 定義位置：92 行
 - 説明：ソース内に説明なし
 
 ### モジュール関数 `cfg2poscar()`
 
-- 定義位置：99 行
+- 定義位置：166 行
 - 説明：RMCPOT cfg 形式を poscar 形式にする
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -51,7 +51,7 @@ Returns:
 |---|---|
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-戻り値の型注釈: `Optional[List[str]]`。定義位置: `cfg2poscar(5).py:42`。
+戻り値の型注釈: `Optional[List[str]]`。定義位置: `cfg2poscar.py:47`。
 
 ### `make_vasp_elements_line`
 
@@ -59,7 +59,7 @@ Returns:
 |---|---|
 | `elements` | `List[str]` |
 
-戻り値の型注釈: `str`。定義位置: `cfg2poscar(5).py:87`。
+戻り値の型注釈: `str`。定義位置: `cfg2poscar.py:92`。
 
 ### `cfg2poscar`
 
@@ -70,5 +70,21 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-戻り値の型注釈: `bool`。定義位置: `cfg2poscar(5).py:99`。
+戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:166`。
 
+<a id="cif2vasp"></a>
+
+## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None)`
+
+CIF の格子と配置を読み、元素を指定順にまとめた VASP 5 形式の分率座標を書きます。
+
+- `cif_name` は CIF の基底名または `.cif` 付きのファイル名です。
+- `vasp_name` は出力基底名または `.vasp` 付きのファイル名です。省略時は入力と同じディレクトリと基底名を使います。
+- `element_info` は元素記号のリスト、カンマ区切り文字列、または元素順を記したファイル名です。省略時は元素記号の昇順です。
+- サイト占有率が 1 でない場合、同じ位置に複数のサイトがある場合、または元素指定が構造と一致しない場合は `ValueError` を送出し、出力前に止まります。正常に書き出した場合は `True` を返します。
+
+```python
+from rmc_util.util.cif2vasp import cif2vasp
+
+cif2vasp("sample.cif", "aaa.vasp", element_info=["Ni", "Fe", "O"])
+```

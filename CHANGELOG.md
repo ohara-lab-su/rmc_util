@@ -1,11 +1,19 @@
 # Changelog
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/CHANGELOG.md)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/CHANGELOG.ja.md)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](./CHANGELOG.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](./CHANGELOG.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
+
+## v0.1.24
+
+- Bundled three commands for CIF-to-VASP, CFG-to-POSCAR, and POSCAR-to-CFG conversion. On POSIX, `rmc_util install` adds execute permissions to every Python script it copies. [Conversion commands](docs/en/guide/installation.md#structure-conversion)
+- CIF conversion accepts filenames with their extensions and rejects partial occupancy or multiple atom sites at the same position before writing output. Successful validation logs the occupancy information and atom counts by element in output order. Older pymatgen versions use their default fractional-coordinate rounding.
+- Direct setup on Python 3.6 now generates its standalone command from the same installer source as the standard distribution. Both blocking and non-blocking RMC_POT launches use the text-mode option supported by Python 3.6.
+- Removed the dependency on `math.isqrt` when inferring the number of external X-ray weight columns. Updated type annotations in SHIK, Thomas, and the fixed DAT implementation to forms Python 3.6 can evaluate. The standard pip distribution requires Python 3.10 or later.
+- Added non-periodic Ni₃Fe₁ LDH initialization examples under `example/` in the source tree. One uses the R20 model and lets RMC_POT calculate the scattering weights. The other reads external weights.
 
 ## v0.1.23
 

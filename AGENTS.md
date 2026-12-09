@@ -28,6 +28,7 @@
 - 実行処理を変更したら、計算失敗時や中断時の後処理、ログ採番、CFG と POSCAR の受け渡しを呼び出し経路ごとに確認する。既存ログは再開判定に使われる。
 - 配布ファイルを追加・変更するときは、`pyproject.toml` の配布設定、`install.py` の探索・一覧・選択、作業ディレクトリでの動作を照合する。既存ファイルのスキップと明示的な `--force` を維持する。CLI の変更は README、CHANGELOG、日英の Pages のガイド・API と照合する。
 - 配布名は `rmc-util`、import と CLI は `rmc_util`、対応 Python は `pyproject.toml` の `>=3.10`。バージョンと公開状態は作業ツリー、ローカルタグ、公開結果を区別して記録する。
+- **型注釈は Python 3.6 で構文解析・評価できることを必須とする。** 型付きコンテナや共用体は `typing.List`、`typing.Dict`、`typing.Tuple`、`typing.Set`、`typing.Union`、`typing.Optional` などで表す。組み込み型を添字で型指定する書き方、`X | Y`、`from __future__ import annotations` は使わない。
 - 作業後、今後も守る規約が増えたときは本ファイルを更新する。分かったこと、検証結果、次の確認事項は [HANDOFF.md](HANDOFF.md) に反映し、古くなった記述も該当箇所で更新する。
 
 ## 古典ポテンシャル

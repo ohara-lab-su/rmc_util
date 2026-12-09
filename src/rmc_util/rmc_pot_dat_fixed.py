@@ -102,7 +102,7 @@ class RmcPotDatFixed:
         self._cfg_name: Optional[str] = cfg_name or self._config.cfg_name
         self._logger.info("[rmc_pot_data] == Create RmcPotDat()")
 
-        self._lines: list[_Line] = []
+        self._lines: List[_Line] = []
         self._auto_write: bool = auto_write
 
         # 既存 DAT は物理行の内容をそのまま読む。実験データが0件なら

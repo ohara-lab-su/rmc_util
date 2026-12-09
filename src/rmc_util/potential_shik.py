@@ -2,7 +2,7 @@
 
 from itertools import combinations_with_replacement
 from math import exp
-from typing import Mapping
+from typing import Dict, List, Mapping, Tuple
 
 
 class ShikPotential:
@@ -95,7 +95,7 @@ class ShikPotential:
         charges["O"] = -cation_charge / atom_counts["O"]
         self._charges = charges
 
-    def make_potential(self) -> dict[tuple[str, str], list[tuple[float, float]]]:
+    def make_potential(self) -> Dict[Tuple[str, str], List[Tuple[float, float]]]:
         """原論文の解析式を評価し、SHIK ポテンシャル表を生成する。
 
         各距離で計算するエネルギーは eV。出力ファイルの数値スケールは

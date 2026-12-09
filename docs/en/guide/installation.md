@@ -30,16 +30,35 @@ In the supplied Makefile, passing an option with `=0` enables the feature. When 
 
 ## What `rmc_util install` does
 
-`rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, and the four plotting scripts to the current directory.
+`rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, four plotting scripts, and three structure conversion scripts to the current directory.
 
 ```bash
 rmc_util install
 rmc_util list
 rmc_util install plot_fit.py
+rmc_util install cif2poscar
 rmc_util install config
 ```
 
 `rmc_util list` shows the available filenames and their purpose. For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
+
+<a id="structure-conversion"></a>
+
+## Convert structure files
+
+Run the conversion scripts in the directory containing the input files. The examples use a sample with Si followed by O.
+
+| Command | Input and output |
+| --- | --- |
+| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` and `POSCAR`. An existing `POSCAR` is backed up to `POSCAR.bak` |
+| `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
+| `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
+
+`cfg2poscar.py` accepts either a CFG basename and element order or a single YAML configuration file. For `cif2poscar.py`, the arguments are the input name, output name, and element information. The `.cif` and `.vasp` extensions are optional, and the output basename defaults to the input basename. Element information can be a comma-separated list or a file containing the element order. With one argument, `poscar2cfg.py` reads `POSCAR` and uses the argument as the output basename. With no arguments, it writes `POSCAR.cfg`.
+
+`cif2poscar.py` identifies the affected site and stops if an atom site has an occupancy other than 1 or multiple atom sites share the same position. On successful validation, it logs the numbers of sites with occupancy explicitly set to 1 and with occupancy omitted, followed by the atom count for each element in output order.
+
+Older pymatgen versions may round fractional coordinates using their default tolerance. Versions that support the rounding option read the CIF with rounding disabled.
 
 To plot a result, run a command such as `python plot_fit.py aaa` in the directory containing the result file. The argument `aaa` is the result file basename.
 
@@ -57,7 +76,7 @@ rmc_util install --force
 
 `rmc_util.install.find_installed_scripts()` searches `share/rmc_util/scripts` under the Python installation data directory and the installed distribution's file records. Files with duplicate names are copied only once. An error is raised when no bundled scripts are found.
 
-`rmc_util.install.install_scripts(destination, force=False, script_name=None)` returns the numbers of copied and skipped files. On POSIX systems, it also adds executable permissions to `rmc.py`.
+`rmc_util.install.install_scripts(destination, force=False, script_name=None)` returns the numbers of copied and skipped files. On POSIX systems, it also adds execute permissions to every `.py` file it copies.
 
 ## Starting a calculation and separating configuration
 
