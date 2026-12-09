@@ -10,6 +10,24 @@ pip install rmc-util
 
 ソースツリーからインストールする場合は、リポジトリのルートで `pip install .` を実行します。RMC_UTILはRMC_POTの入力・実行・解析を扱うPythonライブラリです。**RMC_POTの計算実行ファイルそのものをインストールするコマンドではありません。** 計算には別途、RMC_POT実行ファイルと実験データ、初期原子配置などを準備します。
 
+<a id="rmc-pot-build-options"></a>
+
+## RMC_POT のコンパイルオプション
+
+Linux 用 RMC_POT v2023.1 の配布ソースを展開し、その `Source/` で対象のコマンドを実行します。下表の実行ファイル名は、各オプションを単独で指定した場合です。
+
+| 用途 | Linux のビルドコマンド | 有効になるマクロ | 生成される実行ファイル |
+| --- | --- | --- | --- |
+| 非周期の球状試料 | `make NOPER=0` | `_NO_PERIODIC` | `rmcp_nop.exe` |
+| Qn / SNC（第二近接配位数拘束） | `make AGC=0` | `_ADVANCED_GEOM_CONST` | `rmcp_agc.exe` |
+| 学習済み AENET | `make AENET=0` | `_AENET` | `rmcp_ann.exe` |
+
+配布 Makefile ではオプションを `=0` 付きで指定すると機能が有効になります。同じ `Source/` で構成を切り替える場合は、先に `make clean` で旧オブジェクトを除去します。配布ランチャーを使う場合は、生成した実行ファイルのパスを `config.yml` の `rmc_bin` に設定します。
+
+- **非周期**では、起動時に `_NO_PERIODIC option is ON` を確認します。入力は固定・自由の両形式に対応します。 [球半径・数密度の設定](input.md#noper)
+- **Qn / SNC** では、起動時に `_ADVANCED_GEOM_CONST option is ON` を確認します。自由形式 DAT の `[ SNC ]` を使い、Python では `set_qn_constraint()` が対応します。このビルドは共通近接原子拘束と結合原子価和拘束も有効にします。 [SNC の DAT と Python](../tutorial/constraints.md#snc-dat)
+- **AENET** では、起動時に `AENET option is ON` を確認します。配布 Makefile の `LIB_AENET` で `libaenet.a`、`liblbfgsb.a`、Fortran ランタイムと BLAS を指定します。v2023.1 の AENET ビルドには `[ AENET ]` が必要です。 [AENET の DAT と Python](../tutorial/constraints.md#aenet-dat)
+
 ## `rmc_util install` の役割
 
 指定なしの `rmc_util install`、`rmc_util install all`、`rmc_util install script` はいずれも、`rmc.py`、`rmc_init.py`、`config.yml` と4本の plot スクリプトをカレントディレクトリに配置します。

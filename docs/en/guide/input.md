@@ -32,11 +32,24 @@ The `RmcPotDatFree` implementation supports template keywords such as `NDENS`, `
 (noper)=
 ## NOPER
 
-RMC_POT v2023.1 supports non-periodic spherical samples. Run `make NOPER=0` in `Source/` of the Linux distribution, then use `rmcp_nop.exe sample`. Run `make clean` first when switching build options in the same directory. For the Python launcher, select the non-periodic executable as `rmc_bin` in `config.yml`. Check for `_NO_PERIODIC option is ON` and for the intended radius in the startup log.
+Use the non-periodic executable from the [build guide](installation.md#rmc-pot-build-options) for spherical samples. To run it directly, use `rmcp_nop.exe sample`.
 
-Periodic input uses the box volume to determine number density. For a non-periodic sphere, use the CFG atom count divided by the sphere volume, `N / (4πR³/3)`. In both DAT formats, RMC_POT v2023.1 recalculates the radius from the density if the two disagree. When free-format input omits both `NDENS` and `HALFBOX`, the executable derives the density using half the CFG half-box length as the sphere radius. For v2023.1, center the initial sphere in a CFG with full box length `4R`.
+<a id="noper-calculation"></a>
 
-The following example uses a radius of 25 Å, 5,389 atoms, and a bin width of 0.1 Å. Zero shift gives 250 radial bins. Non-periodic histogram normalization accounts for shells cut by the sphere surface.
+### Radius and number-density calculation examples
+
+These examples use `N = 5389` atoms, a bin width of `Δr = 0.1 Å`, zero bin shift, and no recentering. The sphere is centered at the origin. The listed farthest distances are measured after RMC_POT sets the box length to four times the effective radius and before it scales the coordinates.
+
+| Case | Input and initial configuration | Effective values and behavior in RMC_POT v2023.1 |
+| --- | --- | --- |
+| A. Radius omitted | Omit the radius record or `SAMPLE-RADIUS` | Both formats require a radius. RMC_POT does not determine a bounding sphere from the atomic coordinates. |
+| B. Only density omitted | Free format with a 25 Å radius and a 100 Å full CFG box length. Omit both `NDENS` and `HALFBOX` | RMC_POT calculates number density using one quarter of the CFG box length. The effective radius is 25 Å and the number density is 0.082337855 Å⁻³. |
+| C. Matching radius and density, configuration fits | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 24.997 Å | RMC_POT uses the input radius and density. At this distance it applies no coordinate scaling. |
+| D. Specified density conflicts with radius | Radius 25 Å, number density 0.09119 Å⁻³ | RMC_POT uses the specified density, giving an effective radius of about 24.163367 Å. It sets the box length from that radius before checking the coordinates. |
+| E. An atom lies outside the specified sphere | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 28 Å | RMC_POT keeps the radius, density, and atom count and uniformly shrinks the coordinates until the farthest atom is at 24.995 Å. |
+| F. The configuration fits well inside the sphere | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 20 Å | RMC_POT keeps the radius, density, and atom count and uniformly expands the coordinates until the farthest atom is at 24.995 Å. |
+
+Sphere number density is `N/(4πR³/3)`. If that value differs from the input density `ρ` by more than `5 × 10⁻⁷ Å⁻³`, RMC_POT replaces the radius with `(3N/(4πρ))^(1/3)` (case D). Case B derives density from the CFG box dimensions. The target for startup coordinate scaling is `R − Δr/20` (cases E and F).
 
 ### Differences from periodic calculations
 
@@ -46,11 +59,23 @@ The following example uses a radius of 25 Å, 5,389 atoms, and a bin width of 0.
 | Number density | Atom count divided by cell volume | Atom count divided by sphere volume. An inconsistent input density changes the effective starting radius |
 | Radial histogram | Uses the cell and the chosen histogram settings | Corrects the shell volume near the surface and uses `xmax = 0.5` |
 
-Place the sphere center at the origin of the reduced CFG coordinates. Use `RECENTRE-SPHERE = 1` to ask the executable to center the initial configuration. The executable can rescale initial coordinates when atoms lie outside the sphere. This mode models a spherical sample and does not preserve an arbitrary isolated shape.
+The sphere is centered at `(0, 0, 0)` in reduced CFG coordinates. With `RECENTRE-SPHERE = 1`, RMC_POT translates the coordinates along each axis whose mean is offset by more than one quarter of the bin width. It then uniformly shrinks the coordinates if any atom lies outside the sphere, keeping the radius and atom count fixed. It can also uniformly expand the coordinates if the farthest atom lies inside `R − Δr/20` by more than the numerical tolerance. Rescaling places the farthest atom at `R − Δr/20`. To preserve the initial geometry as closely as possible, check the box dimensions, center, and distance to the farthest atom.
 
-For zero bin shift, choose an integer `R / Δr`. With a fractional bin shift, match it to the fractional part of `R / Δr`. The executable can adjust the bin width when these values disagree. Equation E31 in the manual includes the bin width, while v2023.1 sets the full box length to `4R`. For the first run, check the effective radius, box size, bin width, and any changes to the configuration in the log. Verify the non-periodic startup banner and normal termination separately.
+For zero bin shift, choose an integer `R / Δr`. With a fractional bin shift, match it to the fractional part of `R / Δr`. The executable can adjust the bin width when these values disagree. For example, a 25 Å radius and a 0.1 Å bin width with zero shift give 250 bins. Equation E31 in the manual includes the bin width. In v2023.1, the full box length is set to `4R`. CFG coordinates are expressed in units of the half-box length, so a change in box size affects interatomic distances in Å before coordinate scaling. For the first run, check the effective radius, box size, bin width, and any changes to the configuration in the log. Verify the non-periodic startup banner and normal termination separately.
 
-### DAT settings
+<a id="noper-dat-python"></a>
+
+### Radius and density in fixed DAT, free DAT, and Python
+
+In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()`, apply the relevant setters, and save with `dat.write()`.
+
+| Case | Fixed DAT | Free DAT | Python `RmcPotDat` |
+| --- | --- | --- | --- |
+| A. Radius omitted | The radius record is required | `SAMPLE-RADIUS` is required for non-periodic input | Supply the radius in Å to `set_sphere_radius()` |
+| B. Density omitted | Number density on physical line 2 is required. For the 25 Å example, enter `0.082337855` | Keep `SAMPLE-RADIUS = 25.0` and remove both `NDENS` and `HALFBOX` | For density derived from the CFG box length, edit the free DAT directly and open it with `dat.init()`. `set_sphere_radius(25.0)` writes an explicit density |
+| C, E, F. Match density to radius | Put `0.082337855` on physical line 2 and `25.0 0` on the radius record | Set `NDENS = 0.082337855` and put `SAMPLE-RADIUS = 25.0` and `RECENTRE-SPHERE = 0` in `[ NOPER ]` | `dat.set_sphere_radius(25.0, recentre=False)`. These three cases differ in their CFG coordinates |
+| D. Specified density changes effective radius | Put `0.09119` on physical line 2 and `25.0 0` on the radius record | Set `NDENS = 0.09119` and put `SAMPLE-RADIUS = 25.0` in `[ NOPER ]` | Call `dat.set_sphere_radius(25.0)` then `dat.set_density(0.09119)` to demonstrate the result of replacing the density |
+| Update density only | Update physical line 2 and keep the radius record | Update `NDENS` and keep `SAMPLE-RADIUS` | If the radius is already 25 Å, use `dat.set_density_from_sphere_radius(25.0)` |
 
 **Direct free-format editing.** Apply these entries to the corresponding sections of an existing `#003` DAT. Set experimental input and atom types for the actual sample.
 

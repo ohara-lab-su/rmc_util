@@ -13,7 +13,7 @@ Its scope extends from handling `.dat`, FNC, and topology files to analyzing `.l
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.1.20** adds column selection for X-ray experimental files and lets free-format users switch between file coefficients and coefficients calculated by RMC_POT. [Setup examples](docs/en/tutorial/input_editing.md#xray-dat) · [Changelog](CHANGELOG.md#v0120)
+**v0.1.21** makes the hand-edited DAT and Python X-ray examples consistent and clarifies the non-periodic radius and density calculations. [X-ray setup examples](docs/en/tutorial/input_editing.md#xray-dat) · [Non-periodic calculations](docs/en/guide/input.md#noper-calculation) · [Changelog](CHANGELOG.md#v0121)
 
 ### Installation
 
@@ -35,6 +35,36 @@ To use a development version cloned locally, run the following in the repository
 pip install .
 ```
 
+<a id="rmc-pot-build-options"></a>
+
+### RMC_POT compile options
+
+Unpack the RMC_POT v2023.1 Linux sources and run the appropriate command in `Source/`. The executable names below apply when each option is specified on its own. In the supplied Makefile, passing the option with `=0` enables it. Run `make clean` before rebuilding in the same `Source/` directory with different options.
+
+| Calculation | Build command | Executable | Startup check |
+| --- | --- | --- | --- |
+| Non-periodic spherical sample | `make NOPER=0` | `rmcp_nop.exe` | `_NO_PERIODIC option is ON` |
+| Qn / SNC (second-neighbor coordination constraint) | `make AGC=0` | `rmcp_agc.exe` | `_ADVANCED_GEOM_CONST option is ON` |
+| Pretrained AENET | `make AENET=0` | `rmcp_ann.exe` | `AENET option is ON` |
+
+The supplied AENET build links `libaenet.a`, `liblbfgsb.a`, the Fortran runtime, and BLAS. Set `LIB_AENET` to match the library paths in your environment. The v2023.1 AENET build requires `[ AENET ]`. Select a binary built without AENET for runs with no potential, SHIK, or Thomas.
+
+**With the bundled launcher**, use one of the following settings in the working directory's `config.yml`. Replace `/path/to/Source/` with your build directory.
+
+```yaml
+rmc_bin: "/path/to/Source/rmcp_nop.exe"  # Non-periodic
+# rmc_bin: "/path/to/Source/rmcp_agc.exe"  # Qn / SNC
+```
+
+**To run RMC_POT directly**, open the calculation directory containing `sample.cfg` and `sample.dat` and pass the basename `sample` to the appropriate executable.
+
+```bash
+/path/to/Source/rmcp_nop.exe sample  # Non-periodic
+# /path/to/Source/rmcp_agc.exe sample  # Qn / SNC
+```
+
+Non-periodic input can use fixed or free DAT format. Qn / SNC requires `[ SNC ]` in a free DAT. See the input examples in this README. [Build details](docs/en/guide/installation.md#rmc-pot-build-options)
+
 ### Installing the Launcher and Configuration Files
 
 `rmc_util install`, `rmc_util install all`, and `rmc_util install script` all deploy `rmc.py`, `rmc_init.py`, `config.yml`, and the four plotting scripts to the current directory.
@@ -54,14 +84,14 @@ Existing files with the same names are skipped rather than overwritten. To expli
 rmc_util install --force
 ```
 
-Set the executable and experimental data in `config.yml` and edit calculation parameters in `rmc_init.py`. Updating the package does not automatically update files already installed in working directories.
+Set the executable and experimental data in `config.yml` and edit calculation parameters in `rmc_init.py`. Updating the package does not automatically update deployed files. Once the inputs are ready, run `python rmc.py` in the same working directory.
 
 ### Separation of Execution Processing and Calculation Conditions
 
 The RMC execution system separates **execution processing maintained by the package** from **parameters edited for each calculation**. The execution logic remains in the package, while working directories contain the launcher and calculation settings.
 
 - `src/rmc_util/runners/run_rmc.py`: RMC execution processing maintained within the package. It is not copied into individual working directories.
-- `scripts/rmc.py`: A script that only launches `rmc_util.runners.run_rmc`. It can be executed with `python rmc.py`.
+- `scripts/rmc.py`: The launcher prepares the configuration and log, calls `run_rmc_init()`, and passes `config`, `rmc_log`, and `rmc_dat` to the runner.
 - `scripts/rmc_init.py` is the editable calculation-parameter template. `rmc.py` applies its settings and passes them to the package runner.
 - `scripts/config.yml` is the configuration template that `rmc.py` reads at startup.
 - `src/rmc_util/install.py` copies the bundled files into the working directory.
@@ -94,14 +124,7 @@ The following free-format `.dat` structural constraints can be configured from P
 
 Python prepares the inputs and RMC_POT evaluates the energies during trial moves. Select an input in the bundled `rmc_init.py` according to the calculation.
 
-| Input | Suitable uses and `rmc_util` support |
-| --- | --- |
-| **Standard RMC_POT bonded and nonbonded terms** | `RmcPotDatTop` describes harmonic bonds and angles and periodic, harmonic, or Ryckaert–Bellemans dihedrals. `set_lj_potential()` configures built-in LJ and Coulomb interactions. This suits molecules and networks with known flexible connectivity. [RMC_POT paper](https://doi.org/10.1002/jcc.23058) |
-| **Thomas (published parameters for built-in RMC_POT terms)** | Uses `NB-TYPE = LJ` to evaluate the built-in LJ and Coulomb terms with Thomas et al.'s parameters and charges. The `[ BPOT ]` section and TOP supply the atom indices and published coefficients for harmonic bonds and angles. `ThomasPotential.from_cfg()` selects four bonds per T and two per O within the specified distance intervals and assigns two oxygen types. You can also supply a verified bond list. The example approximates the published force field by omitting Urey–Bradley terms. [Thomas et al., Eqs. (1)–(4) and Tables 1–2](https://doi.org/10.1016/j.micromeso.2020.110119) |
-| **SHIK or custom external pair tables** | Supply distance-dependent energies for an atomic system without a fixed bond list. `ShikPotential.make_potential()` computes Na–Si–Al–O distance–energy tables in eV, and `set_pair_potential(tables=...)` writes `.tabpot` files and DAT references. RMC_POT interpolates the tables in `NB-TYPE = TABULATED` mode. Use `partials=` for existing tables. The SHIK paper validates oxide glasses and melts. [SHIK paper, Eqs. (1)–(3) and Tables 1–2](https://doi.org/10.1063/1.5079663) |
-| **Pretrained AENET** | `set_aenet_potential()` references an external model. This requires trained files and an AENET-enabled RMC_POT executable. [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047) |
-
-Starting in v0.1.17, use `ThomasPotential.make_bonds_from_cfg()` to build and inspect the bond list from a CFG. When the distance intervals cannot support a complete list, the method reports the number of selected bonds and the indices of atoms missing bonds.
+SHIK uses distance-dependent pair tables without a fixed bond list. Thomas preserves known framework connectivity using harmonic TOP bonds and angles and built-in LJ and Coulomb terms. The bundled Thomas example omits the Urey–Bradley term. Use `ThomasPotential.make_bonds_from_cfg()` to inspect the bond list and identify atoms missing their required bonds. [SHIK paper](https://doi.org/10.1063/1.5079663) · [Thomas paper](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
 The bundled potential examples use free-format DAT sections for periodic calculations.
 
@@ -117,6 +140,60 @@ The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cut
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
 
+**Bundled classical-potential examples.** Apply these settings after creating a fresh DAT with `rmc_dat.init(use_free_format=True, prefer_existing=False)`. For the four-type zeolite examples, match the order in the CFG, `set_element_info(["Si", "Al", "O", "Na"])`, and `config.element_info` for Thomas. Use the atom counts in the actual CFG for SHIK.
+
+```python
+from rmc_util.potential_shik import ShikPotential
+
+shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+rmc_dat.set_pair_potential(
+    tables=shik.make_potential(),
+    cutoff=shik.cutoff,
+    energy_scale=1.0,
+    sigma=0.237009665774,
+)
+```
+
+For hand-edited SHIK tables, write the point count on line 1, a comment on line 2, then evenly spaced distances [Å] and energies [eV]. For example, `IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot` selects the first pair. With four atom types, register all ten pairs in order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
+
+When enabling the Thomas example, set the chosen `thomas_potential_sigma` in `config.yml`. The example selects bond candidates from the CFG and saves a new TOP with the same basename. To use verified bonds, replace the constructor call with `ThomasPotential.from_file("thomas_network.json")`. In that JSON, `elements` lists elements in CFG atom order and `bonds` lists pairs of one-based atom indices.
+
+```python
+from rmc_util.potential_thomas import ThomasPotential
+from rmc_util.util.zeolite import ZeoliteCutoffs
+
+thomas = ThomasPotential.from_cfg(
+    f"{config.cfg_name}.cfg",
+    config.element_info,
+    cutoffs=ZeoliteCutoffs(si_o=(1.40, 1.90), al_o=(1.55, 2.10)),
+)
+topology, lj_settings = thomas.make_potential(
+    config.cfg_name,
+    cutoff=12.0,
+    exclusions=2,
+    sigma=config.thomas_potential_sigma,
+)
+topology.write()
+rmc_dat.set_fnc_switch(4)
+rmc_dat.set_lj_potential(**lj_settings)
+```
+
+For direct editing, specify bonds, angles, charges, and exclusions in the TOP file matching the CFG. Enable TOP with `[ BPOT ]` in the free DAT. The LJ example below assumes the TOP force-field types occur in the order `Si, Al, O_Si, O_Al, Na`. The four elemental types in the CFG use two distinct oxygen types in the force field. Replace the example `SIGMA-OVERALLPOT = 1.0` with the chosen weight.
+
+```text
+[ BPOT ]
+
+[ NBPOT ]
+NB-TYPE = LJ
+NGR-TYPES = 5
+CUTOFF-VDW_COUL = 12 12
+LJ-SIG-AMEAN = 3.92 3.92 3.15 3.15 2.43
+LJ-EPS-GMEAN = 2.51 2.72 0.64 0.64 0.67
+SIGMA-OVERALLPOT = 1.0
+LJ-POW = 12
+1-4-SCALE-VDW_COUL = 1 1
+```
+
 #### FNC and Topology
 
 `RmcPotDatFnc` handles creating, reading, editing, validating, and writing FNC data. Distance ranges for each constraint type, neighbors of each atom, and atom pairs can be manipulated from Python.
@@ -128,8 +205,9 @@ This allows calculation conditions to be assembled or changed by higher-level sc
 | Distance FNC | FNC switch `3`, on line 23 in the standard one-XRD layout without extra constraints. | `[ GENERAL ] FNC-TYPE = MOVE_IN` | `set_fnc_switch(3)` uses pair definitions and distance ranges in `sample.fnc`. |
 | TOP bonds and angles | FNC switch `4`. Use an executable built with the required options. | `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` | `set_fnc_switch(4)` with `sample.top` or the applicable topology input. |
 | Edit only FNC distance ranges | Change the type-specific `rmin` and `rmax` in the matching `.fnc` header. | Same `.fnc` format. | `set_fnc_distance_ranges({1: (1.20, 1.80)})` updates the type-1 distances [Å], preserves pair assignments, and saves the `.fnc`. |
+| Disable FNC and TOP | Set the FNC switch to `0` | Use `FNC-TYPE = NONE` and omit `[ BPOT ]` | This is the template default. Use `set_fnc_switch(0)` to clear an existing distance FNC or TOP selection. |
 
-Prepare the matching input when switching between distance FNC and TOP. Set TOP equilibrium bond lengths in the topology. [Direct FNC and TOP setup](docs/en/tutorial/input_editing.md#fnc-top-settings)
+To edit distance ranges by hand in `sample.fnc`, put the type count and the type-ordered lower and upper bounds [Å] on the three lines following `No. of possible rmin-rmax pairs:`. With only type 1, those lines are `1`, `1.20`, and `1.80`. To switch to TOP, prepare `sample.top` and set equilibrium bond lengths there. [Direct FNC and TOP setup](docs/en/tutorial/input_editing.md#fnc-top-settings)
 
 #### Calculation Results and Analysis
 
@@ -168,6 +246,7 @@ rmc_dat.set_time_and_save(15, 1, auto_write=False)
 rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
 rmc_dat.set_exp_filename("sample.xsq", auto_write=False)
 rmc_dat.set_exp_range(1, 588, auto_write=False)
+rmc_dat.set_xray_weights(auto_write=False)
 rmc_dat.set_scale_factor(1.0, auto_write=False)  # Subtract 1 from S(Q) in column 2.
 rmc_dat.set_sigma_factor(0.05, auto_write=False)
 rmc_dat.write()
@@ -181,7 +260,16 @@ For a new fixed DAT, call `init(use_free_format=False, prefer_existing=False)` a
 
 The fixed-format line positions below refer to the bundled one-XRD input. Changing the number of experimental or constraint records moves subsequent lines. For free format, begin the DAT with `#003` and place the entries in the indicated sections.
 
-The commented FeSiB, Li₃PO₄, SiO₂, zeolite, and LiSPC examples supply sample-specific values to the same operations. When switching samples, update the title, number density, type and pair order, maximum moves, measurement file, and point range together.
+Select the relevant calls in the bundled `rmc_init.py`. When switching between FeSiB, Li₃PO₄, SiO₂, zeolite, and LiSPC, replace the title, number density, pair-ordered cutoffs, type-ordered move limits, data file, and point range together. If several calls set the same field, the last call replaces that value. In free format, also specify the chemical symbols in CFG type order.
+
+| Example to use | What to change in `rmc_init.py` |
+| --- | --- |
+| Create or reuse a DAT | For a new DAT, use `init(use_free_format=..., prefer_existing=False)`. To reuse a DAT, enable the opening `init()` and `return True` example. Place any setters and `write()` between them. |
+| X-ray file with weights | Set `set_exp_filename()` and `set_exp_range()` together. Use `set_xray_weights()` for file coefficients or `set_calculated_xray_weights(True)` for RMC_POT calculation in free format. Use the X-ray table to choose subtraction and background settings. |
+| Non-periodic | Disable the periodic `set_density()` and `set_r_spacing(0.025)` calls and enable the non-periodic radius, bin width, shift, and xmax examples. Disable FNC, TOP, and potentials. |
+| Distance FNC or TOP | Choose `set_fnc_switch(3)` or `set_fnc_switch(4)`. The `set_fnc_distance_ranges()` example applies to the distance FNC input. |
+| AENET, SHIK, or Thomas | In free format, enable the chosen block. Disable the active AENET call when using SHIK or Thomas. |
+| Angle, coordination, or Qn / SNC | Select the free-format calls and use different `index` values for distinct constraints of the same kind. For fixed-format angle or coordination constraints, edit the records shown below directly. |
 
 | Setting | Fixed DAT | Free DAT | Python |
 | --- | --- | --- | --- |
@@ -238,31 +326,94 @@ The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental i
 
 `Q, observation, w11, w12, w22` is the layout for two atom types. The right-hand columns combine the partial structure factors at each Q. `SIGMA` controls the residual contribution of the dataset. List the weights in upper-triangle CFG type order, using six weights for three atom types.
 
-- **Fixed DAT.** Set the XRD count and provide the experimental filename in the X-ray block. RMC_POT reads the right-hand columns. For `S(Q)` in column 2, put `1.0` on the third line of the X-ray block to subtract it in a standard build.
-- **Free DAT.** Put `TYPE = XRD`, `DATAFILE`, and `READ-COEFFS = 1` in the target `[ EXP ]`. Use `CONST-SUBTRACT = 1.0` for the same shift. With `#003`, omitting `READ-COEFFS` makes RMC_POT calculate the coefficients internally.
-- **Python.** Select the file with `rmc_dat.set_exp_filename("sample.xsq")`. Call `rmc_dat.set_xray_weights()` to use its right-hand columns as scattering weights. In free format, use `set_calculated_xray_weights(True)` to calculate coefficients in RMC_POT. A later `True` selects calculated coefficients even after `set_xray_weights()` has selected the file coefficients. Fixed format always uses the file weights. [Examples and output checks](docs/en/tutorial/input_editing.md#xray-dat)
+#### Fixed DAT, free DAT, and Python mapping
+
+This example uses all 1,065 points in `Ni3Fe1_08W.xsq` for one XRD dataset. In a standard build, use a subtraction constant of `1.0` when the second column is `S(Q)`, or `0.0` when it is already `S(Q)-1`.
+
+| Operation | Fixed DAT | Free DAT | Python `RmcPotDat` |
+| --- | --- | --- | --- |
+| Select data and points | Put `0 0 1 0` on the dataset count line. Start the XRD block with `Ni3Fe1_08W.xsq` and `1 1065` | In `[ EXP ]`, set `TYPE = XRD`, `DATAFILE = Ni3Fe1_08W.xsq`, and `POINT-RANGE = 1 1065` | For a prepared XRD block, call `dat.set_exp_filename("Ni3Fe1_08W.xsq")` and `dat.set_exp_range(1, 1065)` |
+| Use the file's right-hand columns | Always reads these columns | Set `READ-COEFFS = 1` in the XRD block | `dat.set_xray_weights()`. In free format, `dat.set_calculated_xray_weights(False)` also switches back to file weights |
+| Have RMC_POT calculate coefficients | Fixed format uses file weights | Set `READ-COEFFS = 0` in the XRD block and put `CHEMICAL-SYMBOLS = Ni Fe` in CFG type order under `[ GENERAL ]` | In free format, call `dat.set_element_info(["Ni", "Fe"])` and `dat.set_calculated_xray_weights(True)`. This also switches from previously selected file weights |
+| Set the subtraction constant and residual weight | Put `1.0` on line 3 of the XRD block and `0.01` on line 4 as an example σ | Set `CONST-SUBTRACT = 1.0` and `SIGMA = 0.01` in the XRD block | `dat.set_scale_factor(1.0)` and `dat.set_sigma_factor(0.01)` |
+| Disable amplitude renormalization and background correction | Set lines 5 through 8 of the XRD block to `.false.` | Set `RENORM = 0` and `POLY-BACK-FLAGS = 0 0 0 0` in the XRD block | `dat.set_flag_15(False)`, `dat.set_flag_16(False)`, `dat.set_flag_17(False)`, and `dat.set_flag_18(False)` |
+
+When `READ-COEFFS` is omitted, `#002` uses file weights and `#003` uses coefficients calculated by RMC_POT. Calling the calculation switch in fixed format logs a warning. To reorder columns by hand, save a separate copy of the experimental file and reference that copy in the DAT. [Complete fixed and free XRD blocks and Python examples](docs/en/tutorial/input_editing.md#xray-dat)
 
 ### Non-periodic spherical samples
 
-Build RMC_POT v2023.1 on Linux with `make NOPER=0`, then run `rmcp_nop.exe sample`. Number density is `N/(4πR³/3)`, where `N` is the CFG atom count and `R` is the sphere radius. Fixed format requires the density on line 2 and the radius immediately after the thread count. Free format uses matching `NDENS` and `[ NOPER ] SAMPLE-RADIUS` values. RMC_POT recalculates the radius when the specified density and radius disagree.
+Use the non-periodic executable from the [compile options](#rmc-pot-build-options) section. Leave FNC, bonded and nonbonded potentials, and AENET disabled. In the bundled free-format `rmc_init.py` example, comment out `set_aenet_potential()`. Check the effective radius, box dimensions, and bin width at startup.
 
-In Python, prepare an atomic `sample.cfg` and use `set_sphere_radius(25.0, recentre=False)` to write the radius and sphere density together. Use `set_density_from_sphere_radius(25.0)` to recalculate the density alone. See the [non-periodic input guide](docs/en/guide/input.md#noper) for the configuration, histogram parameters, incompatible features, and the zero-dataset launcher limitation.
+#### Radius and number-density calculation examples
 
-Periodic calculations use the cell volume. For a non-periodic run, center the sample and use a full box length of `4R` in v2023.1. The radial histogram accounts for shells cut by the sphere surface. For example, a 25 Å radius and a 0.1 Å bin width give 250 bins with no shift. Set xmax to 0.5. On the first run, check the non-periodic banner, effective radius, box size, and bin width in the log. Leave FNC, bonded and nonbonded potentials, and AENET disabled.
+These examples use `N = 5389` atoms, a bin width of `Δr = 0.1 Å`, zero bin shift, and no recentering. The sphere is centered at the origin. The listed farthest distances are measured after RMC_POT sets the box length to four times the effective radius and before it scales the coordinates.
 
-For direct editing, write `25.0 0` on the fixed-format radius line, or set `SAMPLE-RADIUS = 25.0` and `RECENTRE-SPHERE = 0` in `[ NOPER ]`. Use `1` for the second value or `RECENTRE-SPHERE` to recenter. Use lines 5, 24, and 25 for the histogram in the standard fixed one-XRD layout, or `R-SPACING = 0.1`, `BIN-SHIFT = 0`, and `XMAX-FACTOR = 0.5` in free format. The Python calls are `set_r_spacing(0.1)`, `set_initial_bin_shift(0)`, and `set_xmax_used(0.5)`. [Fixed layouts and non-periodic details](docs/en/guide/input.md#noper)
+| Case | Input and initial configuration | Effective values and behavior in RMC_POT v2023.1 |
+| --- | --- | --- |
+| A. Radius omitted | Omit the radius record or `SAMPLE-RADIUS` | Both formats require a radius. RMC_POT does not determine a bounding sphere from the atomic coordinates. |
+| B. Only density omitted | Free format with a 25 Å radius and a 100 Å full CFG box length. Omit both `NDENS` and `HALFBOX` | RMC_POT calculates number density using one quarter of the CFG box length. The effective radius is 25 Å and the number density is 0.082337855 Å⁻³. |
+| C. Matching radius and density, configuration fits | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 24.997 Å | RMC_POT uses the input radius and density. At this distance it applies no coordinate scaling. |
+| D. Specified density conflicts with radius | Radius 25 Å, number density 0.09119 Å⁻³ | RMC_POT uses the specified density, giving an effective radius of about 24.163367 Å. It sets the box length from that radius before checking the coordinates. |
+| E. An atom lies outside the specified sphere | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 28 Å | RMC_POT keeps the radius, density, and atom count and uniformly shrinks the coordinates until the farthest atom is at 24.995 Å. |
+| F. The configuration fits well inside the sphere | Radius 25 Å, number density 0.082337855 Å⁻³, farthest atom at 20 Å | RMC_POT keeps the radius, density, and atom count and uniformly expands the coordinates until the farthest atom is at 24.995 Å. |
+
+Sphere number density is `N/(4πR³/3)`, and the radius implied by a specified density is `(3N/(4πρ))^(1/3)`. The target in cases E and F is `R − Δr/20 = 24.995 Å`.
+
+#### Radius and density in fixed DAT, free DAT, and Python
+
+In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()`, apply the relevant setters, and save with `dat.write()`.
+
+| Case | Fixed DAT | Free DAT | Python `RmcPotDat` |
+| --- | --- | --- | --- |
+| A. Radius omitted | The radius record is required | `SAMPLE-RADIUS` is required for non-periodic input | Supply the radius in Å to `set_sphere_radius()` |
+| B. Density omitted | Number density on physical line 2 is required. For the 25 Å example, enter `0.082337855` | Keep `SAMPLE-RADIUS = 25.0` and remove both `NDENS` and `HALFBOX` | For density derived from the CFG box length, edit the free DAT directly and open it with `dat.init()`. `set_sphere_radius(25.0)` writes an explicit density |
+| C, E, F. Match density to radius | Put `0.082337855` on physical line 2 and `25.0 0` on the radius record | Set `NDENS = 0.082337855` and put `SAMPLE-RADIUS = 25.0` and `RECENTRE-SPHERE = 0` in `[ NOPER ]` | `dat.set_sphere_radius(25.0, recentre=False)`. These three cases differ in their CFG coordinates |
+| D. Specified density changes effective radius | Put `0.09119` on physical line 2 and `25.0 0` on the radius record | Set `NDENS = 0.09119` and put `SAMPLE-RADIUS = 25.0` in `[ NOPER ]` | Call `dat.set_sphere_radius(25.0)` then `dat.set_density(0.09119)` to demonstrate the result of replacing the density |
+| Update density only | Update physical line 2 and keep the radius record | Update `NDENS` and keep `SAMPLE-RADIUS` | If the radius is already 25 Å, use `dat.set_density_from_sphere_radius(25.0)` |
+
+To enable recentering, use 1 as the second value on the fixed radius record, `RECENTRE-SPHERE = 1` in free DAT, or `recentre=True` in Python. At a radius of 25 Å, zero shift and a 0.1 Å bin width give 250 bins. Set xmax to 0.5. Use physical lines 5, 24, and 25 in the standard fixed one-XRD layout, or `R-SPACING = 0.1`, `BIN-SHIFT = 0`, and `XMAX-FACTOR = 0.5` in free DAT. In Python use `set_r_spacing(0.1)`, `set_initial_bin_shift(0)`, and `set_xmax_used(0.5)`. See Pages for detailed CFG setup and fixed layouts with zero or one XRD dataset. [Calculation examples](docs/en/guide/input.md#noper-calculation) · [DAT and Python examples](docs/en/guide/input.md#noper-dat-python)
 
 ### Example: Free-Format Coordination / Qn Constraints
 
 In the free format, structural constraints can be configured directly from Python.
 
-| Constraint | Fixed DAT | Free DAT and Python |
-| --- | --- | --- |
-| O–Si–O bond-angle distribution | Supply the COS count and `cos θ` bin width, then central type, neighbor types, distance windows, and distribution in the record. | `[ COS ]` sets the center and both neighbors, `DISTRIB-TYPE = GAUSSIAN`, `DISTRIB-DEGREES = 109.47`, `DISTRIB-WIDTH = 0.12`, `DCOSTH = 0.05`, and `SIGMA = 0.01`. `set_angle_constraint()` takes degrees for the angle and `cos θ` units for the width. |
-| Si–O coordination | Supply the COORD count and the center, neighbor, distance window, coordination number, fraction, and sigma. | `[ COORD ]` uses `CENT-TYPE`, `NEIGH-TYPE_FROM_TO`, and `COORDNUM_FRACT_SIGMA`. In `set_coord_constraint()`, `(4, 1.0, 0.01)` means four neighbors, fraction 1.0, and sigma 0.01. |
-| Si–O–Si Qn / SNC | This SNC example requires free format. | In `[ SNC ]`, set `CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80`, `STYPE_FROM_TO = 1 1.45 1.80`, and `COORDNUM_FRACT_SIGMA = 4 1.0 0.04`. `set_qn_constraint()` sets the central type, first and second neighbors, and target fraction. |
+Edit the COS and COORD records directly for fixed format. In free format, enter distances in Å, fractions from 0 to 1, and Python `index` values starting at zero within each section type. For SNC, use the Qn / SNC executable from the [compile options](#rmc-pot-build-options) section. In the zeolite example, Si and Al can both be second-neighbor candidates. To exclude Al–O–Al, remove Al from the Al-centered second-neighbor list. [Fixed and free angle and coordination examples](docs/en/tutorial/input_editing.md#geometry-dat) · [SNC in DAT and Python](docs/en/tutorial/constraints.md#snc-dat)
 
-Edit the COS and COORD records directly for fixed format. In free format, enter distances in Å, fractions from 0 to 1, and Python `index` values starting at zero within each section type. SNC requires an executable with `_ADVANCED_GEOM_CONST`. In the zeolite example, Si and Al can both be second-neighbor candidates. To exclude Al–O–Al, remove Al from the Al-centered second-neighbor list. [Fixed and free angle and coordination examples](docs/en/tutorial/input_editing.md#geometry-dat) · [SNC in DAT and Python](docs/en/tutorial/constraints.md#snc-dat)
+**Fixed DAT.** In the bundled one-XRD layout, replace the COS, COORD, and average coordination count records immediately after the XRD block with the following five records. They set the COS count and bin width, the angle distribution, the COORD count and its neighbor and subconstraint counts, the fourfold coordination record, and the average coordination count. Leave the potential and FNC records after this block. Edit subsequent records at their actual positions after adding constraints. SNC requires free format.
+
+```text
+1 0.05
+1 1 2 2 1.40 1.40 1.90 1.90 109.47 0.12 0.01
+1 1 1
+1 2 1.40 1.90 4 1.0 0.01
+0
+```
+
+**Free DAT.** The same angle and first-shell coordination examples use `[ COS ]` and `[ COORD ]`. Include `[ SNC ]` only when using the second-neighbor constraint.
+
+```text
+[ COS ]
+DISTRIB-TYPE = GAUSSIAN
+CENT-TYPE = 1
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+DISTRIB-DEGREES = 109.47
+DISTRIB-WIDTH = 0.12
+DCOSTH = 0.05
+SIGMA = 0.01
+
+[ COORD ]
+CENT-TYPE = 1
+NEIGH-TYPE_FROM_TO = 2 1.40 1.90
+COORDNUM_FRACT_SIGMA = 4 1.0 0.01
+
+[ SNC ]
+CTYPE_FTYPE_FROM_TO = 1 2 1.45 1.80
+STYPE_FROM_TO = 1 1.45 1.80
+COORDNUM_FRACT_SIGMA = 4 1.0 0.04
+```
+
+**Python.** The example below configures all three constraints. Enable the calls needed for the calculation. To use the bundled SiO₂ Q5, Q4, and Q3 distribution, replace the single Q4 call with `(coordination number, fraction, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` at indices 0, 1, and 2. In a hand-edited DAT, write three separate `[ SNC ]` blocks with the corresponding `COORDNUM_FRACT_SIGMA` values.
 
 ```python
 from rmc_util import RmcPotDat
@@ -409,18 +560,5 @@ The source code and development history are published on [GitHub](https://github
 ### References
 
 Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
-
-#### Running RMC
-
-Use `rmc_util install` to deploy the bundled files, edit `config.yml` and `rmc_init.py` for the calculation, and then execute in the same working directory.
-
-```bash
-rmc_util install
-python rmc.py
-```
-
-`rmc.py` only executes `rmc_util.runners.run_rmc` and does not duplicate the execution processing. This assumes that the runner is executable as `__main__`.
-
-`run_rmc()` requires `config` as an argument and receives the objects needed for execution, including `rmc_dat`, from the caller. In `scripts/rmc.py`, `Config("config.yml")`, `RmcPotLog`, and `RmcPotDat` are created; after configuring conditions using `rmc_init.py`, it calls `run_rmc(config=..., rmc_log=..., rmc_dat=..., rmc_pot=None, auto_converge=False, postprocess=True, msg=None, logger=...)`. The runner does not retain the old standalone script's `if __name__ == "__main__":` block.
 
 If this software is useful as a reference for research or contributes to research results, we would appreciate an acknowledgment of “Ohara Lab, Shimane University” in publications or other research outputs.

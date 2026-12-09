@@ -7,9 +7,18 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.21
+
+- Linux 版 RMC_POT v2023.1 の非周期用 `NOPER=0`、Qn / SNC 用 `AGC=0`、ANN 用 `AENET=0` を独立した節にまとめ、生成バイナリ名、起動時の確認方法、`rmc_bin` の設定を記載しました。 [コンパイルオプション](README.ja.md#rmc-pot-build-options)
+- 配布版 `rmc_init.py` のコメント例を含め、固定・自由 DAT と Python の対応を README に整理しました。固定形式の角度・配位数のレコードと、FNC・TOP、AENET・SHIK・Thomas の選び方と設定例を追記しました。
+- Pages の旧 README 転載とコード例の再掲を、最新の README と目的別ガイドへの案内に置き換えました。
+- **X 線の設定例を修正。** 手書き DAT と同じ条件になるよう、Python 例で振幅の再規格化と背景補正を明示的に無効にしました。配布版 `rmc_init.py` に対応するコメント例を追加し、固定形式の各行を操作するメソッドの説明を修正しました。 [固定・自由 DAT と Python の設定例](docs/ja/tutorial/input_editing.md#xray-dat)
+- **非周期の半径と数密度の説明を更新。** 半径の必須条件、密度から有効半径を決める条件、起動時の座標の拡大・縮小を6つの計算例で示しました。固定 DAT・自由 DAT・Python の対応を別節にまとめ、数密度を明示的に上書きする場合の呼び出し順を配布版 `rmc_init.py` に追記しました。 [計算例](docs/ja/guide/input.md#noper-calculation) · [入力の対応](docs/ja/guide/input.md#noper-dat-python)
+- **確認範囲。** 非周期と X 線重みをそれぞれ17条件で照合しました。DAT の書き出しは固定と自由 `#002`・`#003` を Python のメモリ上で確認し、座標補正は RMC_POT v2023.1 のソースと計算式で確認しました。RMC_POT の再実行は未実施です。
+
 ## v0.1.20
 
-- **実験ファイルと係数列の指定を分離。** `set_exp_filename()` でファイルと列順、`set_exp_range()` でフィットに使う点範囲を指定します。`set_xray_weights()` は現在参照しているファイルの右列を検証し、必要に応じて並べ替えます。列を変更する場合は別ファイルを作り、元ファイルを保持します。v0.1.19 のファイル名付き呼び出しも使えます。
+- **実験データの列選択と並べ替えに対応。** `set_exp_filename()` に `columns=` を追加し、元ファイル全体から使う列と出力順を指定できるようにしました。`set_xray_weights()` はファイル名を省略すると DAT の参照先を検証し、`weight_columns=` を指定するとそのファイルの係数列を選択・並べ替えできます。列を変更した結果は別ファイルに保存します。v0.1.19 のファイル名付き呼び出しも使えます。
 - **自由形式の X 線部分散乱重みを切り替え。** `set_calculated_xray_weights(True)` は、ファイルの係数を選択済みでも RMC_POT の計算値に切り替えます。`set_calculated_xray_weights(False)` は右列の係数を使う設定で、引数省略時の既定値です。固定形式では右列の係数を使い、切替メソッドを呼ぶと警告を出して設定を維持します。
 - 配布版 `rmc_init.py` と日英の文書に、固定・自由 DAT の直接編集と Python での列指定・係数切替の例を掲載しました。 [X 線の設定例](docs/ja/tutorial/input_editing.md#xray-dat)
 - **確認範囲。** 実験ファイルの全 1,065 点を使い、固定・自由形式で列の並べ替えと元ファイルの保持を確認しました。自由形式 `#002`・`#003` の係数切替と複数 XRD の個別設定、固定形式での警告と設定保持を Python のメモリ上で確認しました。RMC_POT での再実行は未実施です。

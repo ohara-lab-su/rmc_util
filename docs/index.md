@@ -9,7 +9,7 @@
 
 RMC_UTIL is a Python library for preparing and editing RMC_POT input files, running calculations, and analyzing results. This documentation describes the main workflows, APIs, and file formats used to prepare RMC calculations and evaluate their results.
 
-Version 0.1.20 adds column selection for X-ray experimental files and lets free-format users switch between file coefficients and coefficients calculated by RMC_POT. [Direct editing and Python examples](en/tutorial/input_editing.md#xray-dat)
+Version 0.1.21 makes the hand-edited DAT and Python X-ray examples consistent and clarifies the non-periodic radius and density calculations. [X-ray setup examples](en/tutorial/input_editing.md#xray-dat) · [Non-periodic calculations](en/guide/input.md#noper-calculation)
 
 ```{toctree}
 :maxdepth: 2

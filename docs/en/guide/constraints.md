@@ -26,7 +26,7 @@ In free-format `*.dat`, `FNC-TYPE` uses `NONE`, `NORMAL`, `ADJUST`, or `MOVE_IN`
 
 ## Advanced geometric constraints and potentials
 
-RMC_POT also supports advanced geometric constraints such as common-neighbour constraints. Section I.O explicitly identifies a dependency on the `_ADVANCED_GEOM_CONST` compile option. The presence of an input keyword alone does not establish that the executable was built with the required feature.
+See manual section I.O for advanced geometric constraints such as common-neighbor constraints and the [build guide](installation.md#rmc-pot-build-options) for the corresponding executable.
 
 Section I.Q also describes GROMACS-like interactions and tabulated nonbonding potentials. These are not equivalent to geometric constraints. In particular, check exclusions and possible double counting of intramolecular interactions.
 

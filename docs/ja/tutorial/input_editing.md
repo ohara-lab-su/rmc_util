@@ -128,7 +128,7 @@ rmc_dat.write()
 
 原子種数の異なる設定例や構造制約の例は [計算条件](configure.md) と [構造制約](constraints.md) を参照してください。Python インターフェースは [API リファレンス](../api/rmc_pot_dat.md)、ファイル仕様は [RMC_POT 入力形式](../reference/rmcpot_input_explained.md) に記載しています。
 
-球状非周期試料の固定・自由 DAT の直接編集と Python 設定は、{ref}`非周期入力ガイド <noper>` を参照してください。
+球状非周期試料は、[半径・数密度の計算例](../guide/input.md#noper-calculation) と [固定 DAT・自由 DAT・Python の対応](../guide/input.md#noper-dat-python) を参照してください。
 
 <a id="xray-dat"></a>
 
@@ -177,7 +177,7 @@ POLY-BACK-FLAGS = 0 0 0 0
 
 DAT は係数の取得方法と元素記号を指定します。自動計算を選ぶと、RMC_POT は実行時に原子散乱因子と CFG の型別濃度から各 Q の係数を求めます。
 
-### Python で登録する
+### Python でファイル係数を使う
 
 既存の X 線1件の DAT を開く例です。配布版テンプレートから新規生成する場合も、X 線ブロックを用意してから同じ setter を呼びます。
 
@@ -191,8 +191,14 @@ dat.set_exp_range(1, 1065, auto_write=False)
 dat.set_xray_weights(auto_write=False)
 dat.set_scale_factor(1.0, auto_write=False)  # 実験値から引く定数
 dat.set_sigma_factor(0.01, auto_write=False)
+dat.set_flag_15(False, auto_write=False)  # 振幅の再規格化
+dat.set_flag_16(False, auto_write=False)  # 定数背景
+dat.set_flag_17(False, auto_write=False)  # 一次背景
+dat.set_flag_18(False, auto_write=False)  # 二次背景
 dat.write()
 ```
+
+配布テンプレートでは定数背景が有効です。上の4行は手書き例と同じ条件にするため、振幅の再規格化と背景補正を明示的に無効にします。
 
 `set_exp_filename()` の既定では、元ファイルの全列を同じ順序で参照し、DAT の既存範囲を使います。本体が使う点範囲は `set_exp_range()` で設定します。`columns` を指定したときは別ファイルに列順を反映し、点番号は維持します。
 
@@ -208,7 +214,19 @@ dat.set_exp_filename("reversed.xsq")
 dat.set_xray_weights(weight_columns=(3, 2, 1))
 ```
 
-`columns` は実験ファイル全体の列を数えます。`weight_columns` はその時点で DAT が指しているファイルの第3列から数えます。ファイル側で既に変換済みなら、その変換後の順序に対する指定です。重み側では Q と実験値を保持します。自由形式の内蔵係数は `set_calculated_xray_weights(True)` を指定します。`set_xray_weights()` でファイルの係数を選択済みの場合も、後から `True` を指定すれば RMC_POT の計算値に切り替わります。ファイルの右列はそのまま残ります。`exp_index` は全実験セットを、`xrd_index` は XRD セットだけを0から数えます。
+`columns` は実験ファイル全体の列を数えます。`weight_columns` はその時点で DAT が指しているファイルの第3列から数えます。ファイル側で既に変換済みなら、その変換後の順序に対する指定です。重み側では Q と実験値を保持します。`exp_index` は全実験セットを、`xrd_index` は XRD セットだけを0から数えます。
+
+### 自由形式で RMC_POT の計算に切り替える
+
+上の X 線1件の例を引き継ぎます。`[ GENERAL ]` の `CHEMICAL-SYMBOLS = Ni Fe` と対象 XRD の `READ-COEFFS = 0` に対応します。ファイルの右列を指定済みでも、同じファイルのまま切り替わります。
+
+```python
+dat.set_element_info(["Ni", "Fe"])  # CFG の型順
+dat.set_calculated_xray_weights(True)
+dat.write()
+```
+
+右列へ戻す場合は `dat.set_calculated_xray_weights(False)` と `dat.write()` を呼びます。自由 DAT では `READ-COEFFS = 1` に対応します。係数列を検証したり選び直したりする場合は `dat.set_xray_weights()` を使います。固定形式では右列を使い、切替メソッドを呼ぶと警告が出ます。
 
 **第2列の規約**。通常ビルドでは第2列が `S(Q)` なら減算定数を1、すでに `S(Q)-1` なら0とします。元ファイルに減算を適用済みなら DAT で重ねて引きません。`MULQ=0` でビルドした本体は `Q[S(Q)-1]` に対応する入力を使うため、`S(Q)` から1を引くだけではその量に変換できません。
 
