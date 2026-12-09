@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.22
+
+- **Python 3.6 向けの直接セットアップを追加。** `python3.6 setup.py install` で、パッケージ本体を import しない `rmc_util` コマンドと7件のテンプレートを配置します。一覧表示、全件・個別の配置、既存ファイルのスキップと `--force` による上書きは従来どおりです。 [セットアップ手順](README.ja.md#python36-setup)
+- CLI は `importlib.metadata` が使えない環境ではデータディレクトリからテンプレートを探します。CLI、CFG 読み込み、ゼオライト解析の型注釈を Python 3.6 で評価できる形式に変更しました。通常の pip 配布と計算 API の対象は Python 3.10 以上です。
+
 ## v0.1.21
 
 - Linux 版 RMC_POT v2023.1 の非周期用 `NOPER=0`、Qn / SNC 用 `AGC=0`、ANN 用 `AENET=0` を独立した節にまとめ、生成バイナリ名、起動時の確認方法、`rmc_bin` の設定を記載しました。 [コンパイルオプション](README.ja.md#rmc-pot-build-options)

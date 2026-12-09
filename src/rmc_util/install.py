@@ -1,14 +1,17 @@
 """インストール済みの雛形をカレントディレクトリに配置する。"""
 
-from __future__ import annotations
-
 import argparse
 import os
 import shutil
 import stat
 import sysconfig
-from importlib import metadata
 from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+try:
+    from importlib import metadata
+except ImportError:
+    metadata = None
 
 
 DESTINATION_DIRECTORY: Path = Path.cwd()
@@ -26,20 +29,19 @@ _SCRIPT_DESCRIPTIONS = {
 }
 
 
-def find_installed_scripts() -> list[Path]:
+def find_installed_scripts() -> List[Path]:
     """インストール先と配布記録を調べ、同名の雛形を一度だけ取得する。"""
-    sources_by_name: dict[str, Path] = {}
+    sources_by_name: Dict[str, Path] = {}
     data_directory = Path(sysconfig.get_path("data"))
     installed_directory = data_directory / SCRIPTS_RELATIVE_DIRECTORY
     if installed_directory.is_dir():
         for source in sorted(installed_directory.iterdir()):
             if source.is_file():
                 sources_by_name[source.name] = source
-    distribution = metadata.distribution(DISTRIBUTION_NAME)
-    installed_files = distribution.files
-    script_directory_parts = SCRIPTS_RELATIVE_DIRECTORY.parts
-    if installed_files is not None:
-        for file in installed_files:
+    if metadata is not None:
+        distribution = metadata.distribution(DISTRIBUTION_NAME)
+        script_directory_parts = SCRIPTS_RELATIVE_DIRECTORY.parts
+        for file in distribution.files or ():
             relative_path = Path(str(file))
             parent_parts = relative_path.parent.parts[-len(script_directory_parts) :]
             if parent_parts != script_directory_parts:
@@ -54,8 +56,8 @@ def install_scripts(
     destination: Path,
     *,
     force: bool = False,
-    script_name: str | None = None,
-) -> tuple[int, int]:
+    script_name: Optional[str] = None,
+) -> Tuple[int, int]:
     """全雛形、または指定した名前の雛形を配置する。
 
     Args:
@@ -114,7 +116,8 @@ def install_scripts(
 def main() -> None:
     """利用可能なファイルを一覧表示するか、作業ディレクトリに配置する。"""
     parser = argparse.ArgumentParser(prog="rmc_util")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
+    commands.required = True
     installer = commands.add_parser("install", help="作業ディレクトリにファイルを配置")
     installer.add_argument("target", nargs="?", default="all", metavar="all|script|NAME")
     installer.add_argument("--force", action="store_true", help="既存ファイルを上書き")
