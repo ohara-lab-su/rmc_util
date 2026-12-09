@@ -167,7 +167,11 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 
 ## 分離の経緯と現在地
 
+日英 README と Pages の入口に、独立配布されている [vasp_util](https://pypi.org/project/vasp-util/) と [rmc_dft](https://pypi.org/project/rmc-dft/) の PyPI ページ、および言語別の尾原研究室ソフトウェアページへのリンクを掲載した。
+
 RMC_Util は、RMC_POT の入力準備・実行・結果解析を担う Python パッケージ。計算そのものは外部の RMC_POT 実行ファイルが行う。単独の RMC 計算と、`rmc_dft` が RMC と VASP を交互に実行するときの両方で使われる。
+
+RMC–DFT 全体は、実験データに基づく RMC 構造モデリング、DFT による構造緩和、機械学習ポテンシャル、古典 MD を組み合わせる統合計算ツールを目指す。現行の連成の中心は RMC_POT と VASP の交互実行。RMC 側には古典ポテンシャルと学習済み AENET の設定があり、DFT 側の拡張、ポテンシャル学習、古典 MD との連成は今後の整備対象。日英 README の冒頭と Pages の入口から、[目的・設計と実装範囲](docs/ja/guide/architecture.md#rmc-dft-design) に案内する。
 
 | 対象 | 照合した版 | 分離後の責務 |
 | --- | --- | --- |

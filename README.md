@@ -7,9 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-`rmc_util` is an **open-source library for preparing RMC_POT input, running calculations, and analyzing results from Python**. While using the existing RMC_POT calculation engine, it enables programmatic automation of input conditions, editing structural constraints, iterative calculations, and convergence evaluation.
+`rmc_util` is the **Python package that provides the RMC_POT stage of the integrated RMC–DFT workflow**. It was split out of `rmc_dft`. When `rmc_dft` alternates RMC_POT and VASP, `rmc_util` prepares inputs, sets structural constraints, runs RMC_POT, analyzes results, and converts between CFG and POSCAR for structure transfer. The same API and scripts also support standalone RMC_POT calculations.
 
-Its scope extends from handling `.dat`, FNC, and topology files to analyzing `.log`, `.hst`, `.fit`, and `.ppcf` files. It can be used both for research employing RMC_POT alone and for computational workflows such as RMC-DFT. The package was originally separated from `RMC_DFT`.
+RMC–DFT aims to build atomic structures consistent with experimental data and improve and evaluate them using DFT relaxation based on energies and forces, machine-learned potentials, and classical molecular dynamics (MD). The current coupled workflow centers on alternating RMC_POT and VASP. The RMC stage supports configuring classical potentials and pretrained AENET models. Extending the DFT stage, training potentials, and integrating classical MD into the coupled workflow are areas for future development. [Goals and package architecture](docs/en/guide/architecture.md#rmc-dft-design)
+
+The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted from it are distributed separately as `vasp_util`. [rmc_dft on PyPI](https://pypi.org/project/rmc-dft/) · [vasp_util on PyPI](https://pypi.org/project/vasp-util/) · [Ohara Lab software](https://ohara-lab-su.github.io/)
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
@@ -130,7 +132,7 @@ The RMC execution system separates **execution processing maintained by the pack
 
 The repository-root `scripts/` directory holds editable files for distribution and has a different role from `runners/` inside the Python package. Changes to the runner take effect when the package is updated.
 
-Integration workflows such as `rmc_dft` can call the execution functionality maintained by the package. Standalone RMC execution is also supported.
+The standalone `rmc.py` launcher and the coupled `rmc_dft` workflow both use `rmc_util.runners.run_rmc`.
 
 ### Scope of rmc_util
 
@@ -547,9 +549,7 @@ loop = hst.detect_convergence(
 )
 ```
 
-This approach allows RMC_POT to be treated not only as an independent calculation but also as one stage of a larger computational workflow. For example, in RMC-DFT, it can be used to change RMC conditions, execute RMC_POT, check convergence, archive results, and pass the resulting structure to the DFT stage.
-
-`rmc_util` itself does not provide DFT calculations; it handles the RMC_POT side required by such workflows.
+This example shows the RMC operations available to a coupled workflow. In the alternating RMC–DFT workflow, `rmc_dft` passes the RMC structure to VASP and feeds the VASP-relaxed structure into the next RMC run. [Goals and package architecture](docs/en/guide/architecture.md#rmc-dft-design)
 
 ### Main Modules
 

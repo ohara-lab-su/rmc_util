@@ -7,18 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-`rmc_util` は、 **RMC_POT の入力作成・計算実行・結果解析を
-Python から扱うためのオープンソースライブラリ**です。
-RMC_POT の既存の計算エンジンを利用しながら、
-入力条件や構造拘束の編集、反復計算、
-収束評価をプログラムで自動化できます。
+`rmc_util` は、**統合計算ツール RMC–DFT から RMC_POT の機能を分離した Python パッケージ**です。`rmc_dft` が RMC_POT と VASP を交互に実行する際に、RMC の入力作成、構造制約の設定、実行、結果解析、構造の受け渡しに使う CFG–POSCAR 変換を担います。同じ API とスクリプトを RMC_POT の単独計算にも使えます。
 
-`.dat`、FNC、topology の操作から、
-`.log`・`.hst`・`.fit`・`.ppcf`
-の解析までを対象とします。
-RMC_POT を単独で使う研究にも、
-RMC-DFT などの計算ワークフローにも利用できます。
-もともと `RMC_DFT` から独立させたパッケージです。
+RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で求め、DFT のエネルギー・力による構造緩和、機械学習ポテンシャル、古典分子動力学（MD）を組み合わせて、構造を評価・改善することです。現在の連成実装は RMC_POT と VASP の交互実行を中心としています。RMC 側では、古典ポテンシャルと学習済み AENET をそれぞれ設定できます。DFT 側の拡張、ポテンシャルの学習、古典 MD を連成に組み込む部分は今後の整備対象です。 [目的とパッケージ構成](docs/ja/guide/architecture.md#rmc-dft-design)
+
+連成を制御する `rmc_dft` と、VASP の機能を分離した `vasp_util` も、それぞれ Python パッケージとして公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
 
 **初期構造の作成には、
 同じく公開している
@@ -147,7 +140,7 @@ RMC の実行系は、**パッケージで管理する実行処理**と、**計�
 リポジトリ直下の `scripts/` は配布する編集用ファイルの置き場所であり、Python パッケージ内の `runners/` とは役割が異なります。
 runner の修正はパッケージの更新によって反映されます。
 
-`rmc_dft` などの連携処理からも、パッケージ内の実行機能を呼び出せます。RMC の単独実行にも対応します。
+単独計算の `rmc.py` と、RMC–DFT の交互実行を制御する `rmc_dft` は、同じ `rmc_util.runners.run_rmc` を使います。
 
 ## rmc_util が扱う範囲
 
@@ -570,11 +563,7 @@ loop = hst.detect_convergence(
 )
 ```
 
-このような使い方では、RMC_POT を単独の計算として実行するだけでなく、より大きな計算フローの一工程として扱えます。たとえば
-RMC-DFT では、RMC 条件を変更して RMC_POT を実行し、収束状態を確認し、結果を退避した上で、得られた構造を DFT
-側へ渡す、といった制御に利用できます。
-
-`rmc_util` 自体は DFT 計算を提供するライブラリではなく、そのようなワークフローで必要となる RMC_POT 側のハンドリングを担当します。
+この例は、連成ワークフローからも利用できる RMC 側の操作を示しています。RMC–DFT の交互実行では、`rmc_dft` が RMC 後の構造を VASP 側へ渡し、VASP で緩和した構造を次の RMC 計算に戻します。 [目的とパッケージ構成](docs/ja/guide/architecture.md#rmc-dft-design)
 
 ## 主なモジュール
 
