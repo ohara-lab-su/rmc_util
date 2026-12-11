@@ -14,7 +14,8 @@ Args:
     config: Config インスタンス。
     logger: XLogger インスタンス。
     cfg_name: *.dat の拡張子を除いたファイル名。
-    auto_write: 自動保存フラグ。
+    auto_write: DAT の即時保存。既定は True。各 setter の auto_write を省略すると
+        この設定に従う。False の場合、新規 DAT も最後の write() で保存する。
     use_free_format: 新規 *.dat 作成時に使う既定形式。
         True は自由形式、False は固定形式、None は自由形式を既定とする。
 
@@ -50,13 +51,40 @@ Args:
 
 既存 DAT を開くときは、ファイル内の値を保持します。Config は新規作成時の初期値です。
 
-### `set_exp_filename(path, *, columns=None, exp_index=0, auto_write=None)`
+<a id="dat-save-order"></a>
 
-`columns` は元のファイルの列を1から数え、出力順に指定します。省略時は列順を維持します。使用点は `set_exp_range(first, last)` で設定します。点番号は1始まりで両端を含みます。列を変更したデータは別ファイルに保存します。
+(rmc-dat-save-order)=
+### DAT の保存と設定順
 
-### `set_xray_weights(*, weight_columns=None, number_of_types=None, xrd_index=0, auto_write=None)`
+`auto_write=True`（既定）で即時保存に対応する setter を使うと、変更をその場で保存し、書き出した DAT を同じオブジェクトに読み戻します。一連の設定を即時保存する場合、末尾の `write()` は不要です。たとえば既存の `sample.dat` の時間だけを変更する場合は次のようにします。
 
-`weight_columns` は現在の参照先の右列だけを1から数え、出力順に指定します。Q と実験値の列は保持します。v0.1.19 のファイル名付き呼び出しも維持しています。
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=True)
+dat.init()
+dat.set_time_and_save(15, 1)
+```
+
+`auto_write=False` を指定した編集は、末尾の `write()` でまとめて反映できます。自由形式で `set()`・`add()` などを使う直接編集も同じです。setter の引数を省略するとオブジェクトの設定に従い、個別に `True`・`False` を指定した場合はその呼び出しに適用されます。
+
+| 操作 | 呼び出し順の条件 |
+| --- | --- |
+| 既存の `EXP`・`COORD` を番号で個別に編集 | 別の番号への独立した変更は逆順でも同じ結果になります。制約を新しく追加するときは次の連続した番号を使います。 |
+| 実験ファイル・使用点・外部重み | 対象の `EXP` を先に用意します。ファイル名と使用点範囲は既存の同じセットに個別に設定できます。引数なしの `set_xray_weights()` は、先に指定したファイルの右列を検証・使用します。 |
+| 同じ X 線セットの内部計算と外部読み込み | どちらも `READ-COEFFS` を変更するため、最後の指定が有効です。内部計算では `CHEMICAL-SYMBOLS` を CFG の型順に揃えます。 |
+| AENET から LJ へ切り替え | `clear_aenet_potential()` の後で `set_lj_potential()` を呼びます。 |
+| BPOT から距離 FNC へ切り替え | `set_fnc_switch(0)` で既存の BPOT を解除してから、距離 FNC のモードを指定します。 |
+| 表ポテンシャルと元素順 | CFG の型順を確定してから登録します。登録後に元素順を変える場合は、`clear_pair_potential()` で参照を解除してから表を登録し直します。 |
+| 非周期の半径と数密度 | `set_sphere_radius()` は半径と密度を揃えて設定します。密度を別に明示する場合は、その後で `set_density()` を呼びます。 |
+
+### `set_exp_filename(path, *, columns=None, point_range=None, exp_index=0, auto_write=None)`
+
+`columns` は元のファイルの列を1から数え、出力順に指定します。省略時は列順を維持します。使用点は `set_exp_range(first, last)` で設定します。点番号は1始まりで両端を含みます。列を変更したデータは別ファイルに保存します。`point_range` は互換引数です。通常の範囲指定には `set_exp_range()` を使います。
+
+### `set_xray_weights(path=None, *, weight_columns=None, number_of_types=None, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+
+`weight_columns` は現在の参照先の右列だけを1から数え、出力順に指定します。Q と実験値の列は保持します。`number_of_types` は型数、`sum_tolerance` は各点で係数の合計を1とみなす絶対許容差です。v0.1.19 のファイル名付き呼び出しも維持しています。
 
 ### `set_calculated_xray_weights(cal=False, *, xrd_index=0, auto_write=None)`
 
@@ -102,11 +130,7 @@ Args:
 
 ## `main()`
 
-自由形式 DAT を選択し、基本設定を書き込む利用例。
-
-Notes:
-    ``sample_dat.dat`` が存在しない場合は、自由形式のデフォルト DAT を
-    作成する。SNC 関係の操作は従来どおり ``RmcPotDatFree`` に委譲される。
+SiO₂ の基本設定を書き込む利用例です。`sample_dat.dat` が存在しない場合は固定形式で作成します。既存 DAT の形式は保存済みの入力に従います。
 
 
 ## 実装に基づく API 一覧
@@ -188,4 +212,3 @@ main| 引数 | 型注釈 |
 | （なし） | — |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:181`。
-

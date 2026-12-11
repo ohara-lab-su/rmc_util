@@ -13,6 +13,8 @@
 
 連成を制御する `rmc_dft` と、VASP 側を分離した `vasp_util` も公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
 
+v0.1.28 では、固定・自由 DAT の即時保存と一括保存を揃えました。 {ref}`DAT の保存と設定順 <rmc-dat-save-order>`
+
 v0.1.27 では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイトでの初出順に変更しました。従来の英字順は `--sort` で指定できます。 [構造変換コマンド](guide/installation.md#structure-conversion)
 
 [構造変換](guide/installation.md#structure-conversion) · {ref}`X 線の設定例 <xray-weights>` · [FNC の設定](guide/constraints.md#fnc-dat-api) · [非周期の計算例](guide/input.md#noper-calculation)

@@ -4,7 +4,7 @@
 
 ## クラス `RmcPotDatFree`
 
-RMC_POT の自由形式 DAT をセクションとキーの単位で編集します。
+RMC_POT の自由形式 DAT をセクションとキーの単位で編集します。同名タグの物理ブロックは出現順に保持し、`get()` や `get_all()` では番号で指定できます。多重度 1 のタグの専用 getter は分割されたブロックを一つの設定として読みます。実験・制約はタグごとに扱い、繰り返し可能な値は出現順を保ちます。
 
 用途別の設定メソッドと、`get()`、`set()`、`add()` によるキーの直接操作を使えます。直接操作はメモリ上で行い、DAT に反映するには `write()` を呼び出します。getter が返す未設定時の値は、このクラスの戻り値です。DAT にキーがない場合、計算時には使用する RMC_POT の既定値が適用されます。
 
@@ -14,8 +14,8 @@ RMC_POT の自由形式 DAT をセクションとキーの単位で編集しま�
 
 既存の自由形式 DAT を読み込むか、新規作成する。
 
-新規作成時はテンプレートに Config の初期値を適用する。テンプレートは
-直ちにファイルに作成し、適用した初期値は自動保存が有効な場合に保存する。
+新規作成時はメモリ上のテンプレートに Config の初期値を適用する。
+`auto_write=True` では初期化時に保存し、`False` では `write()` で保存する。
 
 Args:
     config: 新規 DAT の初期値を持つ設定。省略時は Config を作成する。
@@ -29,6 +29,8 @@ Args:
 
 Raises:
     ValueError: DAT の形式識別子または内容が不正な場合。
+
+COS、COORD、SNC、BVS、CONC の setter で新規追加するときは次の連続した番号を指定します。既存の制約は番号を指定して更新できます。表ポテンシャルを登録した後に元素順を変える場合は、`clear_pair_potential()` で参照を解除してから新しい型順で登録し直します。
 
 ### `create_dat_file(self, basename: str)`
 
@@ -47,7 +49,9 @@ Returns:
 現在の構成名に対応する自由形式 DAT を読み込む。
 
 セクション名とキー名は大文字にそろえ、同じキーの値を出現順に保持する。
+同名タグのブロックは、番号を指定する操作のために出現順で保持する。
 空行と ``!`` 以降のコメントを除き、継続行は直前の値に空白で連結する。
+``[ END ]`` があれば、その位置で読み込みを終える。
 
 Returns:
     読み込めた場合は True。対象ファイルが存在しない場合は False。
@@ -58,7 +62,7 @@ Raises:
 
 ### `write(self, out_name: Optional[str]=None)`
 
-編集中の自由形式 DAT を検証して保存する。
+自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。
 
 Args:
     out_name: 出力先のパス。末尾の ``.dat`` は省く。
@@ -201,7 +205,7 @@ Args:
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Raises:
-    ValueError: 元素記号が 1 件もない場合、または空の元素記号がある場合。
+    ValueError: 元素記号が空、または登録済みの表ポテンシャルの元素順を変更する場合。
 
 ### `get_comment(self)`
 
@@ -210,7 +214,7 @@ Raises:
 Returns:
     タイトルの文字列。未設定の場合は空文字列。
 
-### `set_comment(self, comment: str, *, auto_write: Optional[bool]=True)`
+### `set_comment(self, comment: str, *, auto_write: Optional[bool]=None)`
 
 試料タイトル ``TITLE`` を設定する。
 
@@ -225,7 +229,7 @@ Args:
 Returns:
     数密度 [Å⁻³]。未設定の場合や数値に変換できない場合は False。
 
-### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=True)`
+### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=None)`
 
 数密度 ``NDENS`` を明示的に設定する。
 
@@ -244,7 +248,7 @@ Returns:
     DAT に記載された順の値。数値は int または float、その他は文字列。
     未設定の場合は空リスト。
 
-### `set_cutoffs(self, values: Union[str, Sequence[Union[int, float]]], *, auto_write: Optional[bool]=True)`
+### `set_cutoffs(self, values: Union[str, Sequence[Union[int, float]]], *, auto_write: Optional[bool]=None)`
 
 原子タイプ対の最小距離 ``CUT-OFF`` を設定する。
 
@@ -262,7 +266,7 @@ Args:
 Returns:
     原子タイプ順の距離 [Å]。未設定の場合や数値に変換できない場合は空リスト。
 
-### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True)`
+### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
 原子タイプごとの最大移動距離 ``MAX-MOVES`` を設定する。
 
@@ -280,7 +284,7 @@ Returns:
 Raises:
     ValueError: ビン幅を数値に変換できない場合。
 
-### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=True)`
+### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=None)`
 
 動径分布のビン幅 ``R-SPACING`` を設定する。
 
@@ -298,7 +302,7 @@ Args:
 Returns:
     有効なら True。無効または未設定なら False。
 
-### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=True)`
+### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=None)`
 
 ``MOVEOUT`` オプションの有効・無効を設定する。
 
@@ -313,7 +317,7 @@ Args:
 Returns:
     収集する配置数。未設定の場合は 0。
 
-### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=True)`
+### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=None)`
 
 通常の計算時間終了後に収集する原子配置の数 ``COLL-NUMBER`` を設定する。
 
@@ -328,7 +332,7 @@ Args:
 Returns:
     表示間隔のステップ数。未設定の場合は 0。
 
-### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=True)`
+### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=None)`
 
 進捗の表示間隔 ``PRINT-STEP`` を設定する。
 
@@ -344,7 +348,7 @@ Returns:
     ``(実行時間, 保存間隔)``。いずれも分単位で、未設定の値は 0。
     実行時間は float、保存間隔は int で返す。
 
-### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=True)`
+### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=None)`
 
 実行時間 ``RUN-TIME`` と保存間隔 ``SAVE-TIME`` を設定する。
 
@@ -360,7 +364,7 @@ Args:
 Returns:
     GR、ND、XRD、EXAFS の順の件数を格納したタプル。
 
-### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=True)`
+### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=None)`
 
 使用する実験データ種別を選ぶ。
 
@@ -383,7 +387,7 @@ Args:
     exp_index: 全 ``[ EXP ]`` 内の 0 始まりの番号。
 
 Returns:
-    先頭の ``DATAFILE`` の値。セクションがない場合や、ファイル名が空または
+    有効な ``DATAFILE`` の値。セクションがない場合や、ファイル名が空または
     未設定の場合は False。
 
 ### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None)`
@@ -410,7 +414,7 @@ Returns:
 
 指定した実験セクションの使用点範囲を設定する。
 
-``POINT-RANGE`` を設定し、同じセクションの ``Q-RANGE`` を削除する。
+``POINT-RANGE`` を設定し、同じセクションの別形式の範囲指定を削除する。
 
 Args:
     start: 1 始まりの開始点番号。
@@ -655,7 +659,7 @@ Raises:
 FNC またはトポロジーの追加オプションを取得する。
 
 Returns:
-    トポロジーでは最初の ``[ BPOT ]`` の ``COMP-OPTION`` の値の列。
+    トポロジーでは ``[ BPOT ]`` の ``COMP-OPTION`` の値の列。
     各キーの値を 1 要素として返す。例は ``["_FF_OPLS", "ORI_ANGLE"]``。
     それ以外では ``FNC-TYPE`` のモード名に続くトークンの列。
     追加オプションが未設定の場合は空リスト。
@@ -886,7 +890,7 @@ Raises:
 原子タイプ交換の割合と有効フラグを取得する。
 
 Returns:
-    ``(交換試行の割合, 有効フラグ)``。先頭の ``[ SWAP ]`` が存在しないか
+    ``(交換試行の割合, 有効フラグ)``。``[ SWAP ]`` が存在しないか
     空の場合は ``(0.0, 0)``、それ以外は ``(FRACT の値, 1)``。
 
 ### `set_swap_settings(self, fraction: float, allow_flag: int, *, auto_write: Optional[bool]=None)`
@@ -934,7 +938,7 @@ Raises:
 
 結合角分布制約 ``[ COS ]`` を設定する。
 
-指定番号のセクションを置き換える。存在しない場合は必要な位置まで追加する。
+指定番号のセクションを置き換える。新規追加には次の連続した番号を指定する。
 
 Args:
     central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -1016,7 +1020,7 @@ Raises:
 
 通常配位数制約 ``[ COORD ]`` を設定する。
 
-指定番号のセクションを置き換える。存在しない場合は必要な位置まで追加する。
+指定番号のセクションを置き換える。新規追加には次の連続した番号を指定する。
 
 Args:
     central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -1109,7 +1113,7 @@ Raises:
 
 指定割合の中心原子について、指定数の第一近接原子がそれぞれ距離範囲内に
 少なくとも 1 個の第二近接原子を持つように制約する。指定番号のセクションは
-置き換え、存在しない場合は必要な位置まで追加する。
+置き換える。新規追加には次の連続した番号を指定する。
 
 Args:
     central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -1206,7 +1210,7 @@ Returns:
     TABULATED の ``[ NBPOT ]`` がなければ None。
 
 Raises:
-    ValueError: ``[ NBPOT ]`` が複数あるか、表の参照設定が欠落または不正な場合。
+    ValueError: 表の参照設定が欠落または不正な場合。
 
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
@@ -1298,7 +1302,7 @@ Args:
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Raises:
-    ValueError: 最初の ``[ NBPOT ]`` が TABULATED 形式でない場合。
+    ValueError: ``[ NBPOT ]`` が TABULATED 形式でない場合。
 
 ### `write_pair_potential_file(cls, filename: Union[str, Path], points: Sequence[Tuple[Union[int, float], Union[int, float]]], *, comment: str='')`
 
@@ -1360,7 +1364,7 @@ Raises:
 Lennard-Jones 非結合ポテンシャルの設定を取得する。
 
 Returns:
-    最初の ``[ NBPOT ]`` の各キーを文字列のリストに対応付けた辞書。
+    ``[ NBPOT ]`` の各キーを文字列のリストに対応付けた辞書。
     対象のセクションがないか、``NB-TYPE`` が LJ 以外の場合は None。
 
 ### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None)`
@@ -1395,7 +1399,7 @@ Raises:
 
 ### `get_custom_move(self)`
 
-最初のカスタム移動設定 ``[ CUSTMOVE ]`` を取得する。
+カスタム移動設定 ``[ CUSTMOVE ]`` を取得する。
 
 Returns:
     ``nmoved_atoms`` と ``custom_lines`` を持つ辞書。それぞれ移動原子数と
@@ -1416,7 +1420,7 @@ Raises:
 
 ### `get_local_invariance(self)`
 
-最初の局所不変性設定 ``[ LOCINV ]`` を取得する。
+局所不変性設定 ``[ LOCINV ]`` を取得する。
 
 Returns:
     ``mode``、``r_spacing`` [Å]、``intervals``、``end`` を持つ辞書。
@@ -1555,7 +1559,7 @@ Returns:
     セクションがなければ None。
 
 Raises:
-    ValueError: セクションが複数ある、またはポテンシャル参照や重みの指定が
+    ValueError: ポテンシャル参照や重みの指定が
         欠落もしくは不正な場合。
 
 ### `set_aenet_potential(self, potentials: Sequence[Tuple[int, str, Optional[str]]], sigma: Union[int, float], *, sigma_mode: str='normal', cutoff: Optional[Union[int, float]]=None, write_atomic_energy: bool=False, aenet_step: int=5, auto_write: Optional[bool]=None)`
@@ -1630,7 +1634,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `__init__()` | 75 | 既存の自由形式 DAT を読み込むか、新規作成する。 |
 | `create_dat_file()` | 173 | テンプレートから自由形式 DAT を新規作成する。 |
 | `load()` | 243 | 現在の構成名に対応する自由形式 DAT を読み込む。 |
-| `write()` | 299 | 編集中の自由形式 DAT を検証して保存する。 |
+| `write()` | 299 | 自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。 |
 | `set()` | 501 | 指定のセクションにキーを単一の値で設定する。 |
 | `add()` | 520 | 指定のキーに値を追加する。 |
 | `get()` | 539 | 自由形式の指定キーから最初の値を取得する。 |
@@ -1741,9 +1745,9 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `set_snc_constraint()` | 4330 | 第二近接制約を設定する。 |
 | `get_lj_potential()` | 4345 | Lennard-Jones 非結合ポテンシャルの設定を取得する。 |
 | `set_lj_potential()` | 4364 | Lennard-Jones および Coulomb の非結合項を設定する。 |
-| `get_custom_move()` | 4460 | 最初のカスタム移動設定 \`\`[ CUSTMOVE ]\`\` を取得する。 |
+| `get_custom_move()` | 4460 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を取得する。 |
 | `set_custom_move()` | 4475 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を置き換える。 |
-| `get_local_invariance()` | 4507 | 最初の局所不変性設定 \`\`[ LOCINV ]\`\` を取得する。 |
+| `get_local_invariance()` | 4507 | 局所不変性設定 \`\`[ LOCINV ]\`\` を取得する。 |
 | `set_local_invariance()` | 4534 | 局所不変性設定 \`\`[ LOCINV ]\`\` を置き換える。 |
 | `get_non_periodic()` | 4587 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を取得する。 |
 | `set_non_periodic()` | 4605 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を置き換える。 |

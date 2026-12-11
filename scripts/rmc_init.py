@@ -43,13 +43,13 @@ def run_rmc_init(
         RmcPotDat
     ] = None,  # 呼び出し側の編集用インスタンス。省略時はここで作る。
     *,
-    use_free_format: bool = True,  # 新規 DAT の形式。True: 自由、False: 固定。
+    use_free_format: bool = False,  # 新規 DAT の形式。False: 固定、True: 自由。
     logger: Optional[Any] = None,  # 呼び出し側とログを共有する場合に渡す。
 ) -> bool:
     """作業ディレクトリの RMC_POT 入力に計算条件を適用する。
 
-    新規作成の設定例は、CFG の型順が Si、O で、X 線データが1件の構成を
-    前提とする。POSCAR から作った CFG では、元の POSCAR の元素ブロック順に
+    新規作成の既定は固定形式で、CFG の型順が Si、Al、O、Na の
+    ゼオライトの X 線データ1件を前提とする。POSCAR から作った CFG では、元の POSCAR の元素ブロック順に
     元素記号、部分順の cutoff、移動幅、実験データの重み列を揃える。
     既存 DAT を使う場合は、先頭の既存 DAT 用ブロックを選ぶ。
     """
@@ -60,6 +60,7 @@ def run_rmc_init(
         rmc_dat = RmcPotDat(
             config=config,
             logger=logger,
+            auto_write=config.auto_write,
         )
 
     # ---------------------------------------------------------
@@ -74,9 +75,12 @@ def run_rmc_init(
 
     # ************ 新規 DAT の作成 ************
     # 新規作成は Config の初期値から始める。下の setter で明示した値が優先される。
-    # 固定形式にする場合は、この呼び出しの use_free_format に False を指定する。
+    # 通常は固定形式。SNC/Qn、AENET、散乱重みの内部計算などを使う場合は、
+    # use_free_format=use_free_format の行をコメントアウトし、True の行を有効にする。
+    # 続いて使う機能の設定欄を有効にし、機能に合う rmc_bin を config.yml で選ぶ。
     rmc_dat.init(
-        use_free_format=use_free_format,
+        use_free_format=use_free_format,  # 既定値 False で固定形式。
+        # use_free_format=True,  # 自由形式が必要な機能を使うときだけ。
         prefer_existing=False,  # 既存 DAT があれば .bak_init に退避して作り直す。
     )
 
@@ -89,13 +93,13 @@ def run_rmc_init(
     # rmc_dat.set_comment("comment Li3PO4")
 
     # --- SiO2 ---
-    rmc_dat.set_comment("comment SiO2 ANN")
+    # rmc_dat.set_comment("comment SiO2 ANN")
     # rmc_dat.set_comment("comment SiO2 type-A")
 
     # --- Zeolite: Si488 Al12 O1000 Na12, Si/Al=40, Na/Al=1 ---
-    # rmc_dat.set_comment(
-    #     "comment Si488 Al12 O1000 Na12 H-free zeolite; Si/Al=40; Na/Al=1"
-    # )
+    rmc_dat.set_comment(
+        "comment Si488 Al12 O1000 Na12 H-free zeolite; Si/Al=40; Na/Al=1",
+    )
 
     # rmc_dat.set_comment("comment LiSPC")
 
@@ -115,10 +119,10 @@ def run_rmc_init(
     # rmc_dat.set_density(0.0772877)
 
     # --- SiO2 製法A1 mass_density_g_cm3 = 2.214  # SiO2製法A: S1（CFGと整合確認）
-    rmc_dat.set_density(0.0665715652)
+    # rmc_dat.set_density(0.0665715652)
 
     # --- Zeolite: Si488 Al12 O1000 Na12, cubic a=29.8080539703 A ---
-    # rmc_dat.set_density(0.0570880440)
+    rmc_dat.set_density(0.0570880440)
 
     # --- LiSPC
     # rmc_dat.set_density(0.0453277972)
@@ -162,7 +166,7 @@ def run_rmc_init(
 
     # --- SiO2 (test)
     # peak Si-Si:2.7-2.70, Si-O:1.5-1.55, O-O: 2.3-2.4
-    rmc_dat.set_cutoffs([2.40, 1.25, 2.10])  # Si-Si, Si-O, O-O
+    # rmc_dat.set_cutoffs([2.40, 1.25, 2.10])  # Si-Si, Si-O, O-O
     # rmc_dat.set_cutoffs([1.0, 1.0, 1.0])  # Si-Si, Si-O, O-O
     # rmc_dat.set_cutoffs([1.9, 1.1, 1.9])  # Si-Si, Si-O, O-O
     # rmc_dat.set_cutoffs(
@@ -172,20 +176,20 @@ def run_rmc_init(
     # --- Zeolite ---
     # partial order:
     # Si-Si, Si-Al, Si-O, Si-Na, Al-Al, Al-O, Al-Na, O-O, O-Na, Na-Na
-    # rmc_dat.set_cutoffs(
-    #     [
-    #         2.10,  # Si-Si
-    #         2.20,  # Si-Al
-    #         1.35,  # Si-O
-    #         2.20,  # Si-Na
-    #         2.20,  # Al-Al
-    #         1.50,  # Al-O
-    #         2.20,  # Al-Na
-    #         2.00,  # O-O
-    #         1.90,  # O-Na
-    #         2.30,  # Na-Na
-    #     ]
-    # )
+    rmc_dat.set_cutoffs(
+        [
+            2.10,  # Si-Si
+            2.20,  # Si-Al
+            1.35,  # Si-O
+            2.20,  # Si-Na
+            2.20,  # Al-Al
+            1.50,  # Al-O
+            2.20,  # Al-Na
+            2.00,  # O-O
+            1.90,  # O-Na
+            2.30,  # Na-Na
+        ],
+    )
 
     # ---- Li,S,P,C
     # rmc_dat.set_cutoffs(
@@ -213,17 +217,17 @@ def run_rmc_init(
     # rmc_dat.set_maximum_moves([0.01, 0.01, 0.01])  # 2026.02.16
 
     # --- SiO2
-    rmc_dat.set_maximum_moves([0.01, 0.01])
+    # rmc_dat.set_maximum_moves([0.01, 0.01])
 
     # --- Zeolite: Si, Al, O, Na ---
-    # rmc_dat.set_maximum_moves(
-    #     [
-    #         0.01,  # Si
-    #         0.01,  # Al
-    #         0.01,  # O
-    #         0.01,  # Na
-    #     ],
-    # )
+    rmc_dat.set_maximum_moves(
+        [
+            0.01,  # Si
+            0.01,  # Al
+            0.01,  # O
+            0.01,  # Na
+        ],
+    )
 
     # -- LiSPC
     # rmc_dat.set_maximum_moves(
@@ -274,8 +278,9 @@ def run_rmc_init(
     # rmc_dat.set_exp_range(85, 1091)  # 2026.02.16
     # ---- Li3PO4
     # rmc_dat.set_exp_range(85, 771)
-    # ---- SiO2,type-A
-    rmc_dat.set_exp_range(1, 588)  # 使用する実験データの点数に合わせて変更
+    # ---- SQ_AO40.txt の比較に使う 1〜588 点（ファイル全体は 1388 点）
+    # SiO2,type-A でも同じ点範囲の例。使う実験データに合わせて変更する。
+    rmc_dat.set_exp_range(1, 588)
     # ---- Ni3Fe1_08W.xsq の全1065点
     # rmc_dat.set_exp_range(1, 1065)
     # ---- LiSPC
@@ -308,7 +313,9 @@ def run_rmc_init(
 
     ###################################
     # 実験データファイル名（11 行目）を設定する
-    # デフォルト値は config.yaml で書く(ここで書いた値のほうが優先される)
+    # 配布 config.yml は Si、Al、O、Na の SQ_AO40.txt を参照する。
+    # 固定形式の X 線入力では Q、S(Q) に原子対ごとの重み列が続く。
+    # ここでファイル名を明示すると config.yml の値より優先される。
     # rmc_dat.set_exp_filename(config.rmc_exp_filename)
     # rmc_dat.set_exp_filename("ascast.xsq")
     # rmc_dat.set_exp_filename("HB1M_250_251224.xsq")
@@ -321,12 +328,12 @@ def run_rmc_init(
     # rmc_dat.set_exp_filename("reversed.xsq", columns=(1, 2, 5, 4, 3))
 
     # **** 指定済みのファイルの右列をどう使うか ****
-    # X 線の部分散乱重みは、次の例から使う設定を一つ選ぶ。
+    # 固定形式では RMC_POT が右列を読む。次の呼び出しで重み列を検証・並べ替えできる。
     # set_exp_filename(columns=...) で並べ替えた場合は、並べ替え後の列を使う。
     # rmc_dat.set_xray_weights()  # その時点の右列を、さらに並べ替えずに使う。
     # rmc_dat.set_xray_weights(weight_columns=(3, 2, 1))  # その時点の右3列を逆順にする。
     #
-    # 自由形式では True で自動計算、False（既定）で実験ファイルの右列を使う。
+    # set_calculated_xray_weights() は自由形式専用。引数 True は自動計算、False は右列の読み込み。
     # この呼び出しは計算方法を選ぶ設定。係数の計算は RMC_POT の実行時に行われる。
     # set_xray_weights() で右列の係数を指定済みでも、True で自動計算に切り替わる。
     # rmc_dat.set_calculated_xray_weights(True)
@@ -339,15 +346,16 @@ def run_rmc_init(
     # rmc_dat.set_swap_settings(0.0, 0)
     # ---- SiO2
     # Si-Si, Si-O, O-O
+    # 自由形式の setter では割合を小数で設定できる。
     # rmc_dat.set_swap_settings(0.1, 1)  # trial: 10% of moves are Si-O swaps
-    rmc_dat.set_swap_settings(0.0, 0)  # COORD trial: swap disabled
+    rmc_dat.set_swap_settings(0, 0)  # COORD trial: swap disabled
 
     # ------------------------------------------------------------------
     # FNC / topology を使用する場合だけ、次のどちらかを有効にする。
     # 非周期計算では FNC / topology を有効にしない。
     # ------------------------------------------------------------------
-    # 何も呼ばなければ、自由形式側の初期値は FNC-TYPE=NONE であり、
-    # [ BPOT ] も作成されないため、FNC も topology も使用しない。
+    # 新規テンプレートでは固定形式の FNC スイッチは 0。
+    # 自由形式の初期値は FNC-TYPE=NONE で、[ BPOT ] も作成されない。
     #
     # aaa.fnc を使用する場合:
     # 自由形式では FNC-TYPE = MOVE_IN を出力する。
@@ -373,34 +381,35 @@ def run_rmc_init(
     #     }
     # )
 
-    # 自由形式フォーマットだと element 情報が必須となる
+    # 自由形式を選んだ場合は、元素記号を CFG の原子型順で指定する。
     if rmc_dat.is_free_format:
         # element
         # element_info = config.element_info
         # rmc_dat.set_element_info(element_info)
 
         # --- SiO2 ---
-        rmc_dat.set_element_info(["Si", "O"])
+        # rmc_dat.set_element_info(["Si", "O"])
 
         # --- Zeolite: RMC type order 1=Si, 2=Al, 3=O, 4=Na ---
-        # rmc_dat.set_element_info(["Si", "Al", "O", "Na"])
+        rmc_dat.set_element_info(["Si", "Al", "O", "Na"])
 
         # --- 周期系 SiO2: AENET ANN ポテンシャル ---
+        # SiO2 の設定と自由形式を選び、AENET 対応の実行ファイルを指定して有効にする。
         # 非周期版は AENET と併用できないので、非周期例ではこの呼び出しを外す。
         # RMCの原子タイプ番号: 1=Si、2=O（CFGの順序と一致させる）。
         # Si.nn / O.nn はRMC実行ディレクトリに配置する。
         # aenetの学習で生成したモデルを使用し、RMC_POTは_AENET付きでビルドする。
         # CUTOFF-AENETは省略し、NNファイルに記録された学習時の値を使用する。
         # SIGMAはRMCのχ²に対するANNエネルギー項の重み。要調整。
-        rmc_dat.set_aenet_potential(
-            potentials=[
-                (1, "Si.nn", "Si"),
-                (2, "O.nn", "O"),
-            ],
-            sigma=1.0,
-            aenet_step=1,
-            write_atomic_energy=True,
-        )
+        # rmc_dat.set_aenet_potential(
+        #     potentials=[
+        #         (1, "Si.nn", "Si"),
+        #         (2, "O.nn", "O"),
+        #     ],
+        #     sigma=1.0,
+        #     aenet_step=1,
+        #     write_atomic_energy=True,
+        # )
 
         # HST
         rmc_dat.set_history_buffer_size(200)
@@ -416,7 +425,7 @@ def run_rmc_init(
     # ------------------------------------------------------------------
     # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
     # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
-    # FNC-TYPE=NONE の入力で、上の SiO2 用 AENET 呼び出しはコメントアウトする。
+    # FNC-TYPE=NONE の自由形式を使う。上の SiO2 用 AENET は無効にする。
     # if rmc_dat.is_free_format:
     #     from rmc_util.potential_shik import ShikPotential
     #
@@ -434,8 +443,8 @@ def run_rmc_init(
     # --- Zeolite: Thomas（論文係数で RMC_POT 標準のポテンシャルを使う）---
     # NB-TYPE = LJ で標準の LJ＋Coulomb を評価する。
     # [ BPOT ] / TOP は調和結合・角度を指定する。Urey–Bradley 項は省く。
-    # 新規計算用。上の Zeolite の元素設定を使い、SiO2 の AENET 呼び出しは
-    # コメントアウトする。下の独立した角度・Qn 拘束の重複にも注意。
+    # 新規計算用。自由形式を選び、上の Zeolite の元素設定を使う。
+    # 上の SiO2 用 AENET は無効にする。下の独立した角度・Qn 拘束の重複にも注意。
     # 計算で使う CFG を読み、下の距離範囲 [Å] 内から周期 T–O 結合表を作る。
     # T の4本・O の2本を同時に満たせない場合は TOP の作成前に停止する。
     # 結合表が既知なら、同じ CFG 順の元素と結合を記した JSON も使用できる。
@@ -505,7 +514,7 @@ def run_rmc_init(
     # )
 
     ###################################
-    # Coordination constraint
+    # Coordination constraint (free-format の COORD セクション)
     # if rmc_dat.is_free_format:
     # Si の first-neighbor
     # Si の first-neighbor O 配位を先に形成し、
@@ -626,7 +635,7 @@ def run_rmc_init(
     #     )
 
     # ------------------------------------------------------------------
-    # Zeolite SNC / Qn constraint
+    # Zeolite SNC / Qn constraint (free-format の SNC セクション)
     #   T-O-T の相手そのものは固定しない。second neighbor は Si/Al の両方。
     # ------------------------------------------------------------------
     # if rmc_dat.is_free_format:

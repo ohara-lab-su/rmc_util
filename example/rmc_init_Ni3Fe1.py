@@ -32,50 +32,57 @@ def run_rmc_init(
         logger = XLogger()
 
     if rmc_dat is None:
-        rmc_dat = RmcPotDat(config=config, logger=logger, auto_write=False)
+        rmc_dat = RmcPotDat(config=config, logger=logger, auto_write=True)
 
     # ---------------------------------------------------------
-    # X 線の係数の取得方法を指定できる自由形式で新規生成する。
+    # Ni・Fe・O の散乱重みを RMC_POT で計算するため、自由形式で新規生成する。
     # 既存 DAT があれば .dat.bak_init に退避する。
     rmc_dat.init(use_free_format=True, prefer_existing=False)
     # ---------------------------------------------------------
 
     ###################################
     # CFG の型順と最低原子間距離 [Å]。cutoff と最大移動幅は初回試行用。
-    rmc_dat.set_comment("Ni3Fe1 LDH alpha sheet R20, non-periodic", auto_write=False)
-    rmc_dat.set_element_info(["Ni", "Fe", "O"], auto_write=False)
+    rmc_dat.set_comment("Ni3Fe1 LDH alpha sheet R20, non-periodic")
+    rmc_dat.set_element_info(["Ni", "Fe", "O"])
     rmc_dat.set_cutoffs(
-        [2.5, 2.5, 1.8, 2.5, 1.8, 2.3],  # Ni-Ni、Ni-Fe、Ni-O、Fe-Fe、Fe-O、O-O。
-        auto_write=False,
+        [
+            2.5,
+            2.5,
+            1.8,
+            2.5,
+            1.8,
+            2.3,
+        ],  # Ni-Ni、Ni-Fe、Ni-O、Fe-Fe、Fe-O、O-O。
     )
-    rmc_dat.set_maximum_moves([0.01, 0.01, 0.01], auto_write=False)
-    rmc_dat.set_time_and_save(15, 1, auto_write=False)  # 計算15分、保存間隔1分。
+    rmc_dat.set_maximum_moves([0.01, 0.01, 0.01])
+    rmc_dat.set_time_and_save(15, 1)  # 計算15分、保存間隔1分。
 
     # ************ 非周期設定 ************
     # 数密度は CFG の総原子数と球体積から求める。CFG は変換時に中心合わせ済み。
-    rmc_dat.set_sphere_radius(20.0, recentre=False, auto_write=False)
-    rmc_dat.set_r_spacing(0.1, auto_write=False)  # 20 Å / 0.1 Å = 200ビン。
-    rmc_dat.set_initial_bin_shift(0, auto_write=False)
-    rmc_dat.set_xmax_used(0.5, auto_write=False)
+    rmc_dat.set_sphere_radius(20.0, recentre=False)
+    rmc_dat.set_r_spacing(0.1)  # 20 Å / 0.1 Å = 200ビン。
+    rmc_dat.set_initial_bin_shift(0)
+    rmc_dat.set_xmax_used(0.5)
 
     ###################################
     # X 線1件。全1065点（Q = 0.20–21.48 Å⁻¹）の S(Q) を使う。
-    rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
-    rmc_dat.set_exp_filename("Ni3Fe1_08W.xsq", auto_write=False)
-    rmc_dat.set_exp_range(1, 1065, auto_write=False)
-    rmc_dat.set_scale_factor(1.0, auto_write=False)  # S(Q) から1を引く。
-    rmc_dat.set_sigma_factor(0.01, auto_write=False)  # 残差に使う初回試行用の σ。
+    rmc_dat.set_data_flags([0, 0, 1, 0])
+    rmc_dat.set_exp_filename("Ni3Fe1_08W.xsq")
+    rmc_dat.set_exp_range(1, 1065)
+    rmc_dat.set_scale_factor(1.0)  # S(Q) から1を引く。
+    rmc_dat.set_sigma_factor(0.01)  # 残差に使う初回試行用の σ。
 
     # --- X 線の部分散乱重み ---
     # 添付の右3列は Ni・Fe の2型用。6ペアの係数は CFG の組成から計算する。
-    rmc_dat.set_calculated_xray_weights(True, auto_write=False)
+    rmc_dat.set_calculated_xray_weights(True)
 
     # --- 実験曲線の振幅倍率・背景項のフィット ---
     # フィットする項目はコメントを外して True を指定する。呼び出さなければ DAT の設定を使う。
-    # rmc_dat.set_amplitude_scaling(False, auto_write=False)  # 実験曲線全体に掛ける倍率 a。
-    # rmc_dat.set_constant_background(False, auto_write=False)  # 加算する定数項 b。
-    # rmc_dat.set_linear_background(False, auto_write=False)  # 加算する一次項 cQ。
-    # rmc_dat.set_quadratic_background(False, auto_write=False)  # 加算する二次項 dQ²。
+    # rmc_dat.set_amplitude_scaling(False)  # 実験曲線全体に掛ける倍率 a。
+    # rmc_dat.set_constant_background(False)  # 加算する定数項 b。
+    # rmc_dat.set_linear_background(False)  # 加算する一次項 cQ。
+    # rmc_dat.set_quadratic_background(False)  # 加算する二次項 dQ²。
 
-    rmc_dat.write()
+    # この関数で作ったオブジェクトは、設定を揃えてここで DAT を保存する。
+    # rmc_dat.write()
     return True

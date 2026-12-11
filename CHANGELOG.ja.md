@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.1.28
+
+- 配布 `rmc_init.py` の通常例は、配布設定の `SQ_AO40.txt` に対応する固定形式 X 線入力を生成します。Ni₃Fe₁ の外部重み例も固定形式とし、重みを内部計算する例は自由形式を使います。
+- 固定・自由 DAT の setter は既定で変更を即時保存し、書き出した DAT を読み戻します。`auto_write=True` で通す場合は末尾の `write()` が不要です。`False` では新規 DAT も最後の `write()` で保存します。 [DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
+- 自由形式の専用 getter は分割記述された単一タグを一つの設定として読みます。物理ブロックの番号、複数の実験・制約、繰り返しキーを保持し、制約の欠番や AENET の競合、表ポテンシャル登録後の元素順変更を検出します。 [自由形式 DAT API](docs/ja/api/rmc_pot_dat_free.md)
+- 既存の実験と制約は番号ごとに編集できます。同じ X 線セットの係数モードは最後の指定が有効です。外部重みは対象ファイルを指定してから登録し、AENET から LJ に切り替えるときは先に AENET を解除します。 [DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
+
 ## v0.1.27
 
 - **既定の元素順を変更しました。** CIF→POSCAR 変換で順を省略すると、CIF の原子サイトに各元素が最初に現れる順に、元素記号・個数・座標ブロックを揃えます。 [CIF 変換 API](docs/ja/api/util_cfg2poscar.md#cif2vasp)

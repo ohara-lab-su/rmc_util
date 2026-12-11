@@ -21,6 +21,8 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
+**v0.1.28** では、固定・自由 DAT の即時保存と一括保存を揃えました。 [変更履歴](CHANGELOG.ja.md#v0128)
+
 **v0.1.27** では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイトでの初出順に変更しました。従来の英字順を再現するには `--sort` を指定します。 [変更履歴](CHANGELOG.ja.md#v0127)
 
 ## インストール
@@ -179,7 +181,7 @@ SHIK は骨格の結合相手を固定しない距離依存の二体表です。
 | SHIK の外部二体表 | `[ NBPOT ]` に `NB-TYPE = TABULATED`、`CUTOFF-TAB = 10`、ペア番号・重み・表ファイル名を `IND_SIGMA_FILE` の順で各ペアに指定する。`FNC-TYPE = NONE` を使う。 | `ShikPotential(元素別原子数).make_potential()` で距離–eV 表を生成し、`set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)` で登録する。既存表には `partials=`。 [SHIK の手順](docs/ja/potentials.md#shik-zeolite) |
 | Thomas の TOP＋LJ | `[ GENERAL ] FNC-TYPE = NONE` と `[ BPOT ]` で同名 `.top` を使う。`[ NBPOT ]` に `NB-TYPE = LJ`、`NGR-TYPES`、`CUTOFF-VDW_COUL`、`LJ-SIG-AMEAN`、`LJ-EPS-GMEAN` と重みを設定する。 | `ThomasPotential.from_cfg()` または `from_file()` → `make_potential()` → `topology.write()`。DAT には `set_fnc_switch(4)` と `set_lj_potential(**lj_settings)`。 [Thomas の手順](docs/ja/potentials.md#thomas-zeolite) |
 
-SHIK または Thomas を選ぶときは、配布例で有効な AENET を外します。SHIK の表の単位と重み、Thomas の TOP 型順と結合の除外は、採用したモデルで揃えます。
+SHIK または Thomas を選ぶときは、配布例の自由形式を有効にし、該当するポテンシャルの設定を選びます。AENET とは併用しません。SHIK の表の単位と重み、Thomas の TOP 型順と結合の除外は、採用したモデルで揃えます。
 
 SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/potentials.md)を参照してください。
 
@@ -277,33 +279,33 @@ from rmc_util import RmcPotDat
 rmc_dat = RmcPotDat(
     cfg_name="sample",
     auto_write=False,
-    use_free_format=True,
 )
 
 rmc_dat.init(
-    use_free_format=True,
+    use_free_format=False,  # 固定形式。
     prefer_existing=False,
 )
 
-rmc_dat.set_comment("SiO2 sample", auto_write=False)
-rmc_dat.set_element_info(["Si", "O"], auto_write=False)  # 自由形式のみ。
-rmc_dat.set_density(0.0665715652, auto_write=False)
-rmc_dat.set_cutoffs([2.40, 1.25, 2.10], auto_write=False)
-rmc_dat.set_maximum_moves([0.01, 0.01], auto_write=False)
-rmc_dat.set_r_spacing(0.025, auto_write=False)
-rmc_dat.set_time_and_save(15, 1, auto_write=False)
-rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
-rmc_dat.set_exp_filename("sample.xsq", auto_write=False)
-rmc_dat.set_exp_range(1, 588, auto_write=False)
-rmc_dat.set_xray_weights(auto_write=False)
-rmc_dat.set_scale_factor(1.0, auto_write=False)  # 第2列の S(Q) から1を引く。
-rmc_dat.set_sigma_factor(0.05, auto_write=False)
+rmc_dat.set_comment("SiO2 sample")
+rmc_dat.set_density(0.0665715652)
+rmc_dat.set_cutoffs([2.40, 1.25, 2.10])
+rmc_dat.set_maximum_moves([0.01, 0.01])
+rmc_dat.set_r_spacing(0.025)
+rmc_dat.set_time_and_save(15, 1)
+rmc_dat.set_data_flags([0, 0, 1, 0])
+rmc_dat.set_exp_filename("sample.xsq")
+rmc_dat.set_exp_range(1, 588)
+rmc_dat.set_xray_weights()
+rmc_dat.set_scale_factor(1.0)  # 第2列の S(Q) から1を引く。
+rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-この例は `sample.dat` を新規生成します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
+この例では `auto_write=False` を指定し、最後の `write()` で `sample.dat` を作成します。既定の `auto_write=True` で即時保存に対応する setter を使う場合は、各変更をその場で保存して読み戻すため、最後の `write()` は不要です。個別の `auto_write=False` や自由形式の `set()`・`add()` による編集は、最後に `write()` で反映します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
 
-固定形式を新規生成する場合は `init(use_free_format=False, prefer_existing=False)` を使い、`set_element_info()` の行を外します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format` で編集対象の形式を確認でき、`write()` で編集内容を保存します。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
+自由形式が必要な機能を使う場合は `use_free_format=True` に変更し、`set_element_info()` で CFG の型順を指定します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format` で編集対象の形式を確認できます。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
+
+既存の `EXP`・`COORD` は番号ごとに編集でき、独立した項目の順序は入れ替えられます。新しい実験を使う場合は対象の `EXP` を用意し、外部重みを検証・登録する前に実験ファイルを指定します。同じ X 線セットの係数モードは後の指定が有効です。AENET から LJ に切り替える場合は先に AENET を解除します。 [DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
 
 ### DAT を直接編集する
 
@@ -313,11 +315,11 @@ rmc_dat.write()
 
 | 選ぶ例 | `rmc_init.py` で変更する箇所 |
 | --- | --- |
-| 新規作成・既存 DAT の利用 | 新規は `init(use_free_format=..., prefer_existing=False)` を使います。既存を使う場合は先頭の `init()` と `return True` の例を有効にし、編集する setter と `write()` はその間に置きます。 |
+| 新規作成・既存 DAT の利用 | 新規は `init(use_free_format=..., prefer_existing=False)` を使います。既存を使う場合は先頭の `init()` と `return True` の例を有効にし、編集する setter はその間に置きます。`auto_write=False` の場合は `write()` もその間に置きます。 |
 | X 線重み付きファイル | `set_exp_filename()` と `set_exp_range()` を組で指定し、右列の利用を `set_xray_weights()`、自由形式での計算を `set_calculated_xray_weights(True)` で選びます。減算定数と背景補正は X 線の表に従います。 |
 | 非周期 | 周期用の `set_density()` と `set_r_spacing(0.025)` を外し、非周期の半径・ビン幅・シフト・xmax の例を有効にします。FNC・TOP・ポテンシャルを外します。 |
 | 距離 FNC または TOP | `set_fnc_switch(3)` または `set_fnc_switch(4)` を選びます。距離範囲の変更例 `set_fnc_distance_ranges()` は距離 FNC を選んだ場合に使います。 |
-| AENET、SHIK、Thomas | 自由形式で対象のブロックを一つ選びます。SHIK・Thomas を使う場合は有効な AENET の呼び出しを外します。 |
+| AENET、SHIK、Thomas | 自由形式で対象のブロックを一つ選びます。 |
 | 角度・配位数・Qn / SNC | 自由形式で対象の呼び出しを選び、同じ制約種別の別設定には異なる `index` を使います。固定形式の角度・配位数は下の物理レコードを直接編集します。 |
 
 | 設定 | 固定 DAT | 自由 DAT | Python |
@@ -393,7 +395,7 @@ X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S
 
 ### 非周期の球状試料
 
-[コンパイルオプション](#rmc-pot-build-options)の非周期版を使います。非周期例では FNC、結合・非結合ポテンシャル、AENET を外します。配布版 `rmc_init.py` の自由形式例で有効な `set_aenet_potential()` もコメントアウトします。起動後は有効半径、箱寸法、ビン幅を確認します。
+[コンパイルオプション](#rmc-pot-build-options)の非周期版を使います。非周期例では FNC、結合・非結合ポテンシャル、AENET を外します。配布版 `rmc_init.py` の AENET の呼び出しはコメントアウトしたままにします。起動後は有効半径、箱寸法、ビン幅を確認します。
 
 #### 半径と数密度の計算例
 
@@ -412,7 +414,7 @@ X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S
 
 #### 半径・数密度の固定 DAT・自由 DAT・Python の対応
 
-次の表では、固定 DAT の「半径行」はスレッド数の直後、自由 DAT の `NDENS` と `HALFBOX` は `[ GENERAL ]` の項目です。既存の計算用 DAT を Python で編集するときは `dat.init()` でその形式を読み込み、該当する setter を呼び、最後に `dat.write()` で保存します。
+次の表では、固定 DAT の「半径行」はスレッド数の直後、自由 DAT の `NDENS` と `HALFBOX` は `[ GENERAL ]` の項目です。既存の計算用 DAT を Python で編集するときは `dat.init()` で形式を読み込み、該当する setter を呼びます。`auto_write=False` の場合は最後に `dat.write()` で保存します。
 
 | 計算例 | 固定 DAT | 自由 DAT | Python の `RmcPotDat` |
 | --- | --- | --- | --- |
@@ -529,7 +531,7 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst, RmcPotLog
 
 rmc_dat = RmcPotDat(
     cfg_name="sample",
-    use_free_format=True,
+    use_free_format=False,  # 新規作成時。既存 DAT は保存済みの形式に従う。
 )
 rmc_dat.init(prefer_existing=True)
 
