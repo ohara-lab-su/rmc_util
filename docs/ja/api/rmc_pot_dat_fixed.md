@@ -24,6 +24,8 @@ if dat.load():
     - 行番号は 1 始まり。内部処理では 0 始まりのリストに対応付け
     - 既存コメントは保持します。コメント無しの行へ値を設定した場合はコメント無しで書き出し
 
+既定の `auto_write=True` は設定を即時に保存します。`False` では、新規ファイルも明示的な `write()` で保存します。保存後は書き出した DAT が同じオブジェクトの編集内容に反映されます。
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True)`
 
 config インスタンスを与えると、_cfg_name はいらない
@@ -106,7 +108,7 @@ Returns:
 Raises:
     IndexError: 1 行目がないか、タイトルが空の場合。
 
-### `set_comment(self, comment: str, *, auto_write: Optional[bool]=True)`
+### `set_comment(self, comment: str, *, auto_write: Optional[bool]=None)`
 
 1 行目 comment を更新。
 
@@ -122,7 +124,7 @@ Notes:
     - cfg ファイル中の原子数とシミュレーションボックス体積の
       関係で一致させる必要がある（二重定義）
 
-### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=True)`
+### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=None)`
 
 2 行目 density を更新。
 
@@ -143,7 +145,7 @@ Returns:
     3 行目を空白で分割した文字列のリスト。数値として利用する場合は
     呼び出し側で変換する。
 
-### `set_cutoffs(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True)`
+### `set_cutoffs(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
 3 行目 cut offs を更新。可変長対応。
 それ以上原子同士が近づかない距離
@@ -229,7 +231,7 @@ Returns:
 Raises:
     ValueError: 要素が 2 個未満、または先頭 2 要素が数値でない場合。
 
-### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=True)`
+### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
 4 行目 maximum moves を可変長で更新する。
 
@@ -253,7 +255,7 @@ Notes:
 
         - 備考: 小さいほど解像度は上がるが計算負荷が増える
 
-### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=True)`
+### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=None)`
 
 5 行目 r spacing を更新。
 
@@ -286,7 +288,7 @@ Notes:
 Returns:
     bool: moveout オプションを有効化している場合は True、無効なら False。
 
-### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=True)`
+### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=None)`
 
 6 行目（whether to use moveout option）を更新する。
 
@@ -345,7 +347,7 @@ Notes:
 Returns:
     int: 収集する構成数。
 
-### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=True)`
+### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=None)`
 
 7 行目（number of configuration to collect）を更新する。
 
@@ -401,7 +403,7 @@ Notes:
 Returns:
     int: ログ出力間隔（ステップ数単位）
 
-### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=True)`
+### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=None)`
 
 8 行目（step for printing）を更新する。
 
@@ -450,7 +452,7 @@ Returns:
     tuple[float, int]:
         (time_limit_min, save_interval_step)
 
-### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=True)`
+### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=None)`
 
 9 行目（time limit, step for saving）を更新する。
 
@@ -500,7 +502,7 @@ Returns:
     tuple[int, int, int, int]:
         (gr_flag, neutron_flag, xray_flag, exafs_flag)
 
-### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=True)`
+### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=None)`
 
 10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を更新する。
 

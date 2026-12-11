@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.1.28
+
+- The bundled `rmc_init.py` generates fixed-format X-ray input for `SQ_AO40.txt` by default. The Ni₃Fe₁ example with file-supplied weights uses fixed format, and the internal-weight example uses free format.
+- Fixed- and free-format setters save changes immediately by default and reload the written DAT. A sequence of setters using `auto_write=True` needs no final `write()`. With `False`, call `write()` once after editing, including when creating a new DAT. [DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
+- Dedicated getters for single-instance tags in the free format read split blocks as one logical section. Physical indices, distinct experiments and constraints, and repeated keys are preserved. It detects skipped constraint indices, AENET conflicts, and changes to element order after registering a tabulated potential. [Free-format DAT API](docs/en/api/rmc_pot_dat_free.md)
+- Existing experiments and constraints can be edited by index. The last coefficient-mode setter takes effect for a given X-ray dataset. Select the experimental file before registering external weights, and clear AENET before switching to LJ. [DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
+
 ## v0.1.27
 
 - **Changed the default element order.** CIF-to-POSCAR conversion now writes element symbols, counts, and coordinate blocks in the order each element first appears in the CIF atom sites when no order is specified. [CIF conversion API](docs/en/api/util_cfg2poscar.md#cif2vasp)

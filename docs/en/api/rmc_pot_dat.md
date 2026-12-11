@@ -14,7 +14,9 @@ Args:
     config: Config instance.
     logger: XLogger instance.
     cfg_name: Filename excluding the *.dat extension.
-    auto_write: Automatic save flag.
+    auto_write: Saves the DAT after each setter by default (True). A setter uses
+        this setting when its own auto_write argument is omitted. With False,
+        call write() to save the DAT, including a newly initialized one.
     use_free_format: Default format used when creating a new *.dat file.
         True selects free format, False selects fixed format, and None defaults to free format.
 
@@ -50,13 +52,40 @@ Args:
 
 Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
 
-### `set_exp_filename(path, *, columns=None, exp_index=0, auto_write=None)`
+<a id="dat-save-order"></a>
 
-`columns` lists one-based column numbers in output order. Omitting `columns` preserves the original columns. Use `set_exp_range(first, last)` for the one-based, inclusive point range. Column changes are written to a separate file.
+(rmc-dat-save-order)=
+### DAT saving and call order
 
-### `set_xray_weights(*, weight_columns=None, number_of_types=None, xrd_index=0, auto_write=None)`
+With the default `auto_write=True`, setters that support immediate saving write the change and reload the DAT into the same editor. A sequence of immediately saved edits needs no final `write()`. To change only the run and save times in an existing `sample.dat`:
 
-`weight_columns` lists the weight columns in output order, with one referring to column 3 of the current file. Q and the measurement column are preserved. The v0.1.19 calling form that takes a filename remains supported.
+```python
+from rmc_util import RmcPotDat
+
+dat = RmcPotDat(cfg_name="sample", auto_write=True)
+dat.init()
+dat.set_time_and_save(15, 1)
+```
+
+Call `write()` after edits deferred with `auto_write=False` or direct free-format edits such as `set()` and `add()`. A setter uses the editor's setting when its argument is omitted. An explicit `True` or `False` applies to that call.
+
+| Operation | Call-order requirements |
+| --- | --- |
+| Edit existing `EXP` or `COORD` entries by index | Independent changes to different indices can be reordered. Use the next consecutive index when adding a constraint. |
+| Select an experimental file, point range, and external weights | Prepare the target `EXP` first. The filename and point range can be set independently for an existing dataset. Without a path argument, `set_xray_weights()` validates and uses the right-hand columns of the file already selected. |
+| Switch between calculated and file-supplied coefficients | Both setters update `READ-COEFFS` for that X-ray dataset. The last setting takes effect. For calculated coefficients, set `CHEMICAL-SYMBOLS` in CFG type order. |
+| Switch from AENET to LJ | Call `clear_aenet_potential()` before `set_lj_potential()`. |
+| Switch from BPOT to distance FNC | Clear BPOT with `set_fnc_switch(0)` before selecting a distance FNC mode. |
+| Set element order for a tabulated potential | Establish the CFG type order before registration. To change it after registration, call `clear_pair_potential()` and register the tables again. |
+| Set non-periodic radius and density | `set_sphere_radius()` sets both radius and density. If supplying the density separately, call `set_density()` afterward. |
+
+### `set_exp_filename(path, *, columns=None, point_range=None, exp_index=0, auto_write=None)`
+
+`columns` lists one-based column numbers in output order. Omitting `columns` preserves the original columns. Use `set_exp_range(first, last)` for the one-based, inclusive point range. Column changes are written to a separate file. The legacy `point_range` argument remains available. Use `set_exp_range()` for routine point-range settings.
+
+### `set_xray_weights(path=None, *, weight_columns=None, number_of_types=None, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
+
+`weight_columns` lists the weight columns in output order, with one referring to column 3 of the current file. Q and the measurement column are preserved. `number_of_types` sets the type count to validate. `sum_tolerance` is the absolute tolerance for the weights to sum to one at each point. The v0.1.19 calling form that takes a filename remains supported.
 
 ### `set_calculated_xray_weights(cal=False, *, xrd_index=0, auto_write=None)`
 
@@ -102,11 +131,7 @@ before determining the format.
 
 ## `main()`
 
-Usage example that selects free-format DAT and writes basic settings.
-
-Notes:
-    If ``sample_dat.dat`` does not exist, creates a default free-format DAT file.
-    SNC-related operations are delegated to ``RmcPotDatFree`` as before.
+Writes basic SiO₂ settings. Creates a fixed-format DAT if `sample_dat.dat` is absent and preserves the format of an existing DAT.
 
 
 ## Methods

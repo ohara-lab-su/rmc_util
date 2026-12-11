@@ -87,6 +87,7 @@ class RmcPotDatFixed:
         *,
         cfg_name: Optional[str] = None,
         auto_write: bool = True,
+        _create_new: bool = False,
     ) -> None:
         """
         config インスタンスを与えると、_cfg_name はいらない
@@ -95,7 +96,8 @@ class RmcPotDatFixed:
             config (Config): 全てのインスタンが同じ Config()
             logger (XLogger): 全てインスタンスが同じ XLogger()
             cfg_name (str): xxxx.dat の絶対パス、基本名前（拡張子は付けない）
-            auto_write (bool): True の場合 set_* / set_line で即時書き出し
+            auto_write (bool): True（既定）の場合、設定変更を即時保存して
+                読み戻す。False の場合、新規 DAT も最後の write() で保存する。
         """
         self._logger = logger or XLogger()
         self._config = config or Config()
@@ -108,43 +110,31 @@ class RmcPotDatFixed:
         # 既存 DAT は物理行の内容をそのまま読む。実験データが0件なら
         # 11行目は拘束件数なので、新規用の実験ファイル名をここに書かない。
         p = Path(f"{self._cfg_name}.dat")
-        if p.exists():
+        if p.exists() and not _create_new:
             self._logger.info(f"[rmc_pot_dat] load {self._cfg_name}.dat")
             self.load()
             return
 
-        self._logger.info(f"[rmc_pot_dat] == create *.dat")
-        self._logger.info(f"[rmc_pot_dat] {self._cfg_name}.dat file not found.")
-        self._logger.info(f"[rmc_pot_dat] create default dat file")
-        self.create_dat_file(str(self._cfg_name))
-        self.load()
+        self._load_path(p, template=DAT_TEMPLATE)
 
         # Config は新規 DAT の初期値として適用する。
-        changed = False
-
         if self._config.rmc_comment is not None:
             self.set_comment(self._config.rmc_comment, auto_write=False)
-            changed = True
 
         if self._config.number_density_A3 is not None:
             self.set_density(self._config.number_density_A3, auto_write=False)
-            changed = True
 
         if self._config.rmc_cutoffs is not None:
             self.set_cutoffs(self._config.rmc_cutoffs, auto_write=False)
-            changed = True
 
         if self._config.rmc_max_moves is not None:
             self.set_maximum_moves(self._config.rmc_max_moves, auto_write=False)
-            changed = True
 
         if self._config.rmc_r_spacing is not None:
             self.set_r_spacing(self._config.rmc_r_spacing, auto_write=False)
-            changed = True
 
         if self._config.rmc_moveout_option is not None:
             self.set_moveout_option(self._config.rmc_moveout_option, auto_write=False)
-            changed = True
 
         if self._config.rmc_time_and_save is not None:
             self.set_time_and_save(
@@ -152,15 +142,12 @@ class RmcPotDatFixed:
                 self._config.rmc_time_and_save[1],
                 auto_write=False,
             )
-            changed = True
 
         if self._config.rmc_data_flags is not None:
             self.set_data_flags(self._config.rmc_data_flags, auto_write=False)
-            changed = True
 
         if self._config.rmc_exp_filename is not None:
             self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
-            changed = True
 
         if self._config.rmc_exp_range is not None:
             self.set_exp_range(
@@ -168,20 +155,17 @@ class RmcPotDatFixed:
                 self._config.rmc_exp_range[1],
                 auto_write=False,
             )
-            changed = True
 
         if self._config.rmc_sigma_factor is not None:
             self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
-            changed = True
 
         if self._config.rmc_num_atoms_per_move is not None:
             self.set_num_atoms_per_move(
                 self._config.rmc_num_atoms_per_move,
                 auto_write=False,
             )
-            changed = True
 
-        if changed and self._auto_write:
+        if self._auto_write:
             self.write()
 
     def set_cfg_name(self, cfg_name: str) -> None:
@@ -274,13 +258,18 @@ class RmcPotDatFixed:
             )
             return False
 
-        self._lines.clear()
-        try:
-            raw_lines = p.read_text(encoding="utf-8").splitlines()
-        except UnicodeDecodeError:
-            raw_lines = p.read_text(encoding="cp1252").splitlines()
+        self._load_path(p)
+        return True
 
-        for raw in raw_lines:
+    def _load_path(self, path: Path, *, template: Optional[str] = None) -> None:
+        """固定形式のファイルと新規テンプレートを物理行単位で読み込む。"""
+        if template is None:
+            try:
+                template = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                template = path.read_text(encoding="cp1252")
+        self._lines.clear()
+        for raw in template.splitlines():
             if "!" in raw:
                 left, right = raw.split("!", 1)
                 self._lines.append(
@@ -290,14 +279,13 @@ class RmcPotDatFixed:
                 self._lines.append(
                     _Line(value=raw.strip(), comment="", had_bang=False)
                 )
-        return True
 
     def write(
         self,
         out_name: Optional[str] = None,
     ) -> None:
         """
-        現在の内容を書き出す (.dat は自動付加される)
+        現在の内容を書き出し、同じオブジェクトに読み戻す。
 
         Args:
             out_name (str): 出力先。未指定なら self._cfg_name に上書き保存。
@@ -306,6 +294,7 @@ class RmcPotDatFixed:
         with target.open("w", encoding="utf-8") as f:
             for ln in self._lines:
                 f.write(ln.render())
+        self._load_path(target)
         self._logger.info(f"[rmc_pot_dat] == write({target})")
 
     # --------------------
@@ -475,7 +464,7 @@ class RmcPotDatFixed:
         self,
         comment: str,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """1 行目 comment を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_comment = {comment}")
@@ -511,7 +500,7 @@ class RmcPotDatFixed:
         self,
         rho: Union[int, float],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """2 行目 density を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_density = {rho}")
@@ -545,7 +534,7 @@ class RmcPotDatFixed:
         self,
         values: Sequence[Union[int, float]],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         3 行目 cut offs を更新。可変長対応。
@@ -652,7 +641,7 @@ class RmcPotDatFixed:
         self,
         values: Sequence[Union[int, float]],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         4 行目 maximum moves を可変長で更新する。
@@ -709,7 +698,7 @@ class RmcPotDatFixed:
         self,
         dr: Union[int, float],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """5 行目 r spacing を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_r_spacing = {dr}")
@@ -766,7 +755,7 @@ class RmcPotDatFixed:
         self,
         use_moveout: bool,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         6 行目（whether to use moveout option）を更新する。
@@ -843,7 +832,7 @@ class RmcPotDatFixed:
         self,
         num_config: int,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         7 行目（number of configuration to collect）を更新する。
@@ -917,7 +906,7 @@ class RmcPotDatFixed:
         self,
         interval_step: int,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         8 行目（step for printing）を更新する。
@@ -986,7 +975,7 @@ class RmcPotDatFixed:
         time_limit_min: float,
         save_interval_step: float,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         9 行目（time limit, step for saving）を更新する。
@@ -1069,7 +1058,7 @@ class RmcPotDatFixed:
         self,
         flags: Sequence[int],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """
         10 行目（g(r), neutron, x-ray, EXAFS のデータセット件数）を更新する。

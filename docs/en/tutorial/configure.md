@@ -6,7 +6,7 @@
 from rmc_util import RmcPotDat
 
 rmc_dat = RmcPotDat(cfg_name="sample", auto_write=False)
-rmc_dat.init(use_free_format=True, prefer_existing=False)  # Set use_free_format=False for fixed format
+rmc_dat.init(use_free_format=False, prefer_existing=False)
 rmc_dat.set_comment("comment SiO2")
 rmc_dat.set_density(0.0665715652)
 rmc_dat.set_cutoffs([2.40, 1.25, 2.10])

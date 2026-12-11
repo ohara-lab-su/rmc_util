@@ -61,6 +61,10 @@ class RmcPotDatFree:
 
     getter が未設定時に返す値は、このクラスが返す値を示す。DAT にキーが
     ない場合、計算時には使用する RMC_POT の既定値が適用される。
+
+    多重度が 1 のタグが分割されている場合、専用の getter は一つの設定
+    として読む。低水準 API では、元のブロックを出現順の番号で指定できる。
+    実験・制約はそれぞれのタグを個別に扱い、繰り返し可能なキーの値も保持する。
     """
 
     _FNC_TO_FREE = {
@@ -81,17 +85,19 @@ class RmcPotDatFree:
         auto_write: bool = True,
         version: str = "#003",
         prefer_existing: bool = False,
+        _create_new: bool = False,
     ) -> None:
         """既存の自由形式 DAT を読み込むか、新規作成する。
 
         新規作成時はテンプレートに Config の初期値を適用する。テンプレートは
-        直ちにファイルに作成し、適用した初期値は自動保存が有効な場合に保存する。
+        メモリ上で読み込み、自動保存が有効な場合は初期値を適用した DAT を保存する。
 
         Args:
             config: 新規 DAT の初期値を持つ設定。省略時は Config を作成する。
             logger: ログ出力先。省略時は XLogger を作成する。
             cfg_name: 拡張子を除いた DAT のパス。省略時は ``config.cfg_name``。
-            auto_write: 各メソッドの ``auto_write`` に ``None`` を渡した場合の保存設定。
+            auto_write: setter の引数を省略した場合の保存設定。True（既定）
+                では変更を即時保存して読み戻す。False では write() で保存する。
             version: 新規 DAT の形式識別子。``"#002"`` または ``"#003"``。
                 既存ファイルを開く場合は、ファイルに記録された識別子を使う。
             prefer_existing: 表ポテンシャル登録時、True なら既存の DAT 設定と参照表を
@@ -111,63 +117,50 @@ class RmcPotDatFree:
         path = Path(f"{self._cfg_name}.dat")
         # 既存 DAT から読んだ密度と実験データ参照を保持する。
         # 新規 DAT にだけ使う Config の初期値と、自動保存には進まない。
-        if path.exists():
+        if path.exists() and not _create_new:
             self.load()
             return
 
-        self.create_dat_file(str(self._cfg_name))
-        self.load()
+        template = FREE_DAT_TEMPLATE.format(version=self._version)
+        self._load_path(path, template=template)
 
         # Config は新規 DAT の初期値として適用する。
-        changed = False
         if self._config.rmc_comment is not None:
             self.set_comment(self._config.rmc_comment, auto_write=False)
-            changed = True
         if self._config.number_density_A3 is not None:
             self.set_density(self._config.number_density_A3, auto_write=False)
-            changed = True
         if self._config.rmc_cutoffs is not None:
             self.set_cutoffs(self._config.rmc_cutoffs, auto_write=False)
-            changed = True
         if self._config.rmc_max_moves is not None:
             self.set_maximum_moves(self._config.rmc_max_moves, auto_write=False)
-            changed = True
         if self._config.rmc_r_spacing is not None:
             self.set_r_spacing(self._config.rmc_r_spacing, auto_write=False)
-            changed = True
         if self._config.rmc_moveout_option is not None:
             self.set_moveout_option(self._config.rmc_moveout_option, auto_write=False)
-            changed = True
         if self._config.rmc_time_and_save is not None:
             self.set_time_and_save(
                 self._config.rmc_time_and_save[0],
                 self._config.rmc_time_and_save[1],
                 auto_write=False,
             )
-            changed = True
         if self._config.rmc_data_flags is not None:
             self.set_data_flags(self._config.rmc_data_flags, auto_write=False)
-            changed = True
         if self._config.rmc_exp_filename is not None:
             self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
-            changed = True
         if self._config.rmc_exp_range is not None:
             self.set_exp_range(
                 self._config.rmc_exp_range[0],
                 self._config.rmc_exp_range[1],
                 auto_write=False,
             )
-            changed = True
         if self._config.rmc_sigma_factor is not None:
             self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
-            changed = True
         if self._config.rmc_num_atoms_per_move is not None:
             self.set_num_atoms_per_move(
                 self._config.rmc_num_atoms_per_move,
                 auto_write=False,
             )
-            changed = True
-        if changed and self._auto_write:
+        if self._auto_write:
             self.write()
 
     def create_dat_file(self, basename: str) -> bool:
@@ -244,7 +237,9 @@ class RmcPotDatFree:
         """現在の構成名に対応する自由形式 DAT を読み込む。
 
         セクション名とキー名は大文字にそろえ、同じキーの値を出現順に保持する。
+        同名タグのブロックは、番号を指定する操作のために出現順で保持する。
         空行と ``!`` 以降のコメントを除き、継続行は直前の値に空白で連結する。
+        ``[ END ]`` があれば、その位置で設定の読み込みを終える。
 
         Returns:
             読み込めた場合は True。対象ファイルが存在しない場合は False。
@@ -259,14 +254,20 @@ class RmcPotDatFree:
                 f"[rmc_pot_dat_free] .dat ファイルが見つかりません: {path}"
             )
             return False
-        raw_lines = path.read_text(encoding="utf-8").splitlines()
+        self._load_path(path)
+        return True
+
+    def _load_path(self, path: Path, *, template: Optional[str] = None) -> None:
+        """DAT ファイルと新規テンプレートを同じ規則で読み込む。"""
+        if template is None:
+            template = path.read_text(encoding="utf-8")
+        raw_lines = template.splitlines()
         if not raw_lines:
             raise ValueError(f"空のファイルです: {path}")
         version = raw_lines[0].strip()
         if version not in {"#002", "#003"}:
             raise ValueError(f"自由形式 *.dat ではありません: {path}")
-        self._version = version
-        self._sections = []
+        sections: List[Tuple[str, Dict[str, List[str]]]] = []
         current = None
         pending_key = None
         for raw in raw_lines[1:]:
@@ -276,7 +277,9 @@ class RmcPotDatFree:
             if line.startswith("[") and line.endswith("]"):
                 name = line[1:-1].strip().upper()
                 current = {}
-                self._sections.append((name, current))
+                sections.append((name, current))
+                if name == "END":
+                    break
                 pending_key = None
                 continue
             if current is None:
@@ -292,16 +295,17 @@ class RmcPotDatFree:
                 values[-1] = (values[-1] + " " + line).strip()
             else:
                 raise ValueError(f"KEY = VALUE 形式ではありません: {line}")
-        if not self._find_sections("GENERAL"):
-            self._sections.insert(0, ("GENERAL", {}))
-        return True
+        if not any(name == "GENERAL" for name, _ in sections):
+            sections.insert(0, ("GENERAL", {}))
+        self._version = version
+        self._sections = sections
 
     def write(self, out_name: Optional[str] = None) -> None:
-        """編集中の自由形式 DAT を検証して保存する。
+        """自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。
 
         Args:
             out_name: 出力先のパス。末尾の ``.dat`` は省く。
-                None の場合は現在の構成名を使う。
+                None の場合は現在の構成名を使う。別名に保存しても構成名は保持する。
 
         Raises:
             ValueError: FNC、トポロジー、AENET の設定が不正または競合する場合。
@@ -313,7 +317,9 @@ class RmcPotDatFree:
         self.validate_mode_configuration(
             check_input_files=False,
         )
-        self._write_path(Path(f"{base}.dat"))
+        path = Path(f"{base}.dat")
+        self._write_path(path)
+        self._load_path(path)
 
     def _write_path(self, path: Path) -> None:
         """指定パスへ自由形式データを書き出す。
@@ -327,19 +333,30 @@ class RmcPotDatFree:
         """
         output = [self._version, ""]
         for name, values in self._sections:
+            if name == "END":
+                continue
             output.append(f"[ {name} ]")
             for key, entries in values.items():
                 for value in entries:
                     output.append(f"{key} = {value}")
             output.append("")
+        if self._find_sections("END"):
+            output.append("[ END ]")
         path.write_text("\n".join(output).rstrip() + "\n", encoding="utf-8")
         self._logger.info(f"[rmc_pot_dat_free] == write({path})")
 
-    def _find_sections(self, name: str) -> List[Dict[str, List[str]]]:
-        """指定名と一致する全セクションを取得する。
+    def _find_sections(
+        self,
+        name: str,
+        *,
+        logical_singleton: bool = False,
+    ) -> List[Dict[str, List[str]]]:
+        """指定名と一致するセクションを取得する。
 
         Args:
             name: 大文字小文字を区別しないセクション名。
+            logical_singleton: 多重度 1 のタグを型付き getter で読む場合に指定する。
+                分割ブロックの値を出現順に集め、物理ブロックは変更しない。
 
         Returns:
             出現順を維持したセクション辞書のリスト。
@@ -349,29 +366,27 @@ class RmcPotDatFree:
         for section_name, values in self._sections:
             if section_name == upper:
                 found.append(values)
-        return found
+        if not logical_singleton or len(found) < 2:
+            return found
 
-    def _first_section(self, name: str, create: bool = False) -> Dict[str, List[str]]:
-        """指定名の最初のセクションを取得する。
+        # II.C.2。単一タグの値を読み取り用に集める。EXP や制約の通し番号には影響しない。
+        merged: Dict[str, List[str]] = {}
+        for section in found:
+            for key, entries in section.items():
+                merged.setdefault(key, []).extend(entries)
+        return [merged]
 
-        Args:
-            name: 対象セクション名。
-            create: 存在しない場合に新規セクションを作成するかどうか。
-
-        Returns:
-            最初のセクション辞書。未存在かつ ``create=False`` の場合は空辞書。
-        """
+    def _ensure_section(self, name: str) -> Dict[str, List[str]]:
+        """先頭の物理ブロックを取得し、タグがなければ一つ追加する。"""
         found = self._find_sections(name)
         if found:
             return found[0]
-        if not create:
-            return {}
         values: Dict[str, List[str]] = {}
         self._sections.append((name.upper(), values))
         return values
 
-    def _first_value(self, section: str, key: str, default: str = "") -> str:
-        """指定セクション・キーの最初の値を取得する。
+    def _single_value(self, section: str, key: str, default: str = "") -> str:
+        """一つの論理セクションに属する単一値キーの有効値を取得する。
 
         Args:
             section: セクション名。
@@ -379,11 +394,12 @@ class RmcPotDatFree:
             default: 値が存在しない場合に返す文字列。
 
         Returns:
-            最初に登録された値、または ``default``。
+            最後に登録された値、または ``default``。
         """
-        values = self._first_section(section).get(key.upper(), [])
-        if values:
-            return values[0]
+        for values in reversed(self._find_sections(section)):
+            entries = values.get(key.upper(), [])
+            if entries:
+                return entries[-1]
         return default
 
     def _set_value(self, section: str, key: str, value: Any) -> None:
@@ -395,11 +411,14 @@ class RmcPotDatFree:
             value: 保存する値。
 
         Notes:
-            対象セクションが存在しない場合は作成し、同一キーの既存値は
-            単一要素の値リストで置き換える。
+            単一の論理セクションに対する操作。既存の先頭ブロックを使い、
+            後続ブロックにある同じ単一値キーを取り除く。
         """
-        target = self._first_section(section, create=True)
-        target[key.upper()] = [str(value)]
+        key = key.upper()
+        target = self._ensure_section(section)
+        target[key] = [str(value)]
+        for values in self._find_sections(section)[1:]:
+            values.pop(key, None)
 
     def _first_exp(self, create: bool = False) -> Dict[str, List[str]]:
         """最初の ``[ EXP ]`` セクションを取得する。
@@ -427,7 +446,7 @@ class RmcPotDatFree:
         """
         counts = {"GR": 0, "ND": 0, "XRD": 0, "EXAFS": 0}
         for exp in self._find_sections("EXP"):
-            exp_type = exp.get("TYPE", [""])[0].upper()
+            exp_type = exp.get("TYPE", [""])[-1].upper()
             if exp_type in counts:
                 counts[exp_type] += 1
         return counts["GR"], counts["ND"], counts["XRD"], counts["EXAFS"]
@@ -474,7 +493,7 @@ class RmcPotDatFree:
             tokens.extend(options)
             return " ".join(tokens)
 
-        fnc_value = self._first_value(
+        fnc_value = self._single_value(
             "GENERAL",
             "FNC-TYPE",
             "NONE",
@@ -641,6 +660,25 @@ class RmcPotDatFree:
         self._sections.append((section.upper(), values))
         return len(self._find_sections(section)) - 1
 
+    def _set_constraint_section(
+        self,
+        name: str,
+        index: int,
+        values: Dict[str, List[str]],
+    ) -> None:
+        """完全な制約を末尾へ追加するか、既存の制約を同じ位置で置き換える。"""
+        sections = self._find_sections(name)
+        if index > len(sections):
+            raise ValueError(
+                f"[{name}] の index={index} は欠番です。次の番号は {len(sections)} です。"
+            )
+        if index == len(sections):
+            self._sections.append((name, values))
+            return
+        section = sections[index]
+        section.clear()
+        section.update(values)
+
     def remove_section(self, section: str, index: int = 0) -> None:
         """指定位置の自由形式セクションを削除する。
 
@@ -711,7 +749,7 @@ class RmcPotDatFree:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Raises:
-            ValueError: 元素記号が 1 件もない場合、または空の元素記号がある場合。
+            ValueError: 元素記号が空、または登録済みの表ポテンシャルの元素順を変更する場合。
         """
         symbols = [str(element).strip() for element in element_info]
 
@@ -721,11 +759,15 @@ class RmcPotDatFree:
         if any(not symbol for symbol in symbols):
             raise ValueError("element_info に空の元素記号は指定できません。")
 
-        self._set_value(
-            "GENERAL",
-            "CHEMICAL-SYMBOLS",
-            " ".join(symbols),
-        )
+        current = self._single_value("GENERAL", "CHEMICAL-SYMBOLS").split()
+        if symbols != current:
+            potential_type = self._single_value("NBPOT", "NB-TYPE").upper()
+            if potential_type == "TABULATED":
+                raise ValueError(
+                    "元素順を変更する前に clear_pair_potential() で表の参照設定を解除してください。"
+                )
+
+        self._set_value("GENERAL", "CHEMICAL-SYMBOLS", " ".join(symbols))
 
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -823,13 +865,13 @@ class RmcPotDatFree:
         Returns:
             タイトルの文字列。未設定の場合は空文字列。
         """
-        return self._first_value("GENERAL", "TITLE", "")
+        return self._single_value("GENERAL", "TITLE", "")
 
     def set_comment(
         self,
         comment: str,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """試料タイトル ``TITLE`` を設定する。
 
@@ -849,7 +891,7 @@ class RmcPotDatFree:
         Returns:
             数密度 [Å⁻³]。未設定の場合や数値に変換できない場合は False。
         """
-        value = self._first_value("GENERAL", "NDENS", "")
+        value = self._single_value("GENERAL", "NDENS", "")
         if not value:
             self._logger.error("[rmc_pot_dat_free] NDENS が未設定です")
             return False
@@ -865,7 +907,7 @@ class RmcPotDatFree:
         self,
         rho: Union[int, float],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """数密度 ``NDENS`` を明示的に設定する。
 
@@ -882,8 +924,6 @@ class RmcPotDatFree:
         # HALFBOX も本体で密度に変換されるため、明示した NDENS だけを残す。
         for index in range(general_count):
             self.remove("GENERAL", "HALFBOX", index=index)
-        for index in range(1, general_count):
-            self.remove("GENERAL", "NDENS", index=index)
         self._config.number_density_A3 = density
         self._set_value("GENERAL", "NDENS", self._fmt_number(rho))
         if self._resolve_auto_write(auto_write):
@@ -896,7 +936,7 @@ class RmcPotDatFree:
             DAT に記載された順の値。数値は int または float、その他は文字列。
             未設定の場合は空リスト。
         """
-        value = self._first_value("GENERAL", "CUT-OFF", "")
+        value = self._single_value("GENERAL", "CUT-OFF", "")
         if not value:
             return []
         values: List[Union[int, float, str]] = []
@@ -916,7 +956,7 @@ class RmcPotDatFree:
         self,
         values: Union[str, Sequence[Union[int, float]]],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """原子タイプ対の最小距離 ``CUT-OFF`` を設定する。
 
@@ -943,7 +983,7 @@ class RmcPotDatFree:
         Returns:
             原子タイプ順の距離 [Å]。未設定の場合や数値に変換できない場合は空リスト。
         """
-        value = self._first_value("GENERAL", "MAX-MOVES", "")
+        value = self._single_value("GENERAL", "MAX-MOVES", "")
         if not value:
             return []
         try:
@@ -956,7 +996,7 @@ class RmcPotDatFree:
         self,
         values: Sequence[Union[int, float]],
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """原子タイプごとの最大移動距離 ``MAX-MOVES`` を設定する。
 
@@ -979,11 +1019,11 @@ class RmcPotDatFree:
         Raises:
             ValueError: ビン幅を数値に変換できない場合。
         """
-        value = self._first_value("GENERAL", "R-SPACING", "0.0")
+        value = self._single_value("GENERAL", "R-SPACING", "0.0")
         return float(value)
 
     def set_r_spacing(
-        self, dr: Union[int, float], *, auto_write: Optional[bool] = True
+        self, dr: Union[int, float], *, auto_write: Optional[bool] = None
     ) -> None:
         """動径分布のビン幅 ``R-SPACING`` を設定する。
 
@@ -1005,11 +1045,11 @@ class RmcPotDatFree:
         Returns:
             有効なら True。無効または未設定なら False。
         """
-        value = self._first_value("GENERAL", "MOVEOUT", "0")
+        value = self._single_value("GENERAL", "MOVEOUT", "0")
         return self._bool_int(value) == "1"
 
     def set_moveout_option(
-        self, use_moveout: bool, *, auto_write: Optional[bool] = True
+        self, use_moveout: bool, *, auto_write: Optional[bool] = None
     ) -> None:
         """``MOVEOUT`` オプションの有効・無効を設定する。
 
@@ -1028,11 +1068,11 @@ class RmcPotDatFree:
         Returns:
             収集する配置数。未設定の場合は 0。
         """
-        value = self._first_value("GENERAL", "COLL-NUMBER", "0")
+        value = self._single_value("GENERAL", "COLL-NUMBER", "0")
         return int(float(value))
 
     def set_num_config_to_collect(
-        self, num_config: int, *, auto_write: Optional[bool] = True
+        self, num_config: int, *, auto_write: Optional[bool] = None
     ) -> None:
         """通常の計算時間終了後に収集する原子配置の数 ``COLL-NUMBER`` を設定する。
 
@@ -1050,11 +1090,11 @@ class RmcPotDatFree:
         Returns:
             表示間隔のステップ数。未設定の場合は 0。
         """
-        value = self._first_value("GENERAL", "PRINT-STEP", "0")
+        value = self._single_value("GENERAL", "PRINT-STEP", "0")
         return int(float(value))
 
     def set_print_interval(
-        self, interval_step: int, *, auto_write: Optional[bool] = True
+        self, interval_step: int, *, auto_write: Optional[bool] = None
     ) -> None:
         """進捗の表示間隔 ``PRINT-STEP`` を設定する。
 
@@ -1073,8 +1113,8 @@ class RmcPotDatFree:
             ``(実行時間, 保存間隔)``。いずれも分単位で、未設定の値は 0。
             実行時間は float、保存間隔は int で返す。
         """
-        run_time = self._first_value("GENERAL", "RUN-TIME", "0")
-        save_time = self._first_value("GENERAL", "SAVE-TIME", "0")
+        run_time = self._single_value("GENERAL", "RUN-TIME", "0")
+        save_time = self._single_value("GENERAL", "SAVE-TIME", "0")
         return float(run_time), int(float(save_time))
 
     def set_time_and_save(
@@ -1082,7 +1122,7 @@ class RmcPotDatFree:
         time_limit_min: float,
         save_interval_step: float,
         *,
-        auto_write: Optional[bool] = True,
+        auto_write: Optional[bool] = None,
     ) -> None:
         """実行時間 ``RUN-TIME`` と保存間隔 ``SAVE-TIME`` を設定する。
 
@@ -1109,7 +1149,7 @@ class RmcPotDatFree:
         return self._exp_type_counts()
 
     def set_data_flags(
-        self, flags: Sequence[int], *, auto_write: Optional[bool] = True
+        self, flags: Sequence[int], *, auto_write: Optional[bool] = None
     ) -> bool:
         """使用する実験データ種別を選ぶ。
 
@@ -1146,7 +1186,7 @@ class RmcPotDatFree:
                 continue
             selected = None
             for exp in existing:
-                current_type = exp.get("TYPE", [""])[0].upper()
+                current_type = exp.get("TYPE", [""])[-1].upper()
                 if current_type == exp_type:
                     selected = exp
                     break
@@ -1192,7 +1232,7 @@ class RmcPotDatFree:
             exp_index: 全 ``[ EXP ]`` 内の 0 始まりの番号。
 
         Returns:
-            先頭の ``DATAFILE`` の値。セクションがない場合や、ファイル名が空または
+            有効な ``DATAFILE`` の値。セクションがない場合や、ファイル名が空または
             未設定の場合は False。
         """
         exp = self._exp_at_index(exp_index)
@@ -1207,7 +1247,7 @@ class RmcPotDatFree:
             self._logger.error("[rmc_pot_dat_free] DATAFILE not found.")
             return False
 
-        filename = datafiles[0].strip()
+        filename = datafiles[-1].strip()
 
         self._logger.info(f'[rmc_pot_dat_free] == get_exp_filename: "{filename}"')
 
@@ -1239,6 +1279,8 @@ class RmcPotDatFree:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
         filename = str(Path(path))
+        if any(marker in filename for marker in ("!", "\n", "\r")):
+            raise ValueError("DATAFILE に ! または改行を使うことはできません。")
         exp["DATAFILE"] = [filename]
         if exp_index == 0:
             self._config.rmc_exp_filename = filename
@@ -1262,16 +1304,16 @@ class RmcPotDatFree:
         """
         xrd_sections = []
         for index, exp in enumerate(self._find_sections("EXP")):
-            if exp.get("TYPE") == ["XRD"]:
+            if exp.get("TYPE", [""])[-1].upper() == "XRD":
                 xrd_sections.append((index, exp))
         if xrd_index >= len(xrd_sections):
             raise ValueError(f"XRD セット {xrd_index} がありません（0 始まり）。")
 
         exp_index, exp = xrd_sections[xrd_index]
         # I(Q) の右列は部分重みではなく原子散乱因子。本体は F(Q) の外部係数と f' を排他にする。
-        for setting in exp.get("I(Q)_A_B_ALPHA", []):
-            if setting.split()[:1] != ["0"]:
-                raise ValueError("部分散乱重みの登録には F(Q) の XRD セットを使ってください。")
+        setting = exp.get("I(Q)_A_B_ALPHA", ["0"])[-1]
+        if setting.split()[:1] != ["0"]:
+            raise ValueError("部分散乱重みの登録には F(Q) の XRD セットを使ってください。")
         if read_coeffs and "FPRIME-INDEX_FPRIME" in exp:
             raise ValueError("外部の F(Q) 部分散乱重みと FPRIME-INDEX_FPRIME は併用できません。")
 
@@ -1301,17 +1343,17 @@ class RmcPotDatFree:
         if not values:
             self._logger.error("[rmc_pot_dat_free] POINT-RANGE がありません")
             return False
-        tokens = values[0].split()
+        tokens = values[-1].split()
         if len(tokens) != 2:
             self._logger.error(
-                f"[rmc_pot_dat_free] POINT-RANGE が不正です: {values[0]}"
+                f"[rmc_pot_dat_free] POINT-RANGE が不正です: {values[-1]}"
             )
             return False
         try:
             return int(tokens[0]), int(tokens[1])
         except ValueError:
             self._logger.error(
-                f"[rmc_pot_dat_free] POINT-RANGE が不正です: {values[0]}"
+                f"[rmc_pot_dat_free] POINT-RANGE が不正です: {values[-1]}"
             )
             return False
 
@@ -1325,7 +1367,7 @@ class RmcPotDatFree:
     ) -> bool:
         """指定した実験セクションの使用点範囲を設定する。
 
-        ``POINT-RANGE`` を設定し、同じセクションの ``Q-RANGE`` を削除する。
+        ``POINT-RANGE`` を設定し、同じセクションの別形式の範囲指定を削除する。
 
         Args:
             start: 1 始まりの開始点番号。
@@ -1346,7 +1388,8 @@ class RmcPotDatFree:
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
-        exp.pop("Q-RANGE", None)
+        for key in ("G-RANGE", "K-RANGE", "Q-RANGE", "R-RANGE"):
+            exp.pop(key, None)
         exp["POINT-RANGE"] = [f"{int(start)} {int(end)}"]
         if exp_index == 0:
             self._config.rmc_exp_range = (int(start), int(end))
@@ -1366,10 +1409,10 @@ class RmcPotDatFree:
             return False
         values = exp.get("CONST-SUBTRACT", ["0"])
         try:
-            return float(values[0].split()[0])
+            return float(values[-1].split()[0])
         except ValueError:
             self._logger.error(
-                f"[rmc_pot_dat_free] CONST-SUBTRACT が不正です: {values[0]}"
+                f"[rmc_pot_dat_free] CONST-SUBTRACT が不正です: {values[-1]}"
             )
             return False
 
@@ -1407,9 +1450,9 @@ class RmcPotDatFree:
         if not values:
             return False
         try:
-            return float(values[0].split()[0])
+            return float(values[-1].split()[0])
         except ValueError:
-            self._logger.error(f"[rmc_pot_dat_free] SIGMA が不正です: {values[0]}")
+            self._logger.error(f"[rmc_pot_dat_free] SIGMA が不正です: {values[-1]}")
             return False
 
     def set_sigma_factor(
@@ -1446,7 +1489,7 @@ class RmcPotDatFree:
             return ["0", "0", "0", "0"]
 
         values = exp.get("POLY-BACK-FLAGS", ["0 0 0 0"])
-        tokens = values[0].split()
+        tokens = values[-1].split()
         normalized = [self._bool_int(token) for token in tokens[:4]]
 
         while len(normalized) < 4:
@@ -1494,7 +1537,7 @@ class RmcPotDatFree:
         if not exp:
             return False
         values = exp.get("RENORM", ["0"])
-        return self._bool_int(values[0]) == "1"
+        return self._bool_int(values[-1]) == "1"
 
     def set_amplitude_scaling(
         self,
@@ -1806,7 +1849,7 @@ class RmcPotDatFree:
         if self._find_sections("BPOT"):
             return 4
 
-        fnc_type = self._first_value(
+        fnc_type = self._single_value(
             "GENERAL",
             "FNC-TYPE",
             "NONE",
@@ -1824,7 +1867,7 @@ class RmcPotDatFree:
         """FNC またはトポロジーの追加オプションを取得する。
 
         Returns:
-            トポロジーでは最初の ``[ BPOT ]`` の ``COMP-OPTION`` の値の列。
+            トポロジーでは ``[ BPOT ]`` の ``COMP-OPTION`` の値の列。
             各キーの値を 1 要素として返す。例は ``["_FF_OPLS", "ORI_ANGLE"]``。
             それ以外では ``FNC-TYPE`` のモード名に続くトークンの列。
             追加オプションが未設定の場合は空リスト。
@@ -1835,10 +1878,10 @@ class RmcPotDatFree:
         mode = self.get_fnc_switch()
 
         if mode == 4:
-            section = self._first_section("BPOT")
-            return list(section.get("COMP-OPTION", []))
+            sections = self._find_sections("BPOT", logical_singleton=True)
+            return list(sections[0].get("COMP-OPTION", []))
 
-        fnc_type = self._first_value(
+        fnc_type = self._single_value(
             "GENERAL",
             "FNC-TYPE",
             "NONE",
@@ -1940,17 +1983,17 @@ class RmcPotDatFree:
                     options = self.get_fnc_options()
 
         if mode == 4:
+            self._validate_aenet_compatibility(adding="BPOT")
             self._set_value(
                 "GENERAL",
                 "FNC-TYPE",
                 "NONE",
             )
 
-            bpot = self._first_section(
-                "BPOT",
-                create=True,
-            )
+            bpot = self._ensure_section("BPOT")
             if options:
+                for section in self._find_sections("BPOT"):
+                    section.pop("COMP-OPTION", None)
                 bpot["COMP-OPTION"] = list(options)
 
         else:
@@ -2002,7 +2045,7 @@ class RmcPotDatFree:
             ValueError: 未対応の FNC モード、または併用できない設定がある場合。
             FileNotFoundError: ``check_input_files=True`` で必要な入力がない場合。
         """
-        fnc_type = self._first_value(
+        fnc_type = self._single_value(
             "GENERAL",
             "FNC-TYPE",
             "NONE",
@@ -2027,8 +2070,7 @@ class RmcPotDatFree:
                     "MOVE_IN は同時に使用できません。"
                 )
 
-        if self._find_sections("AENET"):
-            self._validate_aenet_compatibility()
+        self._validate_aenet_compatibility()
 
         if not check_input_files:
             return
@@ -2240,7 +2282,7 @@ class RmcPotDatFree:
         Returns:
             先頭から除外するビン数。小数部は切り捨て、未設定の場合は 0。
         """
-        value = self._first_value("GENERAL", "BIN-SHIFT", "0")
+        value = self._single_value("GENERAL", "BIN-SHIFT", "0")
         return int(float(value))
 
     def set_initial_bin_shift(
@@ -2262,7 +2304,7 @@ class RmcPotDatFree:
         Returns:
             箱の半辺長を 1 とした換算単位での最大距離。未設定の場合は 1.0。
         """
-        value = self._first_value("GENERAL", "XMAX-FACTOR", "1.0")
+        value = self._single_value("GENERAL", "XMAX-FACTOR", "1.0")
         return float(value)
 
     def set_xmax_used(self, value: float, *, auto_write: Optional[bool] = None) -> None:
@@ -2282,10 +2324,7 @@ class RmcPotDatFree:
         Returns:
             ``[ CUSTMOVE ]`` の ``NMOVED-ATOMS``。未設定の場合は 1。
         """
-        section = self._first_section("CUSTMOVE")
-        if not section:
-            return 1
-        value = section.get("NMOVED-ATOMS", ["1"])[0]
+        value = self._single_value("CUSTMOVE", "NMOVED-ATOMS", "1")
         return int(float(value))
 
     def set_num_atoms_per_move(
@@ -2311,10 +2350,9 @@ class RmcPotDatFree:
             raise ValueError("1回の move で動かす原子数は1以上である必要があります")
 
         self._config.rmc_num_atoms_per_move = moved_atoms
-        section = self._first_section("CUSTMOVE")
-        if section or moved_atoms != 1:
-            section = self._first_section("CUSTMOVE", create=True)
-            section["NMOVED-ATOMS"] = [str(moved_atoms)]
+        sections = self._find_sections("CUSTMOVE")
+        if any(sections) or moved_atoms != 1:
+            self._set_value("CUSTMOVE", "NMOVED-ATOMS", moved_atoms)
 
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -2326,7 +2364,7 @@ class RmcPotDatFree:
         Returns:
             バッファに蓄える履歴の件数。未設定の場合は 0。
         """
-        value = self._first_value("GENERAL", "HST_BUFFSIZE", "0")
+        value = self._single_value("GENERAL", "HST_BUFFSIZE", "0")
         return int(float(value))
 
     def set_history_buffer_size(
@@ -2348,7 +2386,7 @@ class RmcPotDatFree:
         Returns:
             ``SAVE-TIME`` に対する倍率。未設定の場合は 1。
         """
-        value = self._first_value("GENERAL", "HST-STEP-FACTOR", "1")
+        value = self._single_value("GENERAL", "HST-STEP-FACTOR", "1")
         return int(float(value))
 
     def set_display_update_interval(
@@ -2404,7 +2442,7 @@ class RmcPotDatFree:
             moved_atoms = self._config.rmc_num_atoms_per_move
             if moved_atoms is None:
                 moved_atoms = 1
-            section = self._first_section("CUSTMOVE", create=True)
+            section = self._ensure_section("CUSTMOVE")
             section["NMOVED-ATOMS"] = [str(int(moved_atoms))]
 
         if self._resolve_auto_write(auto_write):
@@ -2417,7 +2455,7 @@ class RmcPotDatFree:
         Returns:
             DAT のフラグ値を整数で返す。未設定の場合は 0。
         """
-        value = self._first_value("GENERAL", "RELOAD", "0")
+        value = self._single_value("GENERAL", "RELOAD", "0")
         return int(float(value))
 
     def set_load_histogram_flag(
@@ -2439,7 +2477,7 @@ class RmcPotDatFree:
         Returns:
             ``ATOMS-IN-GRIDCELL`` の値。未設定の場合は 5。
         """
-        value = self._first_value("GENERAL", "ATOMS-IN-GRIDCELL", "5")
+        value = self._single_value("GENERAL", "ATOMS-IN-GRIDCELL", "5")
         return int(float(value))
 
     def set_max_atoms_per_cell(
@@ -2469,13 +2507,12 @@ class RmcPotDatFree:
         """原子タイプ交換の割合と有効フラグを取得する。
 
         Returns:
-            ``(交換試行の割合, 有効フラグ)``。先頭の ``[ SWAP ]`` が存在しないか
+            ``(交換試行の割合, 有効フラグ)``。``[ SWAP ]`` が存在しないか
             空の場合は ``(0.0, 0)``、それ以外は ``(FRACT の値, 1)``。
         """
-        section = self._first_section("SWAP")
-        if not section:
+        if not any(self._find_sections("SWAP")):
             return 0.0, 0
-        fraction = section.get("FRACT", ["0"])[0]
+        fraction = self._single_value("SWAP", "FRACT", "0")
         return float(fraction), 1
 
     def set_swap_settings(
@@ -2503,9 +2540,8 @@ class RmcPotDatFree:
                 (name, values) for name, values in self._sections if name != "SWAP"
             ]
         else:
-            section = self._first_section("SWAP", create=True)
-            section["FRACT"] = [self._fmt_number(swap_fraction)]
-            section["PAIRS"] = ["ALL"]
+            self._set_value("SWAP", "FRACT", self._fmt_number(swap_fraction))
+            self._set_value("SWAP", "PAIRS", "ALL")
 
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -2516,7 +2552,7 @@ class RmcPotDatFree:
         Returns:
             スレッド数。未設定の場合は 1。
         """
-        value = self._first_value("GENERAL", "THREADS", "1")
+        value = self._single_value("GENERAL", "THREADS", "1")
         return int(float(value))
 
     def set_thread_count(
@@ -2686,11 +2722,11 @@ class RmcPotDatFree:
 
         for section_index, section in enumerate(self._find_sections("COS")):
             central_values = section.get("CENT-TYPE", [])
-            if len(central_values) != 1:
+            if not central_values:
                 raise ValueError(
                     f"[COS] index={section_index}: CENT-TYPE は 1 行必要です。"
                 )
-            central_tokens = central_values[0].split()
+            central_tokens = central_values[-1].split()
             if len(central_tokens) != 1:
                 raise ValueError(
                     f"[COS] index={section_index}: CENT-TYPE は 1 値必要です。"
@@ -2720,9 +2756,9 @@ class RmcPotDatFree:
                 )
 
             distribution_values = section.get("DISTRIB-TYPE", [])
-            distribution_type = (
-                distribution_values[0].strip() if distribution_values else "GAUSSIAN"
-            )
+            distribution_type = "GAUSSIAN"
+            if distribution_values:
+                distribution_type = distribution_values[-1].strip()
 
             degree_values = section.get("DISTRIB-DEGREES", [])
             width_values = section.get("DISTRIB-WIDTH", [])
@@ -2734,8 +2770,9 @@ class RmcPotDatFree:
                 ("SIGMA-MASTER", "master"),
                 ("SIGMA-SCALABLE", "scalable"),
             ):
-                for value in section.get(key, []):
-                    sigma_entries.append((mode, value))
+                values = section.get(key, [])
+                if values:
+                    sigma_entries.append((mode, values[-1]))
 
             if len(sigma_entries) != 1:
                 raise ValueError(
@@ -2760,29 +2797,29 @@ class RmcPotDatFree:
             }
 
             if degree_values:
-                if len(degree_values) != 1 or len(degree_values[0].split()) != 1:
+                if len(degree_values[-1].split()) != 1:
                     raise ValueError(
                         f"[COS] index={section_index}: DISTRIB-DEGREES は 1 値必要です。"
                     )
-                item["angle_degrees"] = float(degree_values[0].split()[0])
+                item["angle_degrees"] = float(degree_values[-1].split()[0])
             else:
                 item["angle_degrees"] = None
 
             if width_values:
-                if len(width_values) != 1 or len(width_values[0].split()) != 1:
+                if len(width_values[-1].split()) != 1:
                     raise ValueError(
                         f"[COS] index={section_index}: DISTRIB-WIDTH は 1 値必要です。"
                     )
-                item["distribution_width"] = float(width_values[0].split()[0])
+                item["distribution_width"] = float(width_values[-1].split()[0])
             else:
                 item["distribution_width"] = None
 
             if dcosth_values:
-                if len(dcosth_values) != 1 or len(dcosth_values[0].split()) != 1:
+                if len(dcosth_values[-1].split()) != 1:
                     raise ValueError(
                         f"[COS] index={section_index}: DCOSTH は 1 値必要です。"
                     )
-                item["dcosth"] = float(dcosth_values[0].split()[0])
+                item["dcosth"] = float(dcosth_values[-1].split()[0])
             else:
                 item["dcosth"] = None
 
@@ -2807,7 +2844,7 @@ class RmcPotDatFree:
     ) -> int:
         """結合角分布制約 ``[ COS ]`` を設定する。
 
-        指定番号のセクションを置き換える。存在しない場合は必要な位置まで追加する。
+        指定番号のセクションを置き換える。新規追加には次の連続した番号を指定する。
 
         Args:
             central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -2896,12 +2933,6 @@ class RmcPotDatFree:
         if sigma_value <= 0.0:
             raise ValueError("sigma は 0 より大きい値を指定してください。")
 
-        sections = self._find_sections("COS")
-        while len(sections) <= target_index:
-            self.add_section("COS")
-            sections = self._find_sections("COS")
-
-        section = sections[target_index]
         new_values: Dict[str, List[str]] = {
             "DISTRIB-TYPE": [distrib_value],
             "CENT-TYPE": [self._fmt_sequence([central_value])],
@@ -2921,8 +2952,7 @@ class RmcPotDatFree:
         sigma_key = self._sigma_keyword("SIGMA", sigma_mode)
         new_values[sigma_key] = [self._fmt_sequence([sigma_value])]
 
-        section.clear()
-        section.update(new_values)
+        self._set_constraint_section("COS", target_index, new_values)
 
         self._logger.info(
             "[rmc_pot_dat_free] set_angle_constraint: "
@@ -2988,11 +3018,11 @@ class RmcPotDatFree:
         constraints: List[Dict[str, Any]] = []
         for section_index, section in enumerate(self._find_sections("COORD")):
             central_values = section.get("CENT-TYPE", [])
-            if len(central_values) != 1:
+            if not central_values:
                 raise ValueError(
                     f"[COORD] index={section_index}: CENT-TYPE は 1 行必要です。"
                 )
-            central_tokens = central_values[0].split()
+            central_tokens = central_values[-1].split()
             if len(central_tokens) != 1:
                 raise ValueError(
                     f"[COORD] index={section_index}: CENT-TYPE は 1 値必要です。"
@@ -3047,11 +3077,11 @@ class RmcPotDatFree:
             detail_values = section.get("WRITE-CNC-DETAIL", [])
             write_detail = False
             if detail_values:
-                if len(detail_values) != 1 or len(detail_values[0].split()) != 1:
+                if len(detail_values[-1].split()) != 1:
                     raise ValueError(
                         f"[COORD] index={section_index}: WRITE-CNC-DETAIL は 1 値必要です。"
                     )
-                write_detail = bool(int(detail_values[0].split()[0]))
+                write_detail = bool(int(detail_values[-1].split()[0]))
 
             constraints.append(
                 {
@@ -3117,7 +3147,7 @@ class RmcPotDatFree:
     ) -> int:
         """通常配位数制約 ``[ COORD ]`` を設定する。
 
-        指定番号のセクションを置き換える。存在しない場合は必要な位置まで追加する。
+        指定番号のセクションを置き換える。新規追加には次の連続した番号を指定する。
 
         Args:
             central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -3176,12 +3206,6 @@ class RmcPotDatFree:
                 (coordination_value, fraction_value, sigma_value)
             )
 
-        sections = self._find_sections("COORD")
-        while len(sections) <= target_index:
-            self.add_section("COORD")
-            sections = self._find_sections("COORD")
-
-        section = sections[target_index]
         new_values: Dict[str, List[str]] = {
             "CENT-TYPE": [self._fmt_sequence([central_value])],
             "NEIGH-TYPE_FROM_TO": [
@@ -3202,8 +3226,7 @@ class RmcPotDatFree:
         if write_cnc_detail:
             new_values["WRITE-CNC-DETAIL"] = ["1"]
 
-        section.clear()
-        section.update(new_values)
+        self._set_constraint_section("COORD", target_index, new_values)
 
         self._logger.info(
             "[rmc_pot_dat_free] set_coord_constraint: "
@@ -3272,13 +3295,13 @@ class RmcPotDatFree:
 
         for section_index, section in enumerate(sections):
             central_values = section.get("CTYPE_FTYPE_FROM_TO", [])
-            if len(central_values) != 1:
+            if not central_values:
                 raise ValueError(
                     f"[SNC] index={section_index}: "
                     "CTYPE_FTYPE_FROM_TO は 1 行必要です。"
                 )
 
-            central_tokens = central_values[0].split()
+            central_tokens = central_values[-1].split()
             if len(central_tokens) != 4:
                 raise ValueError(
                     f"[SNC] index={section_index}: "
@@ -3332,13 +3355,7 @@ class RmcPotDatFree:
                     "COORDNUM_FRACT_SIGMA 系キーワードが必要です。"
                 )
 
-            sigma_values = section[sigma_key]
-            if len(sigma_values) != 1:
-                raise ValueError(
-                    f"[SNC] index={section_index}: " f"{sigma_key} は 1 行必要です。"
-                )
-
-            sigma_tokens = sigma_values[0].split()
+            sigma_tokens = section[sigma_key][-1].split()
             if len(sigma_tokens) != 3:
                 raise ValueError(
                     f"[SNC] index={section_index}: " f"{sigma_key} は 3 値必要です。"
@@ -3453,7 +3470,7 @@ class RmcPotDatFree:
 
         指定割合の中心原子について、指定数の第一近接原子がそれぞれ距離範囲内に
         少なくとも 1 個の第二近接原子を持つように制約する。指定番号のセクションは
-        置き換え、存在しない場合は必要な位置まで追加する。
+        置き換える。新規追加には次の連続した番号を指定する。
 
         Args:
             central_type: 中心原子の 1 始まりの RMC タイプ番号。
@@ -3523,18 +3540,12 @@ class RmcPotDatFree:
         if sigma_value <= 0.0:
             raise ValueError("sigma は 0 より大きい値を指定してください。")
 
-        sections = self._find_sections("SNC")
-        while len(sections) <= target_index:
-            self.add_section("SNC")
-            sections = self._find_sections("SNC")
-
-        section = sections[target_index]
         sigma_key = self._sigma_keyword(
             "COORDNUM_FRACT_SIGMA",
             sigma_mode,
         )
 
-        section.clear()
+        section: Dict[str, List[str]] = {}
         section["CTYPE_FTYPE_FROM_TO"] = [
             self._fmt_sequence(
                 [
@@ -3559,6 +3570,7 @@ class RmcPotDatFree:
             )
         ]
 
+        self._set_constraint_section("SNC", target_index, section)
         self._logger.info(
             "[rmc_pot_dat_free] set_qn_constraint: "
             f"index={target_index}, Q{coordination_value}"
@@ -3599,11 +3611,11 @@ class RmcPotDatFree:
         constraints: List[Dict[str, Any]] = []
         for section_index, section in enumerate(self._find_sections("BVS")):
             central_values = section.get("CENT-TYPE_CHARGE", [])
-            if len(central_values) != 1:
+            if not central_values:
                 raise ValueError(
                     f"[BVS] index={section_index}: CENT-TYPE_CHARGE は 1 行必要です。"
                 )
-            central_tokens = central_values[0].split()
+            central_tokens = central_values[-1].split()
             if len(central_tokens) not in (1, 2):
                 raise ValueError(
                     f"[BVS] index={section_index}: CENT-TYPE_CHARGE は "
@@ -3647,8 +3659,9 @@ class RmcPotDatFree:
                 ("VALENCE_SIGMA-MASTER", "master"),
                 ("VALENCE_SIGMA-SCALABLE", "scalable"),
             ):
-                for value in section.get(key, []):
-                    sigma_entries.append((mode, value))
+                values = section.get(key, [])
+                if values:
+                    sigma_entries.append((mode, values[-1]))
 
             if len(sigma_entries) != 1:
                 raise ValueError(
@@ -3802,21 +3815,17 @@ class RmcPotDatFree:
         if sigma_value <= 0.0:
             raise ValueError("sigma は 0 より大きい値を指定してください。")
 
-        sections = self._find_sections("BVS")
-        while len(sections) <= target_index:
-            self.add_section("BVS")
-            sections = self._find_sections("BVS")
-
-        section = sections[target_index]
         central_line: List[Union[int, float]] = [central_value]
         if central_charge_value is not None:
             central_line.append(central_charge_value)
 
         sigma_key = self._sigma_keyword("VALENCE_SIGMA", sigma_mode)
-        section.clear()
-        section["CENT-TYPE_CHARGE"] = [self._fmt_sequence(central_line)]
-        section["NEIGH-TYPE_RMAX_R0_B_CHARGE"] = neighbor_lines
-        section[sigma_key] = [self._fmt_sequence([valence_value, sigma_value])]
+        section = {
+            "CENT-TYPE_CHARGE": [self._fmt_sequence(central_line)],
+            "NEIGH-TYPE_RMAX_R0_B_CHARGE": neighbor_lines,
+            sigma_key: [self._fmt_sequence([valence_value, sigma_value])],
+        }
+        self._set_constraint_section("BVS", target_index, section)
 
         self._logger.info(
             "[rmc_pot_dat_free] set_bvs_constraint: "
@@ -3868,15 +3877,13 @@ class RmcPotDatFree:
             TABULATED の ``[ NBPOT ]`` がなければ None。
 
         Raises:
-            ValueError: ``[ NBPOT ]`` が複数あるか、表の参照設定が欠落または不正な場合。
+            ValueError: 表の参照設定が欠落または不正な場合。
         """
-        sections = self._find_sections("NBPOT")
+        sections = self._find_sections("NBPOT", logical_singleton=True)
         if not sections:
             return None
-        if len(sections) != 1:
-            raise ValueError("[NBPOT] セクションは 1 つだけ指定できます。")
         section = sections[0]
-        nb_type = section.get("NB-TYPE", ["LJ"])[0].strip().upper()
+        nb_type = section.get("NB-TYPE", ["LJ"])[-1].strip().upper()
         if nb_type != "TABULATED":
             return None
 
@@ -3923,10 +3930,10 @@ class RmcPotDatFree:
 
         cutoff = None
         if section.get("CUTOFF-TAB"):
-            cutoff = float(section["CUTOFF-TAB"][0].split()[0])
+            cutoff = float(section["CUTOFF-TAB"][-1].split()[0])
         temperature = 298.0
         if section.get("TEMPERATURE"):
-            temperature = float(section["TEMPERATURE"][0].split()[0])
+            temperature = float(section["TEMPERATURE"][-1].split()[0])
 
         return {
             "type": "TABULATED",
@@ -4024,8 +4031,7 @@ class RmcPotDatFree:
             マニュアル I.Q.1.3 には bis(methylthio)methane のエネルギーを
             外部表から評価した例がある。
         """
-        if self._find_sections("AENET"):
-            raise ValueError("pair potential と AENET ANN potential は併用できません。")
+        self._validate_aenet_compatibility(adding="NBPOT")
         if self.get_fnc_switch() != 0:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"
@@ -4045,7 +4051,7 @@ class RmcPotDatFree:
         if tables is not None:
             if partials is not None:
                 raise ValueError("partials と tables はどちらか一方を指定してください。")
-            elements = self._first_value("GENERAL", "CHEMICAL-SYMBOLS").split()
+            elements = self._single_value("GENERAL", "CHEMICAL-SYMBOLS").split()
             if not elements and existing is None:
                 order = self._config.element_info
                 if isinstance(order, Sequence) and not isinstance(order, str):
@@ -4165,7 +4171,11 @@ class RmcPotDatFree:
 
         try:
             if configured_elements is not None:
-                self.set_element_info(configured_elements, auto_write=False)
+                self._set_value(
+                    "GENERAL",
+                    "CHEMICAL-SYMBOLS",
+                    " ".join(configured_elements),
+                )
             if self._resolve_auto_write(auto_write):
                 self.write()
         except Exception:
@@ -4249,12 +4259,12 @@ class RmcPotDatFree:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Raises:
-            ValueError: 最初の ``[ NBPOT ]`` が TABULATED 形式でない場合。
+            ValueError: ``[ NBPOT ]`` が TABULATED 形式でない場合。
         """
         sections = self._find_sections("NBPOT")
         if not sections:
             return
-        nb_type = sections[0].get("NB-TYPE", ["LJ"])[0].strip().upper()
+        nb_type = self._single_value("NBPOT", "NB-TYPE", "LJ").strip().upper()
         if nb_type != "TABULATED":
             raise ValueError(
                 "現在の [NBPOT] は TABULATED ではありません。LJ 設定は削除しません。"
@@ -4357,14 +4367,14 @@ class RmcPotDatFree:
         """Lennard-Jones 非結合ポテンシャルの設定を取得する。
 
         Returns:
-            最初の ``[ NBPOT ]`` の各キーを文字列のリストに対応付けた辞書。
+            ``[ NBPOT ]`` の各キーを文字列のリストに対応付けた辞書。
             対象のセクションがないか、``NB-TYPE`` が LJ 以外の場合は None。
         """
-        sections = self._find_sections("NBPOT")
+        sections = self._find_sections("NBPOT", logical_singleton=True)
         if not sections:
             return None
         section = sections[0]
-        nb_type = section.get("NB-TYPE", ["LJ"])[0].strip().upper()
+        nb_type = section.get("NB-TYPE", ["LJ"])[-1].strip().upper()
         if nb_type != "LJ":
             return None
         result: Dict[str, Any] = {}
@@ -4463,23 +4473,24 @@ class RmcPotDatFree:
             section["CHI-LOWLIMIT-RATIO"] = ["NONE"]
         else:
             section["CHI-LOWLIMIT-RATIO"] = [self._fmt_number(chi_lowlimit_ratio)]
+        self._validate_aenet_compatibility(adding="NBPOT")
         self._sections = [(name, values) for name, values in self._sections if name != "NBPOT"]
         self._sections.append(("NBPOT", section))
         if self._resolve_auto_write(auto_write):
             self.write()
 
     def get_custom_move(self) -> Optional[Dict[str, Any]]:
-        """最初のカスタム移動設定 ``[ CUSTMOVE ]`` を取得する。
+        """カスタム移動設定 ``[ CUSTMOVE ]`` を取得する。
 
         Returns:
             ``nmoved_atoms`` と ``custom_lines`` を持つ辞書。それぞれ移動原子数と
             ``CUSTOM-LINE`` の文字列リストを表す。セクションがなければ None。
         """
-        sections = self._find_sections("CUSTMOVE")
+        sections = self._find_sections("CUSTMOVE", logical_singleton=True)
         if not sections:
             return None
         section = sections[0]
-        moved = int(float(section.get("NMOVED-ATOMS", ["0"])[0]))
+        moved = int(float(section.get("NMOVED-ATOMS", ["0"])[-1]))
         lines = list(section.get("CUSTOM-LINE", []))
         return {"nmoved_atoms": moved, "custom_lines": lines}
 
@@ -4516,30 +4527,30 @@ class RmcPotDatFree:
             self.write()
 
     def get_local_invariance(self) -> Optional[Dict[str, Any]]:
-        """最初の局所不変性設定 ``[ LOCINV ]`` を取得する。
+        """局所不変性設定 ``[ LOCINV ]`` を取得する。
 
         Returns:
             ``mode``、``r_spacing`` [Å]、``intervals``、``end`` を持つ辞書。
             区間は開始点と sigma を含む DAT の値を ``(キー, 値の文字列)`` として返す。
             セクションがなければ None。
         """
-        sections = self._find_sections("LOCINV")
+        sections = self._find_sections("LOCINV", logical_singleton=True)
         if not sections:
             return None
         section = sections[0]
         result: Dict[str, Any] = {
-            "mode": section.get("LOC-MODE", ["DISTANCE-BASED"])[0],
+            "mode": section.get("LOC-MODE", ["DISTANCE-BASED"])[-1],
             "r_spacing": None,
             "intervals": [],
             "end": None,
         }
         if "LOC-R-SPACING" in section:
-            result["r_spacing"] = float(section["LOC-R-SPACING"][0])
+            result["r_spacing"] = float(section["LOC-R-SPACING"][-1])
         for key in ("LOC-INT-FROM_SIGMA", "LOC-INT-FROM_SIGMA-MASTER", "LOC-INT-FROM_SIGMA-SCALABLE"):
             for value in section.get(key, []):
                 result["intervals"].append((key, value))
         if "LOC-INT-TO" in section:
-            result["end"] = float(section["LOC-INT-TO"][0])
+            result["end"] = float(section["LOC-INT-TO"][-1])
         return result
 
     def set_local_invariance(
@@ -4590,6 +4601,7 @@ class RmcPotDatFree:
             section.setdefault(key, []).append(self._fmt_number(start) + " " + str(sigma))
         if end is not None:
             section["LOC-INT-TO"] = [self._fmt_number(end)]
+        self._validate_aenet_compatibility(adding="LOCINV")
         self._sections = [(name, item) for name, item in self._sections if name != "LOCINV"]
         self._sections.append(("LOCINV", section))
         if self._resolve_auto_write(auto_write):
@@ -4605,12 +4617,12 @@ class RmcPotDatFree:
             KeyError: セクションがあるが ``SAMPLE-RADIUS`` が未設定の場合。
             ValueError: 球半径を数値に変換できない場合。
         """
-        sections = self._find_sections("NOPER")
+        sections = self._find_sections("NOPER", logical_singleton=True)
         if not sections:
             return None
         section = sections[0]
-        radius = float(section["SAMPLE-RADIUS"][0])
-        recentre = self._bool_int(section.get("RECENTRE-SPHERE", ["0"])[0]) == "1"
+        radius = float(section["SAMPLE-RADIUS"][-1])
+        recentre = self._bool_int(section.get("RECENTRE-SPHERE", ["0"])[-1]) == "1"
         return radius, recentre
 
     def set_non_periodic(
@@ -4639,6 +4651,7 @@ class RmcPotDatFree:
             "SAMPLE-RADIUS": [self._fmt_number(sample_radius)],
             "RECENTRE-SPHERE": [self._bool_int(recentre)],
         }
+        self._validate_aenet_compatibility(adding="NOPER")
         self._sections = [(name, item) for name, item in self._sections if name != "NOPER"]
         self._sections.append(("NOPER", section))
         if self._resolve_auto_write(auto_write):
@@ -4654,13 +4667,13 @@ class RmcPotDatFree:
         Raises:
             ValueError: 幅を数値に変換できない場合。
         """
-        sections = self._find_sections("VIBRAMP")
+        sections = self._find_sections("VIBRAMP", logical_singleton=True)
         if not sections:
             return []
         values = sections[0].get("GAUSSIAN-SIGMA", [])
         if not values:
             return []
-        return [float(value) for value in values[0].split()]
+        return [float(value) for value in values[-1].split()]
 
     def set_vibrational_amplitudes(
         self,
@@ -4763,12 +4776,7 @@ class RmcPotDatFree:
                 str(int(atom_type)) + " " + self._fmt_number(from1) + " " + self._fmt_number(to1)
                 + " " + self._fmt_number(from2) + " " + self._fmt_number(to2)
             )
-        sections = self._find_sections("CONC")
-        while len(sections) <= index:
-            self.add_section("CONC")
-            sections = self._find_sections("CONC")
-        sections[index].clear()
-        sections[index].update(section)
+        self._set_constraint_section("CONC", index, section)
         if self._resolve_auto_write(auto_write):
             self.write()
 
@@ -4792,27 +4800,16 @@ class RmcPotDatFree:
         """
         self.set_aenet_potential(*args, **kwargs)
 
-    def _validate_aenet_compatibility(self) -> None:
-        """AENET と併用できないセクションの有無を調べる。
-
-        Raises:
-            ValueError: ``[ NBPOT ]``、``[ BPOT ]``、``[ LOCINV ]``、
-                ``[ NOPER ]`` のいずれかが存在する場合。
-        """
-        incompatible_sections = [
-            "NBPOT",
-            "BPOT",
-            "LOCINV",
-            "NOPER",
-        ]
-        for section_name in incompatible_sections:
-            if self._find_sections(section_name):
-                raise ValueError(
-                    "AENET と共存できないセクションがあります: " f"[{section_name}]"
-                )
-
-        if self._find_sections("BPOT"):
-            raise ValueError("AENET は [ BPOT ] topology mode と併用できません。")
+    def _validate_aenet_compatibility(self, *, adding: Optional[str] = None) -> None:
+        """現在のタグと追加予定のタグに AENET と排他的な組み合わせがないか確認する。"""
+        sections = {name for name, _ in self._sections}
+        if adding is not None:
+            sections.add(adding)
+        if "AENET" not in sections:
+            return
+        for name in ("NBPOT", "BPOT", "LOCINV", "NOPER"):
+            if name in sections:
+                raise ValueError(f"AENET と共存できないセクションがあります: [{name}]")
 
     def get_aenet_settings(self) -> Optional[Dict[str, Any]]:
         """学習済み ANN ポテンシャルの設定 ``[ AENET ]`` を取得する。
@@ -4824,15 +4821,12 @@ class RmcPotDatFree:
             セクションがなければ None。
 
         Raises:
-            ValueError: セクションが複数ある、またはポテンシャル参照や重みの指定が
+            ValueError: ポテンシャル参照や重みの指定が
                 欠落もしくは不正な場合。
         """
-        sections = self._find_sections("AENET")
+        sections = self._find_sections("AENET", logical_singleton=True)
         if not sections:
             return None
-        if len(sections) > 1:
-            raise ValueError("[AENET] セクションは 1 つだけ指定できます。")
-
         section = sections[0]
         potential_values = section.get("IND_ANN-FILE_TYPE-NAME", [])
         if not potential_values:
@@ -4883,23 +4877,23 @@ class RmcPotDatFree:
             "cutoff": None,
             "write_atomic_energy": False,
             "aenet_step": 5,
-            "sigma": float(section[sigma_key][0].split()[0]),
+            "sigma": float(section[sigma_key][-1].split()[0]),
             "sigma_mode": sigma_mode,
         }
 
         cutoff_values = section.get("CUTOFF-AENET", [])
         if cutoff_values:
-            settings["cutoff"] = float(cutoff_values[0].split()[0])
+            settings["cutoff"] = float(cutoff_values[-1].split()[0])
 
         write_values = section.get("WRITE-ATOMIC-ENERGY", [])
         if write_values:
-            write_token = self._bool_int(write_values[0])
+            write_token = self._bool_int(write_values[-1])
             if write_token == "1":
                 settings["write_atomic_energy"] = True
 
         step_values = section.get("AENET-STEP", [])
         if step_values:
-            settings["aenet_step"] = int(float(step_values[0].split()[0]))
+            settings["aenet_step"] = int(float(step_values[-1].split()[0]))
 
         return settings
 
@@ -4933,7 +4927,7 @@ class RmcPotDatFree:
             ValueError: 併用できないセクションがある、原子タイプが重複している、
                 またはポテンシャルの設定値が不正な場合。
         """
-        self._validate_aenet_compatibility()
+        self._validate_aenet_compatibility(adding="AENET")
 
         if not potentials:
             raise ValueError("potentials は 1 件以上必要です。")
@@ -4951,12 +4945,6 @@ class RmcPotDatFree:
             cutoff_value = float(cutoff)
             if cutoff_value <= 0.0:
                 raise ValueError("cutoff は 0 より大きい値を指定してください。")
-
-        retained_sections: List[Tuple[str, Dict[str, List[str]]]] = []
-        for name, values in self._sections:
-            if name != "AENET":
-                retained_sections.append((name, values))
-        self._sections = retained_sections
 
         section: Dict[str, List[str]] = {}
         section["IND_ANN-FILE_TYPE-NAME"] = []
@@ -4989,7 +4977,7 @@ class RmcPotDatFree:
                     )
                 tokens.append(type_name_value)
 
-            section["IND_ANN-FILE_TYPE-NAME"].append(" ".join(tokens))
+            section.setdefault("IND_ANN-FILE_TYPE-NAME", []).append(" ".join(tokens))
 
         if cutoff_value is not None:
             section["CUTOFF-AENET"] = [self._fmt_number(cutoff_value)]
@@ -5004,6 +4992,9 @@ class RmcPotDatFree:
         sigma_key = self._sigma_keyword("SIGMA", sigma_mode)
         section[sigma_key] = [self._fmt_number(sigma_value)]
 
+        self._sections = [
+            (name, values) for name, values in self._sections if name != "AENET"
+        ]
         self._sections.append(("AENET", section))
         self._logger.info(
             "[rmc_pot_dat_free] set_aenet_potential: "
@@ -5051,7 +5042,7 @@ class RmcPotDatFree:
                     "AENET の atom_type は重複指定できません: " f"{atom_type_value}"
                 )
 
-        section = self._find_sections("AENET")[0]
+        section = self._find_sections("AENET")[-1]
         filename_value = str(filename).strip()
         if not filename_value:
             raise ValueError("AENET potential filename は空にできません。")
@@ -5066,7 +5057,7 @@ class RmcPotDatFree:
                 raise ValueError("type_name は文字列または None で指定してください。")
             tokens.append(type_name_value)
 
-        section["IND_ANN-FILE_TYPE-NAME"].append(" ".join(tokens))
+        section.setdefault("IND_ANN-FILE_TYPE-NAME", []).append(" ".join(tokens))
         self._logger.info(
             "[rmc_pot_dat_free] add_aenet_potential_file: "
             f"atom_type={atom_type_value}"
@@ -5095,32 +5086,38 @@ class RmcPotDatFree:
         if not sections:
             raise ValueError("AENET は設定されていません。")
 
-        section = sections[0]
-        values = section.get("IND_ANN-FILE_TYPE-NAME", [])
+        key = "IND_ANN-FILE_TYPE-NAME"
         atom_type_value = int(atom_type)
-
-        retained_values: List[str] = []
-        removed = False
-        for value in values:
-            tokens = value.split()
-            if tokens:
-                current_type = int(tokens[0])
-                if current_type == atom_type_value:
-                    removed = True
+        updates: List[Tuple[Dict[str, List[str]], List[str]]] = []
+        remaining = 0
+        for section in sections:
+            values = section.get(key, [])
+            retained = []
+            for value in values:
+                tokens = value.split()
+                if tokens and int(tokens[0]) == atom_type_value:
                     continue
-            retained_values.append(value)
+                retained.append(value)
+            remaining += len(retained)
+            if len(retained) != len(values):
+                updates.append((section, retained))
 
-        if not removed:
+        if not updates:
             raise ValueError(
                 "指定した AENET atom_type は存在しません: " f"{atom_type_value}"
             )
-        if not retained_values:
+        if remaining == 0:
             raise ValueError(
                 "最後の AENET potential は削除できません。"
                 "AENET 全体を削除する場合は clear_aenet_potential() を使用してください。"
             )
 
-        section["IND_ANN-FILE_TYPE-NAME"] = retained_values
+        # 対象の参照だけを消し、他のタイプやキーがある物理ブロックは維持する。
+        for section, retained in updates:
+            if retained:
+                section[key] = retained
+            else:
+                section.pop(key)
 
         if self._resolve_auto_write(auto_write):
             self.write()

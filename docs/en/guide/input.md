@@ -29,6 +29,8 @@ The default handling of X-ray scattering coefficients differs between `#002` and
 
 The `RmcPotDatFree` implementation supports template keywords such as `NDENS`, `CUT-OFF`, `MAX-MOVES`, `R-SPACING`, `RUN-TIME`, `SAVE-TIME`, `TYPE`, `DATAFILE`, `POINT-RANGE`, and `SIGMA`. **Template values are not universal recommendations**; they must be selected for the sample, atom types, and experimental range.
 
+Python setters save immediately with the default `auto_write=True`. Use `auto_write=False` to save at the end. See {ref}`DAT saving and call order <rmc-dat-save-order>` for experiment and constraint indices and potential transitions.
+
 (noper)=
 ## NOPER
 
@@ -67,7 +69,7 @@ For zero bin shift, choose an integer `R / Δr`. With a fractional bin shift, ma
 
 ### Radius and density in fixed DAT, free DAT, and Python
 
-In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()`, apply the relevant setters, and save with `dat.write()`.
+In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()` and apply the relevant setters. If using `auto_write=False`, finish with `dat.write()`.
 
 | Case | Fixed DAT | Free DAT | Python `RmcPotDat` |
 | --- | --- | --- | --- |
@@ -109,7 +111,7 @@ Changing experiment or constraint records can move these lines. Item 83 in the m
 from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
-dat.init(use_free_format=True, prefer_existing=False)  # False for fixed format
+dat.init(use_free_format=False, prefer_existing=False)
 dat.set_r_spacing(0.1, auto_write=False)
 dat.set_initial_bin_shift(0, auto_write=False)
 dat.set_xmax_used(0.5, auto_write=False)
@@ -119,7 +121,7 @@ dat.write()
 
 `set_sphere_radius()` writes the radius and matching density. Use `set_density_from_sphere_radius()` to update the density alone. Fixed-format radius placement supports the zero-dataset and standard one-XRD layouts without additional constraint records. When editing the official zero-dataset input, use its physical lines for bin shift and xmax. The existing fixed-format setters for these two fields address lines 24 and 25.
 
-Leave FNC, bonded and nonbonded potentials, and AENET disabled for a non-periodic calculation. The bundled free-format `rmc_init.py` sets AENET in its default example, so comment out that call when using the non-periodic example. The current Python API does not check non-periodic settings against an existing periodic DAT or verify the executable's build options. Prepare a fresh non-periodic DAT when switching from periodic input. See sections I.R, II.C, III.A.3, and Appendix 1 of the manual.
+Leave FNC, bonded and nonbonded potentials, and AENET disabled for a non-periodic calculation. Leave the AENET call commented out in the bundled `rmc_init.py`. The current Python API does not check non-periodic settings against an existing periodic DAT or verify the executable's build options. Prepare a fresh non-periodic DAT when switching from periodic input. See sections I.R, II.C, III.A.3, and Appendix 1 of the manual.
 
 ## Experimental data and units
 

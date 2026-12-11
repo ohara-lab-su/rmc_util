@@ -29,6 +29,8 @@ RMC_POT は従来の**固定形式**と、セクション・キーワードに�
 
 添付ソースの `RmcPotDatFree` には、自由形式のテンプレートとして `NDENS`、`CUT-OFF`、`MAX-MOVES`、`R-SPACING`、`RUN-TIME`、`SAVE-TIME`、`TYPE`、`DATAFILE`、`POINT-RANGE`、`SIGMA` などのキーワードが記述されています。ただし、**テンプレートの値は実験・試料に共通の推奨値ではありません**。原子密度、原子種数、実験データ範囲に合わせて設定する必要があります。
 
+Python の setter は既定の `auto_write=True` で即時保存します。最後に一括保存する場合は `auto_write=False` を指定します。実験・制約の番号やポテンシャルの切替条件は {ref}`DAT の保存と設定順 <rmc-dat-save-order>` を参照してください。
+
 (noper)=
 ## NOPER
 
@@ -67,7 +69,7 @@ RMC_POT は従来の**固定形式**と、セクション・キーワードに�
 
 ### 半径・数密度の固定 DAT・自由 DAT・Python の対応
 
-次の表では、固定 DAT の「半径行」はスレッド数の直後、自由 DAT の `NDENS` と `HALFBOX` は `[ GENERAL ]` の項目です。既存の計算用 DAT を Python で編集するときは `dat.init()` でその形式を読み込み、該当する setter を呼び、最後に `dat.write()` で保存します。
+次の表では、固定 DAT の「半径行」はスレッド数の直後、自由 DAT の `NDENS` と `HALFBOX` は `[ GENERAL ]` の項目です。既存の計算用 DAT を Python で編集するときは `dat.init()` でその形式を読み込み、該当する setter を呼びます。`auto_write=False` の場合は最後に `dat.write()` で保存します。
 
 | 計算例 | 固定 DAT | 自由 DAT | Python の `RmcPotDat` |
 | --- | --- | --- | --- |
@@ -109,7 +111,7 @@ RECENTRE-SPHERE = 0
 from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
-dat.init(use_free_format=True, prefer_existing=False)  # 固定形式なら False
+dat.init(use_free_format=False, prefer_existing=False)
 dat.set_r_spacing(0.1, auto_write=False)
 dat.set_initial_bin_shift(0, auto_write=False)
 dat.set_xmax_used(0.5, auto_write=False)
@@ -119,7 +121,7 @@ dat.write()
 
 `set_sphere_radius()` は半径と密度を揃えて書きます。密度だけなら `set_density_from_sphere_radius()` を使います。固定形式の半径自動配置は追加の拘束レコードがない実験0件・標準X線1件の入力に対応します。既存の公式0件例ではビンシフトと xmax の既存 setter に24・25行目が固定されているため、その2項目は物理行を確認して編集します。
 
-非周期では FNC、結合・非結合ポテンシャル、AENET を使用しません。配布版 `rmc_init.py` の既定の自由形式例は AENET を設定するので、非周期例を選ぶ場合はその呼び出しをコメントアウトします。現行の Python API は既存周期 DAT に対する非周期指定や実行ファイルのビルド条件を自動検査しません。周期系から切り替える場合は非周期用の新規 DAT を用意します。マニュアルの参照箇所は I.R、II.C、III.A.3、Appendix 1 です。
+非周期では FNC、結合・非結合ポテンシャル、AENET を使用しません。配布版 `rmc_init.py` の AENET の呼び出しはコメントアウトしたままにします。現行の Python API は既存周期 DAT に対する非周期指定や実行ファイルのビルド条件を自動検査しません。周期系から切り替える場合は非周期用の新規 DAT を用意します。マニュアルの参照箇所は I.R、II.C、III.A.3、Appendix 1 です。
 
 ## 実験データと単位
 

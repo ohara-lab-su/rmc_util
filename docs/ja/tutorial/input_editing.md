@@ -93,7 +93,7 @@ Python では `set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`、`set_
 from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
-dat.init(use_free_format=True, prefer_existing=False)
+dat.init(use_free_format=False, prefer_existing=False)
 dat.set_comment("SiO2 XRD", auto_write=False)
 dat.set_density(0.0665715652, auto_write=False)
 dat.set_cutoffs([2.40, 1.25, 2.10], auto_write=False)
@@ -103,11 +103,10 @@ dat.set_time_and_save(15, 1, auto_write=False)
 dat.set_exp_filename("sample.xsq")
 dat.set_exp_range(1, 588)
 dat.set_sigma_factor(0.05)
-dat.set_element_info(["Si", "O"])
 dat.write()
 ```
 
-固定形式では `init(use_free_format=False, prefer_existing=False)` に変更し、元素記号の呼び出しを外します。この例は新規テンプレートが持つ XRD 1件を編集します。複数の自由形式データセットでは `set_data_flags()` を一括編集として使わず、対象の `[ EXP ]` を確認して編集します。固定形式で件数の構成を変える場合は、手編集で件数とレコードを揃えます。
+自由形式が必要な機能を使う場合は `use_free_format=True` とし、`set_element_info(["Si", "O"])` も呼びます。この例は新規テンプレートが持つ XRD 1件を編集します。複数の自由形式データセットでは `set_data_flags()` を一括編集として使わず、対象の `[ EXP ]` を確認して編集します。固定形式で件数の構成を変える場合は、手編集で件数とレコードを揃えます。
 
 ## Python で既存 DAT を編集する
 

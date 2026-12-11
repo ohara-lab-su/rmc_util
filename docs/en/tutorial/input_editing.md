@@ -93,7 +93,7 @@ Free-format angle, coordination and SNC constraints use `[ COS ]`, `[ COORD ]`, 
 from rmc_util import RmcPotDat
 
 dat = RmcPotDat(cfg_name="sample", auto_write=False)
-dat.init(use_free_format=True, prefer_existing=False)
+dat.init(use_free_format=False, prefer_existing=False)
 dat.set_comment("SiO2 XRD", auto_write=False)
 dat.set_density(0.0665715652, auto_write=False)
 dat.set_cutoffs([2.40, 1.25, 2.10], auto_write=False)
@@ -103,11 +103,10 @@ dat.set_time_and_save(15, 1, auto_write=False)
 dat.set_exp_filename("sample.xsq")
 dat.set_exp_range(1, 588)
 dat.set_sigma_factor(0.05)
-dat.set_element_info(["Si", "O"])
 dat.write()
 ```
 
-For fixed format, use `init(use_free_format=False, prefer_existing=False)` and omit the element-symbol setter. This example edits the one XRD block supplied by the fresh template. With several free-format datasets, edit the intended `[ EXP ]` section individually. Changing the dataset counts in fixed format requires editing the associated records together.
+When a feature requires free format, set `use_free_format=True` and call `set_element_info(["Si", "O"])`. This example edits the one XRD block supplied by the fresh template. With several free-format datasets, edit the intended `[ EXP ]` section individually. Changing the dataset counts in fixed format requires editing the associated records together.
 
 ## Edit an existing DAT with Python
 

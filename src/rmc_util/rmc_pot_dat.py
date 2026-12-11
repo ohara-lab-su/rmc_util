@@ -32,6 +32,17 @@ class RmcPotDat:
     モード 1～3 で使う ``.fnc`` の距離範囲は
     ``get_fnc_distance_ranges()`` と ``set_fnc_distance_ranges()`` で、
     DAT の形式に関係なく同じように読み書きできる。
+
+    Notes:
+        既定の ``auto_write=True`` で設定用 setter を使うと、変更した DAT を
+        その場で保存し、同じオブジェクトに読み戻す。最後の ``write()`` は不要。
+        ``auto_write=False`` の編集や自由形式のキーの直接操作は、
+        ``write()`` でまとめて保存する。
+
+        自由形式の複数の実験・制約は、既存の番号を指定して個別に更新できる。
+        実験ファイルの指定には対象の実験セクションが、外部重みの選択には
+        対応する実験ファイルが必要。同じ X 線データの係数を内部計算と
+        ファイル読み込みで切り替える場合は、最後の指定が有効になる。
     """
 
     def __init__(
@@ -49,7 +60,9 @@ class RmcPotDat:
             config: Config インスタンス。
             logger: XLogger インスタンス。
             cfg_name: *.dat の拡張子を除いたファイル名。
-            auto_write: 自動保存フラグ。
+            auto_write: DAT の即時保存。各 setter で個別の指定を省略した場合に
+                適用する。True（既定）なら最後の write() は不要。False なら
+                最後に write() で保存する。
             use_free_format: 新規 *.dat 作成時に使う既定形式。
                 True は自由形式、False は固定形式、None は自由形式を既定とする。
 
@@ -109,7 +122,8 @@ class RmcPotDat:
 
         Notes:
             Config は新規 DAT の初期値として使う。既存 DAT は読み込んだ値を保持し、
-            開くだけでは保存しない。
+            開くだけでは保存しない。新規作成でも auto_write=False の場合は
+            メモリ上で初期化し、write() まで保存先の DAT を変更しない。
         """
         # 初期化済みなら編集中の内容を維持する。形式が明示された場合は、
         # 読込み済みの形式と一致することを確認してから戻る。
@@ -145,7 +159,6 @@ class RmcPotDat:
             if target_path.exists():
                 backup_path = target_path.with_suffix(target_path.suffix + ".bak_init")
                 shutil.copy2(target_path, backup_path)
-                target_path.unlink()
                 self._logger.info(
                     f"[rmc_pot_dat] 既存 {target_path.name} を {backup_path.name} に退避しました。"
                 )
@@ -161,6 +174,7 @@ class RmcPotDat:
                 cfg_name=self._cfg_name,
                 auto_write=self._auto_write,
                 prefer_existing=prefer_existing,
+                _create_new=not prefer_existing,
             )
         else:
             self._impl = RmcPotDatFixed(
@@ -168,6 +182,7 @@ class RmcPotDat:
                 logger=self._logger,
                 cfg_name=self._cfg_name,
                 auto_write=self._auto_write,
+                _create_new=not prefer_existing,
             )
 
     def set_exp_filename(
@@ -185,6 +200,8 @@ class RmcPotDat:
             path: 実験ファイル。相対パスは計算ディレクトリを基準とする。
             columns: 元ファイルの1始まりの列番号を出力順に並べる。
                 省略時は元ファイルをそのまま参照する。
+            point_range: 1 始まりで両端を含む使用点範囲。通常は set_exp_range()
+                で指定する。省略時は既存の範囲を保持する。
             exp_index: 全 [ EXP ] 中の0始まりの番号。固定形式は先頭（0）。
             auto_write: DAT の即時保存。省略時はインスタンスの既定に従う。
 
@@ -251,8 +268,9 @@ class RmcPotDat:
             auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
 
         Notes:
-            対象の実験ファイルは全点・全列を読み、右列を検証する。
-            係数の型順は CFG と揃える。列順を変える場合は別ファイルを作る。
+            通常は set_exp_filename() で対象の実験ファイルを先に指定する。
+            ファイルは全点・全列を読み、右列を検証する。係数の型順は CFG と揃える。
+            列順を変える場合は別ファイルを作る。
         """
         if type(xrd_index) is not int or xrd_index < 0:
             raise ValueError("xrd_index は 0 以上の整数を指定してください。")
@@ -502,6 +520,7 @@ class RmcPotDat:
             RMC_POT が有効半径を保って全原子の座標を一律に縮める。
             固定形式の自動配置は、追加の拘束レコードがない実験0件または
             標準の X 線1件の入力に対応する。
+            数密度を別途明示する場合は、このメソッドの後に set_density() を呼ぶ。
             実行には NOPER ビルドを選び、動径ビン幅・シフト・xmax を別途設定する。
         """
         density = self._sphere_number_density(sphere_radius_angstrom)
@@ -585,16 +604,16 @@ class RmcPotDat:
 
 
 def main() -> None:
-    """自由形式 DAT を選択し、基本設定を書き込む利用例。
+    """SiO₂ の基本設定を書き込む利用例。
 
     Notes:
-        ``sample_dat.dat`` が存在しない場合は、自由形式のデフォルト DAT を
-        作成する。SNC 関係の操作は従来どおり ``RmcPotDatFree`` に委譲される。
+        ``sample_dat.dat`` が存在しない場合は固定形式で作成する。
+        既存 DAT がある場合はその形式を引き継ぐ。
     """
     dat = RmcPotDat(
         cfg_name="sample_dat",
         auto_write=False,
-        use_free_format=True,
+        use_free_format=False,  # 新規 DAT は固定形式。
     )
     dat.set_comment("SiO2 sample", auto_write=False)
     dat.set_density(0.0665715652, auto_write=False)

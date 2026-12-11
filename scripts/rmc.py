@@ -28,6 +28,7 @@ if __name__ == "__main__":
     rmc_dat = RmcPotDat(
         config=config,
         logger=logger,
+        auto_write=config.auto_write,
     )
 
     # 作業ディレクトリの編集可能な計算条件を適用する。

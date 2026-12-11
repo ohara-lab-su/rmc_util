@@ -15,6 +15,8 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
+**v0.1.28** makes immediate and deferred DAT saving consistent across both formats. [Changelog](CHANGELOG.md#v0128)
+
 **v0.1.27** changes the default CIF-to-POSCAR element order to the order each element first appears in the CIF atom sites. Use `--sort` to reproduce the previous alphabetical order. [Changelog](CHANGELOG.md#v0127)
 
 ### Installation
@@ -167,7 +169,7 @@ The bundled potential examples use free-format DAT sections for periodic calcula
 | SHIK external pair tables | In `[ NBPOT ]`, set `NB-TYPE = TABULATED`, `CUTOFF-TAB = 10`, and one `IND_SIGMA_FILE` per pair with its index, weight, and table filename. Use `FNC-TYPE = NONE`. | Generate distance–eV tables with `ShikPotential(atom_counts).make_potential()` and register them with `set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)`. Use `partials=` for existing tables. [SHIK setup](docs/en/potentials.md#shik-zeolite) |
 | Thomas TOP and LJ | Use `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` with the matching `.top` file. In `[ NBPOT ]` set `NB-TYPE = LJ`, `NGR-TYPES`, `CUTOFF-VDW_COUL`, `LJ-SIG-AMEAN`, `LJ-EPS-GMEAN`, and the weights. | Use `ThomasPotential.from_cfg()` or `from_file()`, then `make_potential()` and `topology.write()`. Set the DAT with `set_fnc_switch(4)` and `set_lj_potential(**lj_settings)`. [Thomas setup](docs/en/potentials.md#thomas-zeolite) |
 
-Disable the bundled AENET example when selecting SHIK or Thomas. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
+Select free format and enable the relevant potential block for SHIK or Thomas. These examples run without AENET. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
 
 The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
 
@@ -263,33 +265,33 @@ from rmc_util import RmcPotDat
 rmc_dat = RmcPotDat(
     cfg_name="sample",
     auto_write=False,
-    use_free_format=True,
 )
 
 rmc_dat.init(
-    use_free_format=True,
+    use_free_format=False,  # Fixed format.
     prefer_existing=False,
 )
 
-rmc_dat.set_comment("SiO2 sample", auto_write=False)
-rmc_dat.set_element_info(["Si", "O"], auto_write=False)  # Free format only.
-rmc_dat.set_density(0.0665715652, auto_write=False)
-rmc_dat.set_cutoffs([2.40, 1.25, 2.10], auto_write=False)
-rmc_dat.set_maximum_moves([0.01, 0.01], auto_write=False)
-rmc_dat.set_r_spacing(0.025, auto_write=False)
-rmc_dat.set_time_and_save(15, 1, auto_write=False)
-rmc_dat.set_data_flags([0, 0, 1, 0], auto_write=False)
-rmc_dat.set_exp_filename("sample.xsq", auto_write=False)
-rmc_dat.set_exp_range(1, 588, auto_write=False)
-rmc_dat.set_xray_weights(auto_write=False)
-rmc_dat.set_scale_factor(1.0, auto_write=False)  # Subtract 1 from S(Q) in column 2.
-rmc_dat.set_sigma_factor(0.05, auto_write=False)
+rmc_dat.set_comment("SiO2 sample")
+rmc_dat.set_density(0.0665715652)
+rmc_dat.set_cutoffs([2.40, 1.25, 2.10])
+rmc_dat.set_maximum_moves([0.01, 0.01])
+rmc_dat.set_r_spacing(0.025)
+rmc_dat.set_time_and_save(15, 1)
+rmc_dat.set_data_flags([0, 0, 1, 0])
+rmc_dat.set_exp_filename("sample.xsq")
+rmc_dat.set_exp_range(1, 588)
+rmc_dat.set_xray_weights()
+rmc_dat.set_scale_factor(1.0)  # Subtract 1 from S(Q) in column 2.
+rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-This example generates a fresh `sample.dat`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
+This example uses `auto_write=False` and creates `sample.dat` with the final `write()`. With the default `auto_write=True`, setters that support immediate saving write and reload the DAT as they run, so a final `write()` is unnecessary. Use `write()` after deferred edits or direct free-format edits through `set()` or `add()`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
 
-For a new fixed DAT, call `init(use_free_format=False, prefer_existing=False)` and omit `set_element_info()`. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format and `write()` to save edits. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
+When a feature requires free format, set `use_free_format=True` and use `set_element_info()` to specify the CFG type order. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
+
+Edit existing `EXP` and `COORD` entries by index. Independent edits can be reordered. Prepare the target `EXP` for a new dataset, and select its file before validating or registering external weights. The last coefficient-mode setter takes effect for a given X-ray dataset. Clear AENET before switching to LJ. [DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
 
 ### Editing DAT files directly
 
@@ -299,11 +301,11 @@ Select the relevant calls in the bundled `rmc_init.py`. When switching between F
 
 | Example to use | What to change in `rmc_init.py` |
 | --- | --- |
-| Create or reuse a DAT | For a new DAT, use `init(use_free_format=..., prefer_existing=False)`. To reuse a DAT, enable the opening `init()` and `return True` example. Place any setters and `write()` between them. |
+| Create or reuse a DAT | For a new DAT, use `init(use_free_format=..., prefer_existing=False)`. To reuse a DAT, enable the opening `init()` and `return True` example. Place any setters between them. If using `auto_write=False`, also place `write()` there. |
 | X-ray file with weights | Set `set_exp_filename()` and `set_exp_range()` together. Use `set_xray_weights()` for file coefficients or `set_calculated_xray_weights(True)` for RMC_POT calculation in free format. Use the X-ray table to choose subtraction and background settings. |
 | Non-periodic | Disable the periodic `set_density()` and `set_r_spacing(0.025)` calls and enable the non-periodic radius, bin width, shift, and xmax examples. Disable FNC, TOP, and potentials. |
 | Distance FNC or TOP | Choose `set_fnc_switch(3)` or `set_fnc_switch(4)`. The `set_fnc_distance_ranges()` example applies to the distance FNC input. |
-| AENET, SHIK, or Thomas | In free format, enable the chosen block. Disable the active AENET call when using SHIK or Thomas. |
+| AENET, SHIK, or Thomas | Select free format and enable the chosen block. |
 | Angle, coordination, or Qn / SNC | Select the free-format calls and use different `index` values for distinct constraints of the same kind. For fixed-format angle or coordination constraints, edit the records shown below directly. |
 
 | Setting | Fixed DAT | Free DAT | Python |
@@ -379,7 +381,7 @@ When `READ-COEFFS` is omitted, `#002` uses file weights and `#003` uses coeffici
 
 ### Non-periodic spherical samples
 
-Use the non-periodic executable from the [compile options](#rmc-pot-build-options) section. Leave FNC, bonded and nonbonded potentials, and AENET disabled. In the bundled free-format `rmc_init.py` example, comment out `set_aenet_potential()`. Check the effective radius, box dimensions, and bin width at startup.
+Use the non-periodic executable from the [compile options](#rmc-pot-build-options) section. Leave FNC, bonded and nonbonded potentials, and AENET disabled. Leave `set_aenet_potential()` commented out in the bundled `rmc_init.py`. Check the effective radius, box dimensions, and bin width at startup.
 
 #### Radius and number-density calculation examples
 
@@ -398,7 +400,7 @@ Sphere number density is `N/(4πR³/3)`, and the radius implied by a specified d
 
 #### Radius and density in fixed DAT, free DAT, and Python
 
-In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()`, apply the relevant setters, and save with `dat.write()`.
+In this table, the fixed DAT radius record follows the thread count. In free DAT, `NDENS` and `HALFBOX` belong in `[ GENERAL ]`. To edit an existing DAT in Python, open it with `dat.init()` and apply the relevant setters. If using `auto_write=False`, finish with `dat.write()`.
 
 | Case | Fixed DAT | Free DAT | Python `RmcPotDat` |
 | --- | --- | --- | --- |
@@ -515,7 +517,7 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst, RmcPotLog
 
 rmc_dat = RmcPotDat(
     cfg_name="sample",
-    use_free_format=True,
+    use_free_format=False,  # For new input. Existing DAT files keep their format.
 )
 rmc_dat.init(prefer_existing=True)
 
