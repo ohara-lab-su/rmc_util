@@ -1060,35 +1060,18 @@ class RmcPotDatFixed:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """
-        10 行目（g(r), neutron, x-ray, EXAFS のデータセット件数）を更新する。
+        """固定形式 DAT の10行目に各種実験データの件数を設定する。
 
-        Notes:
-            内容:
-                - 10 行目は、4 つの整数値で各データ種の入力件数を指定する。
-                  順序は固定:
-                    (1) g(r)
-                    (2) neutron S(Q)
-                    (3) X-ray F(Q)
-                    (4) EXAFS χ(k)
-                - 各値の意味:
-                    0: データセットなし
-                    1: データセット1件
-                - この setter は件数行だけを書き換える。実験データブロックの
-                  挿入・削除は行わない。
-
-            例:
-                (0, 0, 1, 0)
-                [0, 0, 1, 0]
-                → g(r)=off, neutron=off, X-ray=on, EXAFS=off
-                  → X線 F(Q) のみを比較対象に設定。
+        g(r)、中性子 S(Q)、X 線 F(Q)、EXAFS χ(k) の順に指定する。
+        たとえば (0, 0, 1, 0) は X 線 F(Q) のみを比較対象にする。
+        件数行だけを書き換えるため、対応する実験ブロックの挿入・削除は呼び出し側で行う。
 
         Args:
-            flags (Sequence[int]):
-                (gr_flag, neutron_flag, xray_flag, exafs_flag) を表す長さ 4 の列。
-                tuple でも list でもよい。
-            auto_write (bool | None):
-                True なら即時保存。None の場合はインスタンス既定に従う。
+            flags: データ種ごとの0（なし）または1（1件）を指定した4要素の列。
+            auto_write: True で即時保存。None はインスタンスの既定に従う。
+
+        Raises:
+            ValueError: 要素数が4でないか、整数の0または1以外が含まれる場合。
         """
         values = list(flags)
 
@@ -1224,27 +1207,17 @@ class RmcPotDatFixed:
             raise ValueError("固定 DAT に先頭の実験ブロックを用意してください。")
 
     def get_exp_range(self) -> Tuple[int, int]:
-        """
-        12 行目（実験データの読み込み範囲）を取得する。
+        """固定形式 DAT の12行目から実験データの使用点範囲を読む。
 
-        Notes:
-            - 旧来固定フォーマットでは、
-              11 行目が実験データファイル名、
-              12 行目が読み込み範囲を表す 2 つの整数になっています。
+        11行目は実験データのファイル名。範囲はデータ本体の1始まりで、両端を含む。
+        点数行とタイトル行は数えない。たとえば ``1 290`` は先頭から290点を指定する。
+        12行目が読めない場合は設定の rmc_exp_range を使う。実データ点数に対する上限は検査しない。
 
-            - 12 行目の 2 つの整数は、
-              「開始インデックス」と「終了インデックス」を 1 始まり（inclusive）で指定します。
-              対象は実験データファイルの「データ本体行」であり、
-              1 行目の点数 N、2 行目のタイトル行は含みません。
+        Returns:
+            開始点と終了点の組。
 
-            - 範囲指定の例:
-              ``1 290`` → データ本体の 1〜290 行を利用
-              ``1 991`` → データ本体の 1〜991 行を利用
-                          （実データ点数 N を超える指定は推奨されません）
-
-            - 終了インデックスが実データ点数 N を超えた場合の挙動は
-              RMC_POT の版に依存する可能性があります。
-              このメソッド自身は読み取りのみを行い、範囲の検査や補正は行いません。
+        Raises:
+            ValueError: DAT と設定のどちらにも使用点範囲がない場合。
         """
         try:
             toks = self.get_line(12).split()
@@ -1277,26 +1250,18 @@ class RmcPotDatFixed:
         exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """
-        12 行目（実験データの読み込み範囲）を更新する。
+        """固定形式 DAT の12行目に実験データの使用点範囲を設定する。
 
-        Notes:
-            【書式（旧来固定フォーマット）】
-            - 2 整数のみ（1 始まり・inclusive）
-              ・start: 開始インデックス（>=1）
-              ・end  : 終了インデックス（>= start）
-
-            【推奨運用】
-            - 実験データファイル 1 行目の点数 N を参照し、end を N 以下に揃えること。
+        範囲はデータ本体の1始まりで、両端を含む。終了点は実験ファイルの1行目にある点数以下に設定する。
 
         Args:
-            start (int): 1 始まりの開始行（inclusive, >=1）
-            end (int):   1 始まりの終了行（inclusive, >=start）
-            exp_index: 先頭の実験ブロックを表す 0。
-            auto_write (bool | None): True で即時保存。None はインスタンス既定に従う。
+            start: 1以上の開始点。
+            end: start 以上の終了点。
+            exp_index: 先頭の実験ブロックを指定する 0。
+            auto_write: True で即時保存。None はインスタンスの既定に従う。
 
         Raises:
-            ValueError: 範囲が不正、または exp_index が 0 以外の場合。
+            ValueError: 範囲が不正、または exp_index が0以外の場合。
         """
         if exp_index != 0:
             raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")

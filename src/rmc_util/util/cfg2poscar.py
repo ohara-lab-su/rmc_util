@@ -26,13 +26,11 @@ import os
 import optparse
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 # from numpy import *
 import numpy as np
 
-if TYPE_CHECKING:
-    from pymatgen.core import Structure
+from pymatgen.core import Structure
 
 try:
     from x_logger import XLogger
@@ -51,6 +49,16 @@ def parse_elements(
     # ----------------------------
     # None の場合
     # ----------------------------
+    """CFG の型順に対応する VASP 用の元素記号を取り出す。
+
+    文字列はファイル名として開き、開けない場合はカンマ区切りの元素記号として扱う。
+
+    Args:
+        element_info: ファイル名、カンマ区切りの文字列、元素記号の列、または None。
+
+    Returns:
+        元素記号のリスト。入力が None の場合は None。
+    """
     if element_info is None:
         elements = None
         return elements
@@ -139,8 +147,6 @@ def read_atomic_cfg_structure(
     element_info: Sequence[str],
 ) -> "Structure":
     """原子系 CFG v3 を、型番号順の元素記号から周期構造として読み込む。"""
-    from pymatgen.core import Structure
-
     try:
         _, counts, vectors, coordinates = _read_cfg_coordinates(
             filename,
@@ -169,17 +175,24 @@ def cfg2poscar(
     element_info: Optional[Union[str, Sequence[str]]] = None,
     logger: Optional[Any] = None,
 ) -> bool:
-    """
-    RMCPOT cfg 形式を poscar 形式にする
-    SAE を使わない独立版(noLIB)
+    """原子系の RMC_POT CFG を、名前付きの Direct 形式 .vasp に変換する。
+
+    SAE を使わない独立版（noLIB）。CFG の定義ベクトルは半格子なので
+    2 倍し、セル中心を原点とする CFG 座標は x / 2 + 0.5 で VASP の
+    分率座標にする。CFG の型順と型内の原子順を保って書き出す。
 
     Args:
-        cfg_name (str):
-        vasp_name (str):
-        element_info (str or Sequence[str]):
-        logger (Any):
+        cfg_name: 入力 .cfg の基底名。
+        vasp_name: 出力 .vasp の基底名。省略時は cfg_name。
+        element_info: 型順の元素記号の列、カンマ区切り文字列、またはファイル名。
+            省略時は元素記号行のない VASP4 形式で書く。
+        logger: 変換結果を記録するロガー。省略時は標準ロガーを使う。
+
     Returns:
-        bool:
+        書き出しに成功した場合は True、変換中に例外が発生した場合は False。
+
+    Raises:
+        SystemExit: 入力 CFG が存在しない場合。
     """
     if logger is None:
         logger = logging.getLogger("cfg2poscar")
@@ -195,7 +208,120 @@ def cfg2poscar(
         sys.exit(cfg_name + ".cfg file not found")
 
     try:
-        comment, counts, vectors, position = _read_cfg_coordinates(cfg_name + ".cfg")
+        # def readcfg():
+        ###############################################
+        # comment
+        # ntype
+        # type
+        # natom
+        # t1_x,t1_y,t1_z
+        # t2_x,t2_y,t2_z
+        # t3_x,t3_y,t3_z
+        # position
+
+        ###############################################
+        ## Open RMC_POT cfg file
+        ##
+        tmp = open(cfg_name + ".cfg")
+        datfile = tmp.read()
+        tmp.close()
+        datlines = datfile.split("\n")
+
+        ###############################################
+        ## Read Header
+        ##
+        header = datlines[0]
+        comment = datlines[1]
+        tmp = datlines[2]
+        tmp = datlines[3]
+
+        moves = datlines[4]
+        saved = datlines[5]
+        tmp = datlines[6]
+
+        t = datlines[7].split()
+        natom = t[0]
+
+        t = datlines[8].split()
+        ntype = t[0]
+
+        nmoles = datlines[9]
+        angles = datlines[10]
+        tmp = datlines[11]
+
+        tmp = datlines[12]
+        tmp = datlines[13]
+
+        ###############################################
+        ## Read Lattice Vector
+        ##
+        v = datlines[14].split()
+        t1_x = float(v[0])  # lattice constant/2
+        t1_y = float(v[1])
+        t1_z = float(v[2])
+
+        v = datlines[15].split()
+        t2_x = float(v[0])
+        t2_y = float(v[1])
+        t2_z = float(v[2])
+
+        v = datlines[16].split()
+        t3_x = float(v[0])
+        t3_y = float(v[1])
+        t3_z = float(v[2])
+
+        tmp = datlines[17]
+
+        ###############################################
+        ## Read Atoms
+        ##
+        lines = 17
+        type = np.zeros((int(ntype) + 1))
+        for i in range(int(ntype)):
+            lines += 1
+            n = datlines[lines].split()
+            type[i] = n[0]
+            lines += 1
+            tmp = datlines[lines]
+            lines += 1
+            tmp = datlines[lines]
+            lines += 1
+            tmp = datlines[lines]
+
+        ###############################################
+        ## Read Internal Coordinate
+        ##
+        position = np.zeros((int(natom) + 1, 3))
+        for i in range(int(natom)):
+            lines += 1
+            xyz = datlines[lines].split()
+            position[i, 0] = xyz[0]
+            position[i, 1] = xyz[1]
+            position[i, 2] = xyz[2]
+        # print position[i,0], position[i,1], position[i,2]
+
+        ###############################################
+        ## DATA convert
+        ##
+        t1_x = t1_x * 2
+        t1_y = t1_y * 2
+        t1_z = t1_z * 2
+
+        t2_x = t2_x * 2
+        t2_y = t2_y * 2
+        t2_z = t2_z * 2
+
+        t3_x = t3_x * 2
+        t3_y = t3_y * 2
+        t3_z = t3_z * 2
+
+        x_offset = 0.5
+        y_offset = 0.5
+        z_offset = 0.5
+        for i in range(int(natom)):
+            position[i, 0] = position[i, 0] / 2 + x_offset
+            position[i, 1] = position[i, 1] / 2 + y_offset
+            position[i, 2] = position[i, 2] / 2 + z_offset
 
         ###############################################
         ## OUTPUT for VASP
@@ -210,8 +336,9 @@ def cfg2poscar(
         # ***.vasp へ出力
         print(comment, file=vasp)
         print("1.0", file=vasp)
-        for vector in vectors:
-            print("  %13.9f %13.9f %13.9f" % tuple(vector), file=vasp)
+        print("  %13.9f %13.9f %13.9f" % (t1_x, t1_y, t1_z), file=vasp)
+        print("  %13.9f %13.9f %13.9f" % (t2_x, t2_y, t2_z), file=vasp)
+        print("  %13.9f %13.9f %13.9f" % (t3_x, t3_y, t3_z), file=vasp)
 
         # ==================================================
         # [ADDED] VASP5 POSCAR elements 行
@@ -226,12 +353,12 @@ def cfg2poscar(
         # print(" atoms", file=vasp)
         ####
 
-        for count in counts:
-            print(count, file=vasp, end=" ")
+        for i in range(int(ntype)):
+            print(int(type[i]), file=vasp, end=" ")
         print("", file=vasp)
         print("Direct", file=vasp)
 
-        for i in range(len(position)):
+        for i in range(int(natom)):
             print(
                 " %13.9f %13.9f %13.9f"
                 % (position[i, 0], position[i, 1], position[i, 2]),
@@ -247,7 +374,8 @@ def cfg2poscar(
     return True
 
 
-if __name__ == "__main__":
+def _main() -> None:
+    """名前付き CFG を変換する従来のコマンド行を処理する。"""
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(name)s %(levelname)s %(message)s",
@@ -293,3 +421,7 @@ if __name__ == "__main__":
     if not ret:
         logger_.error("cfg2poscar failed")
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    _main()

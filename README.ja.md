@@ -21,6 +21,8 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
+**v0.2.0** では、分離後に残っていた実行と構造受け渡しを整理し、RMC 単独の実行・退避と RMC-DFT での連携を整備しました。 [変更履歴](CHANGELOG.ja.md#v020)
+
 **v0.1.28** では、固定・自由 DAT の即時保存と一括保存を揃えました。 [変更履歴](CHANGELOG.ja.md#v0128)
 
 **v0.1.27** では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイトでの初出順に変更しました。従来の英字順を再現するには `--sort` を指定します。 [変更履歴](CHANGELOG.ja.md#v0127)
@@ -119,13 +121,17 @@ rmc_util install --force
 
 ## 構造ファイルの変換
 
+RMC 単独で使う原子系 CFG の読み込みは `rmc_util` が担当します。CFG→VASP の変換は `rmc_util.util.cfg2poscar` にあり、分離前と同じ関数で CFG 読み取り、半格子と中心基準座標の換算、VASP 形式への出力を行います。逆方向の POSCAR→CFG には `rmc_dft` が必要です。POSCAR または CONTCAR の Direct・Cartesian の判定と分率座標への変換は `vasp_util.VaspPoscar` が担当します。RMC_POT の単独計算と RMC の結果退避は `rmc_util` で利用できます。RMC-DFT では統合側が退避先の番号と次段階の構造を管理します。
+
+配布スクリプトは CFG→VASP で `rmc_util.util.cfg2poscar`、POSCAR→CFG で `rmc_dft.util.poscar2cfg` を呼び出します。
+
 ```bash
 python cif2poscar.py sample.cif aaa Ni,Fe,O  # sample.cif → aaa.vasp
 python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
 python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp と POSCAR
 ```
 
-`cif2poscar.py` は、元素順を省略すると CIF の原子サイトで各元素が最初に現れる順に座標をまとめます。従来の英字順で出力するには `python cif2poscar.py --sort sample.cif aaa` とします。VASP の POTCAR や RMC の CFG 型順に合わせる場合は、上の例のように元素順を指定できます。CIF の占有率が 1 でないサイト、または同じ位置に複数のサイトがあれば変換は停止します。変換時は占有率の記載状況と元素別原子数を表示します。CFG から変換するときは、既存の `POSCAR` を `POSCAR.bak` に退避します。 [各コマンドの引数](docs/ja/guide/installation.md#structure-conversion)
+`cif2poscar.py` は、元素順を省略すると CIF の原子サイトで各元素が最初に現れる順に座標をまとめます。従来の英字順で出力するには `python cif2poscar.py --sort sample.cif aaa` とします。VASP の POTCAR や RMC の CFG 型順に合わせる場合は、上の例のように元素順を指定できます。CIF の占有率が 1 でないサイト、または同じ位置に複数のサイトがあれば変換は停止します。変換時は占有率の記載状況と元素別原子数を表示します。CFG から変換するときは、名前付き `.vasp` を生成し、その内容で `POSCAR` を更新します。 [各コマンドの引数](docs/ja/guide/installation.md#structure-conversion)
 
 ## 実行処理と計算条件の分離
 
@@ -142,7 +148,7 @@ RMC の実行系は、**パッケージで管理する実行処理**と、**計�
 リポジトリ直下の `scripts/` は配布する編集用ファイルの置き場所であり、Python パッケージ内の `runners/` とは役割が異なります。
 runner の修正はパッケージの更新によって反映されます。
 
-単独計算の `rmc.py` と、RMC–DFT の交互実行を制御する `rmc_dft` は、同じ `rmc_util.runners.run_rmc` を使います。
+単独計算の `rmc.py` は `rmc_util.runners.run_rmc` を使います。自動退避先は `logN_rmc` の履歴で採番します。RMC-DFT では `rmc_dft` の runner が共通採番と構造の受け渡しを管理します。どちらも計算本体は `RmcPot.run()` で起動します。
 
 ## rmc_util が扱う範囲
 
@@ -613,3 +619,11 @@ HTML は `docs/_build/html/` に出力されます。
 Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
 
 本ソフトウェアが研究の参考になったり、研究成果に役立ったりした場合には、論文等の謝辞（Acknowledgments）に「島根大学 Ohara Lab」の名前を記載していただけると幸いです。
+
+## 単独計算と継続
+
+`rmc.py` は起動ごとに `rmc_init.py` を呼び出します。継続時は既存の CFG を使い、DAT を再利用する場合は init で明示してください。単独計算の出力は作業ディレクトリに残ります。退避する場合は `RmcPot.postprocess(log_dir=...)` を呼ぶか、起動例の `postprocess=True` を有効にします。
+
+単独で退避先を省略すると、runner は既存の `logN_rmc` だけを数えます。Ctrl+C 後は本体の停止を待ってから退避し、RMC–VASP 共通の採番や次回用 `POSCAR` の配置は `rmc_dft` が担当します。
+
+[単独実行・継続ガイド](docs/ja/guide/workflow.md)

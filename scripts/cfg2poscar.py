@@ -17,7 +17,7 @@ from rmc_util.util.cfg2poscar import cfg2poscar
 
 
 def main() -> None:
-    """同じ基底名の .vasp と POSCAR を作り、既存 POSCAR を退避する。"""
+    """同じ基底名の .vasp を作り、作業ディレクトリの POSCAR にコピーする。"""
     if len(sys.argv) < 2 or len(sys.argv) > 3:
         raise SystemExit("Usage: cfg2poscar.py aaa Ni,Fe,O または cfg2poscar.py config.yml")
 
@@ -34,16 +34,14 @@ def main() -> None:
         element_info = config.element_info
 
     logger = XLogger(log_level="debug", logger_name="cfg2poscar")
-    converted = cfg2poscar(
+    if not cfg2poscar(
         cfg_name=cfg_name,
         element_info=element_info,
         logger=logger,
-    )
-    if not converted:
+    ):
         raise SystemExit(1)
 
-    if Path("POSCAR").exists():
-        shutil.copy("POSCAR", "POSCAR.bak")
+    # xxx.vasp を POSCAR 名でもコピー
     shutil.copy(f"{cfg_name}.vasp", "POSCAR")
 
 

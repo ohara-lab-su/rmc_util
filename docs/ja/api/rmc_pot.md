@@ -278,14 +278,6 @@ ensure_vasp5_format| 引数 | 型注釈 |
 
 戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:839`。
 
-### `RmcPot.cfg2poscar`
+### CFG から VASP 形式への変換
 
-cfg2poscar| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `cfg_name` | `Optional[str]` |
-| `vasp_name` | `Optional[str]` |
-| `element_info` | `Optional[Union[str, Sequence[str]]]` |
-
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:863`。
-
+`rmc_util.util.cfg2poscar.cfg2poscar()` を使うと、CFG から名前付き `.vasp` を作成できます。作業用 `POSCAR` が必要な場合は、変換が成功した後、呼び出し元で配置します。

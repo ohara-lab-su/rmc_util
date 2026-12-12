@@ -50,7 +50,7 @@ Run the conversion scripts in the directory containing the input files. The exam
 
 | Command | Input and output |
 | --- | --- |
-| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` and `POSCAR`. An existing `POSCAR` is backed up to `POSCAR.bak` |
+| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` and `POSCAR`. |
 | `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
 | `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
 

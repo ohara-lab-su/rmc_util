@@ -10,6 +10,7 @@ RMC–DFT 全体の目的と、RMC_POT・VASP・MD の位置づけは [RMC–DFT
 installation
 software
 architecture
+workflow
 readme_manual
 task_map
 overview

@@ -481,7 +481,6 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 - 関数 `contcar2cfg()`（定義行 42）
 - 関数 `poscar2cfg()`（定義行 67）
 - 関数 `vasp2cfg()`（定義行 98）
-- 関数 `convert_to_cfg()`（定義行 137）
 
 ## [`util_zeolite`](util_zeolite.md)
 

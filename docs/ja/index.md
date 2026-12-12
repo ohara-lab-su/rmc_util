@@ -9,7 +9,7 @@
 
 `rmc_util` は、**統合計算ツール RMC–DFT の RMC_POT 側を担う Python パッケージ**です。RMC–DFT は、実験データに基づく RMC 構造モデリングを、DFT による構造緩和、機械学習ポテンシャル、古典分子動力学（MD）と組み合わせることを目指します。
 
-現在は `rmc_dft` が RMC_POT と VASP を交互に実行し、`rmc_util` は RMC 側の入力、実行、解析と構造変換を担います。RMC_POT の単独計算にも使えます。 [目的・設計と実装範囲](guide/architecture.md#rmc-dft-design)
+現在は `rmc_dft` が RMC_POT と VASP を交互に実行し、`rmc_util` は RMC 側の入力、実行、解析と単独用の CFG 読み込みを担います。相互変換は `rmc_dft` が接続します。RMC_POT の単独計算にも使えます。 [目的・設計と実装範囲](guide/architecture.md#rmc-dft-design)
 
 連成を制御する `rmc_dft` と、VASP 側を分離した `vasp_util` も公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
 

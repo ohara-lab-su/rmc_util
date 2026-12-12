@@ -8,7 +8,6 @@ import os
 import sys
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 import subprocess
-import shutil
 
 # from rmc_dft.config import Config
 # from rmc_dft.rmc_pot.rmc_pot_dat import RmcPotDat
@@ -17,9 +16,7 @@ from rmc_util.config import Config
 from rmc_util.rmc_pot_dat import RmcPotDat
 from rmc_util.rmc_pot_log import RmcPotLog
 
-# from rmc_dft.rmc_pot.util.cfg2poscar import cfg2poscar
 # from rmc_dft.util import ensure_vasp5_format
-from rmc_util.util.cfg2poscar import cfg2poscar
 from rmc_util.util import ensure_vasp5_format
 
 from x_logger import XLogger
@@ -112,9 +109,15 @@ class RmcPot:
 
     @property
     def rmc_dat(self):
+        """このインスタンスで使う RmcPotDat を返す。"""
         return self._rmc_dat
 
     def set_cfg_name(self, cfg_name: str):
+        """RMC の基底名を設定し、保持している DAT とログの参照先に反映する。
+
+        Args:
+            cfg_name: RMC の入出力ファイルの基底名。
+        """
         self._cfg_name = cfg_name
         self._config.cfg_name = cfg_name
 
@@ -165,16 +168,12 @@ class RmcPot:
         return method(*args)
 
     def init(self, cfg_name: str):
-        """
-        RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから
-        スタートするので、rmc_pot 側での初期化はこのルーチンでは明示的にしない
-        互換のフェイクI/F
+        """従来の初期化呼び出しを受け付ける。
+
+        RMC-DFT の初期構造は VASP 形式から用意するため、この入口では処理を行わない。
 
         Args:
-            cfg_name:
-
-        Returns:
-
+            cfg_name: 従来の引数。現在の処理では使わない。
         """
         pass
 
@@ -264,26 +263,18 @@ class RmcPot:
         cfg_name: Optional[str] = None,
         element_info: Optional[Union[str, Sequence[str]]] = None,
     ) -> bool:
-        """
-        後処理
+        """RMC の結果を収集し、指定したディレクトリに退避する。
 
-        RMC 後に DFT を動かすにあたっての
-        1) DATA-collect
-        2) BACKUP
-        3) xxx.CFG --> POSCAR (VASP4) 変換(xxx.vasp) --> VASP5 変換(xxx.vasp)
-
-        他のコードを使っても基本は poscar 経由を念頭におくので
-        postprocess は poscar にしておけば他のライブラリを使っても
-        齟齬は出ない
+        DAT・CFG・ログなどの RMC 出力を保存する。連成時の次回用 POSCAR は
+        rmc_dft の runner がこの退避の後に作る。
 
         Args:
-            log_dir (str): RMC用の log_dir
-            cfg_name (str): cfg_name と vasp_name は等しいとする(デフォルトはコンストラの引数での cfg_name)
-            element_info (str | list): 元素情報
+            log_dir: 退避先。省略時は設定の rmc_log_dir。
+            cfg_name: 退避する RMC ファイルの基底名。
+            element_info: 従来の呼び出しとの互換用。ログ退避には使用しない。
 
         Returns:
-            bool:
-
+            bool: 結果を退避した場合は True。
         """
         self._logger.info("")
         self._logger.info(f"[rmc_pot] == postprocess()")
@@ -296,12 +287,6 @@ class RmcPot:
             cfg_name = self._cfg_name
         self._logger.info(f"[rmc_pot] cfg_name = {cfg_name}")
 
-        if element_info is None:
-            # element_info = "label.txt"
-            element_info = self._config.element_info
-
-        self._logger.info(f"[rmc_pot] element_info = {element_info}")
-
         # DATA-collect
         self._rmc_log.collect_result()
 
@@ -310,32 +295,6 @@ class RmcPot:
             log_dir=log_dir,
             cfg_name=cfg_name,
         )
-
-        # RMC_POT 結果から、POSCAR (VASP4 style) 作成
-        # --> xxx.vasp
-        # self._logger.info("")
-        self._logger.info(f"[rmc_pot] == cfg2poscar({cfg_name}.vasp)")
-        self.cfg2poscar(
-            cfg_name=cfg_name,
-            vasp_name=cfg_name,
-            element_info=element_info,
-        )
-
-        ###########################
-        # cfg2poscar update のため廃止
-        # # VASP4 --> VASP5
-        # self._logger.info(f"== ensure vasp5 format ({cfg_name}.vasp)")
-        # self.ensure_vasp5_format(
-        #     poscar_name=f"{cfg_name}.vasp",
-        #     element_info=element_info,
-        # )
-        ###########################
-
-        # ここで POSCAR にすると入力の元になった POSCAR があると
-        # 干渉するので method の使い方で破綻する恐れがある。
-
-        # xxx.vasp --> POSCAR
-        # shutil.copy(f"{cfg_name}.vasp", "POSCAR")
 
         return True
 
@@ -782,6 +741,7 @@ class RmcPot:
 
         # --- blocking=True の場合（従来通り run()） ---
         if blocking:
+            proc = None
             try:
                 # subprocess.run(
                 proc = subprocess.Popen(
@@ -816,6 +776,27 @@ class RmcPot:
                     )
                     return False
 
+            except KeyboardInterrupt:
+                if proc is not None:
+                    # Ctrl+C を受けた本体が途中の CFG を書き終えてから、呼び出し元で退避する。
+                    try:
+                        stdout_text, stderr_text = proc.communicate(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        self._logger.warning(
+                            "[rmc_pot] RMC_POT did not exit within 10 seconds "
+                            "after interruption. Stopping it before archiving."
+                        )
+                        proc.kill()
+                        stdout_text, stderr_text = proc.communicate()
+                    if stdout_text:
+                        sys.stdout.write(stdout_text)
+                        if f is not None:
+                            f.write(stdout_text)
+                    if stderr_text:
+                        sys.stderr.write(stderr_text)
+                        if f is not None:
+                            f.write(stderr_text)
+                raise
             except OSError as e:
                 self._logger.error(f"[rmc_pot] **Error**: {e}")
                 return False
@@ -852,61 +833,20 @@ class RmcPot:
         element_info: Optional[str] = None,
         logger: XLogger = XLogger(),
     ) -> bool:
-        """
-        RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか
-        変換では作ることができない。そのために、VASP4 形式の POSCASR に
-        元素種の情報を付加する。そのための method (utility)
+        """VASP4 形式の POSCAR に型順の元素記号を付ける。
+
+        CFG に元素名がない場合に書かれる VASP4 形式に対応する。
 
         Args:
-            poscar_name:
-            element_info:
-            logger:
+            poscar_name: 変換する POSCAR のファイル名。
+            element_info: 型順の元素情報。
+            logger: 変換ログの出力先。
 
         Returns:
-
+            VASP5 形式への変換処理の成否。
         """
         return ensure_vasp5_format(
             poscar_name,
             element_info,
             logger=logger,
         )
-
-    def cfg2poscar(
-        self,
-        cfg_name: Optional[str] = None,
-        vasp_name: Optional[str] = None,
-        element_info: Optional[Union[str, Sequence[str]]] = None,
-    ) -> bool:
-        """
-        CFG から POSCAR 変換
-
-        CFG からそのまま作るので、そのままだと元素種の情報がないので
-        VASP4 形式の POSCAR となる。
-
-        Args:
-            cfg_name (str):  xxx.cfg（拡張子なしのベース名を想定）
-            vasp_name (str): xxx.vasp（拡張子なしのベース名を想定）
-            element_info (str or Sequence[str]): ["Fe","Si",,,]
-        """
-        if cfg_name is None:
-            cfg_name = self._cfg_name
-        if vasp_name is None:
-            vasp_name = cfg_name
-
-        self._logger.info(f"[rmc_pot] cfg_name  = {cfg_name}")
-        self._logger.info(f"[rmc_pot] vasp_name = {vasp_name}")
-
-        cfg2poscar(
-            cfg_name=cfg_name,
-            vasp_name=vasp_name,
-            element_info=element_info,
-        )
-
-        # POSCAR を後に上書きしちゃうので保存しておく
-        # 繰り返し作業するとそれも上書きされるのでほぼ意味はないが
-        if os.path.exists("POSCAR"):
-            shutil.copy("POSCAR", "POSCAR.bak")
-
-        # xxx.vasp を POSCAR 名でもコピー
-        shutil.copy((vasp_name + ".vasp"), "POSCAR")
-        return True

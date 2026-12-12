@@ -8,7 +8,6 @@ from rmc_util.util.poscar2cfg import (
     vasp2cfg,
     poscar2cfg,
     contcar2cfg,
-    convert_to_cfg,
 )
 
 from rmc_util.util.find_next_log_index import next_log_dir_name

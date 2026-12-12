@@ -7,6 +7,34 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.0
+
+### Why this release
+
+After RMC_POT was split out of `rmc_dft`, `RmcPot.postprocess()` still produced a VASP structure. Even a standalone run performed a conversion meant for the coupled workflow, tying native result archiving to the transfer of a structure to VASP. The legacy POSCAR-to-CFG path also treated Cartesian coordinates as fractional coordinates, which could produce a CFG that RMC_POT could not read.
+
+**Version 0.2.0 is the RMC-side minor release in a large rework of execution, archiving, and structure transfer across all three packages.** RMC input, execution, archiving, and standalone CFG reading are owned by `rmc_util`. Structure transfer between RMC and VASP moved to `rmc_dft`.
+
+### Structure conversion carried forward
+
+`rmc_util` reads atomic CFG files for standalone RMC use. CFG-to-VASP conversion is in `rmc_util.util.cfg2poscar`, where the original routine reads the CFG, converts half-cell vectors and centered coordinates, and writes VASP output in one function. Converting from POSCAR to CFG requires `rmc_dft`. `vasp_util.VaspPoscar` handles Direct and Cartesian input in POSCAR or CONTCAR and supplies fractional coordinates. Standalone RMC_POT execution and RMC result archiving are available from `rmc_util`. When using RMC-DFT, the workflow assigns the archive number and passes the structure to the next step.
+
+### Changes and compatibility
+
+- Removed `RmcPot.cfg2poscar()`. Call `rmc_util.util.cfg2poscar.cfg2poscar()` and place the working `POSCAR` explicitly after successful conversion where needed.
+- Automatic standalone RMC archiving uses the `logN_rmc` history. The shared RMC and DFT sequence is managed by `rmc_dft`.
+- POSCAR-to-CFG conversion uses `poscar2cfg(cfg_name=..., poscar_name=...)`. The old public name `convert_to_cfg` was removed. The existing `contcar2cfg()` and `vasp2cfg()` entry points select the input file and use the same converter.
+- `RmcPot.postprocess()` collects and archives the existing RMC logs and calculation files. Standalone postprocessing no longer creates a `.vasp` file automatically. The legacy entry points for explicit conversion remain available and require `rmc_dft` when called.
+- CFG atom-type order, coordinate formula, and output layout are preserved. In the coupled POSCAR-to-CFG path, `vasp_util` supplies fractional coordinates and `rmc_dft` uses the established coordinate conversion and CFG output format.
+- Standalone runners archive only when explicitly requested. For coupled runs, `rmc_dft` assigns the shared sequence number and passes the archive destination as `log_dir_rmc`. An interrupted RMC run waits for the solver to finish writing its files before archiving at the assigned destination. A solver that has not exited after ten seconds is stopped before archiving.
+- Restored standalone launcher examples for preparing an initial CFG and specifying an archive destination. [Calculation workflow](docs/en/guide/workflow.md)
+
+### Migrating from v0.1.28
+
+- Standalone launches leave results in the working directory by default. Set `postprocess=True` to archive results, and specify `log_dir_rmc` if needed. The automatic archive name counts RMC logs only. To produce a named VASP structure in a standalone workflow, call CFG-to-VASP conversion explicitly.
+- The previous synchronous launcher could start archiving after Ctrl+C while the solver was still writing its CFG. This version waits for the solver to stop before archiving. The `rmc_dft` runner prepares the next POSCAR in coupled runs and determines the restart stage.
+- Local checks covered standalone archiving, shared numbering and init selection, and VASP restart after a mock subprocess wrote its CFG in response to SIGINT. These checks did not run the production solvers or PBS.
+
 ## v0.1.28
 
 - The bundled `rmc_init.py` generates fixed-format X-ray input for `SQ_AO40.txt` by default. The Ni₃Fe₁ example with file-supplied weights uses fixed format, and the internal-weight example uses free format.
