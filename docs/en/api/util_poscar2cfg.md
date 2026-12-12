@@ -2,6 +2,8 @@
 
 Source: `src/rmc_util/util/poscar2cfg.py`
 
+Both Direct and Cartesian POSCAR files are accepted. During conversion, `rmc_dft` uses `VaspPoscar` to read the structure as fractional coordinates and applies the original coordinate conversion and CFG output code in `poscar2cfg()`.
+
 ## `contcar2cfg(cfg_name: str, logger: Optional[Any]=None)`
 
 2025.10.29 update: Added support for the CONTCAR type.
@@ -42,18 +44,6 @@ Args:
 
 Returns:
 
-## `convert_to_cfg(poscar_name: str='POSCAR', cfg_name: str='aaa', logger: Optional[Any]=None)`
-
-Treats the contents of the file named `name` as POSCAR/CONTCAR and converts that file to CFG format.
-
-Args:
-    poscar_name (str): Reads the file with this name as-is
-    cfg_name (str): Writes the output as cfg_name.cfg
-    logger (XLogger):
-
-Returns:
-
-
 ## Methods
 
 
@@ -71,11 +61,6 @@ Returns:
 
 - Definition location: Line 98
 - Description: 2025.10.29 update: Added support for the CONTCAR type
-
-### Module Function `convert_to_cfg()`
-
-- Definition location: Line 137
-- Description: Treats the contents of the file named `name` as POSCAR/CONTCAR and converts that file to CFG format
 
 ## Argument and Return Type List Based on the Source Code
 
@@ -109,13 +94,3 @@ Return type annotation: `bool`. Definition location: `poscar2cfg.py:67`.
 | `logger` | `Optional[Any]` |
 
 Return type annotation: `Not specified`. Definition location: `poscar2cfg.py:98`.
-
-### `convert_to_cfg`
-
-| Argument | Type annotation |
-|---|---|
-| `poscar_name` | `str` |
-| `cfg_name` | `str` |
-| `logger` | `Optional[Any]` |
-
-Return type annotation: `bool`. Definition location: `poscar2cfg.py:137`.

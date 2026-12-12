@@ -12,3 +12,5 @@ work/
 *.pyc
 *.py[cod]
 *update*.sh
+
+example_inside/

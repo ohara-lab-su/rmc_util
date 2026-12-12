@@ -13,7 +13,7 @@ import sys
 
 from x_logger import XLogger
 
-from rmc_util.util.poscar2cfg import poscar2cfg
+from rmc_dft.util.poscar2cfg import poscar2cfg
 
 
 def main() -> None:

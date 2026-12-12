@@ -160,5 +160,3 @@ comment sio2
 - Match the counts and ordering of “types”, “atomic sites”, and “molecules of type” to the specification of the cfg reader.
 - List all coordinates for species 1 first, then species 2, and so on (as expected by many implementations).
 - The Defining vectors in this example represent the half-side length $L/2$ of the cubic cell. Check the coordinate convention before applying this rule to other file formats.
-
----

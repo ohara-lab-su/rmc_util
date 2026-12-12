@@ -764,12 +764,17 @@ class RmcPotLog:
         log_dir: Optional[str] = None,
         cfg_name: Optional[str] = None,
     ):
-        """
-        Copy RMC log files to the specified directory.
+        """作業ディレクトリにある RMC の入力・結果・ログを退避する。
+
+        退避先がなければ作成する。DAT、CFG、HST、実行ログや解析結果のうち、
+        対象リストにあり実際に存在するファイルをコピーする。
 
         Args:
-            log_dir (str): Directory to copy the log files to.
-            cfg_name (str): Name of the configuration file.
+            log_dir: 退避先。省略時は設定の rmc_log_dir。
+            cfg_name: コピーする RMC ファイルの基底名。省略時は現在の基底名。
+
+        Raises:
+            OSError: 退避先の作成やファイルのコピーに失敗した場合。
         """
         self._logger.info("")
         self._logger.info("[rmc_pot_log] == backup_result")

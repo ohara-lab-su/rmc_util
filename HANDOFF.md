@@ -72,13 +72,20 @@ POSCAR から作る CFG の型順は、変換に実際に使った POSCAR の元
 ### 構造変換から新規 DAT まで
 
 1. **CIF → POSCAR。** [cif2vasp()](src/rmc_util/util/cif2vasp.py) は `primitive=False` で読み、pymatgen が対称操作を適用して得たサイトから座標と原子数を出力する。P1 の R20 では提示されたサイトの初出順が `Ni O Fe`、原子数は `112 302 36`。既存解析の英字順を再現する `--sort`（Python は `sort_elements=True`）では `Fe Ni O`、`36 112 302` になる。`element_info` で任意の元素順を指定できる。変換は元素記号、元素別個数、対応する座標ブロックを同時に並べ替える。POSCAR の元素記号行だけの置換は、既存の座標ブロックに別の元素を割り当ててしまう。
-2. **POSCAR → CFG。** [convert_to_cfg()](src/rmc_util/util/poscar2cfg.py) は POSCAR の個数行の順に型番号を割り振り、座標をその順で書く。CFG 自体には元素記号を書かない。`Fe Ni O` の出力からこの経路で CFG を作れば、型1は Fe 36原子、型2は Ni 112原子、型3は O 302原子。R20 の非周期例で指定された中心合わせと一辺80 Åの箱の準備は別工程。
+2. **POSCAR → CFG。** [poscar2cfg()](src/rmc_util/util/poscar2cfg.py) は POSCAR の個数行の順に型番号を割り振り、座標をその順で書く。CFG 自体には元素記号を書かない。`Fe Ni O` の出力からこの経路で CFG を作れば、型1は Fe 36原子、型2は Ni 112原子、型3は O 302原子。R20 の非周期例で指定された中心合わせと一辺80 Åの箱の準備は別工程。
 3. **構造から引き継いだ型順で新規 DAT を生成。** [rmc.py](scripts/rmc.py) は `config.yml` を読み、作業ディレクトリの `rmc_init.py` の `run_rmc_init()` を呼んでから runner を起動する。配布版および [R20 の試料別例](example/rmc_init_Ni3Fe1.py)・[外部重みを読む R40 の例](example/rmc_init_Ni3Fe1_weighted.py) は `init(prefer_existing=False, ...)` で新規生成し、試料条件を setter で設定して `write()` する。R20 と R40 の例の `Ni Fe O` は、その順の構造を入力に用いる例で、`set_element_info()` が自由 DAT の `CHEMICAL-SYMBOLS` にその順を記録する。元の POSCAR が `Fe Ni O` なら、初期化スクリプトは `set_element_info(["Fe", "Ni", "O"])` で CFG に引き継がれた順を記録し、型別・原子対別設定もその順に対応させる。外部散乱重みは列を対応する原子対順に揃える。内蔵重みは RMC_POT が型別濃度と元素の散乱因子から計算する。
-4. **計算後の CFG → POSCAR。** [run_rmc()](src/rmc_util/runners/run_rmc.py) は `config.element_info` を後処理に渡し、[RmcPot.postprocess()](src/rmc_util/rmc_pot.py) が結果 CFG に元素名を付ける。新規 DAT の `set_element_info()` と `config.yml` の `element_info` は、それぞれの呼び出しで実際の CFG 型順に揃える。
+4. **計算後の CFG → POSCAR。** [RmcPot.postprocess()](src/rmc_util/rmc_pot.py) は RMC の結果を収集・退避する。連成時は `rmc_dft` が `config.element_info` を CFG 型順で対応づけ、`vasp_util` の POSCAR 出力を呼ぶ。
 
 P1 の提示座標の抜粋は出力と一致した。pymatgen の読み書きを模擬した検証では、`--sort` で従来の元素ブロックとブロック内座標順を再現し、P-1 の展開済みサイトを保持した。自動順、明示順、曖昧な入力・不正な指定・部分占有・重複サイトの出力前停止も確認した。計算に使用された作業ディレクトリの初期化スクリプトと CFG、実際の R20 全体および P-1 の再変換は未確認。
 
-P1 の合成サイトを使った再検証では、CIF の読込と POSCAR の出力を模擬し、既定順・英字順・明示順のすべてで元素と座標の組が一致することを確認した。続けて実際の `convert_to_cfg()` をメモリ上で実行し、型別個数と座標順が各 POSCAR に対応することを確認した。
+P1 の合成サイトを使った再検証では、CIF の読込と POSCAR の出力を模擬し、既定順・英字順・明示順のすべてで元素と座標の組が一致することを確認した。続けて当時の `convert_to_cfg()`（現行では `poscar2cfg()`）をメモリ上で実行し、型別個数と座標順が各 POSCAR に対応することを確認した。
+
+
+AO20 の元の `POSCAR0` は Cartesian 指定で、従来の読込では座標を Direct として扱ったため、先頭原子の CFG の x 座標が 9.934536268 になった。当時の `convert_to_cfg()` の POSCAR 読み込みに `vasp_util.VaspPoscar` と同じ座標形式の判定・倍率適用・Cartesian から Direct への変換を移植した。既存の CFG 変換式と出力処理は維持した。Mac の一時ディレクトリで、AO20 の実データと同じ構造の Direct 版を既存 CLI に通して全4,002原子の CFG 座標が一致することを確認した。合成データでは一様倍率・負の体積指定・3成分倍率、斜交格子、Selective dynamics 付きの入力を確認した。hpcs2024 の既存 CFG・インストール済みパッケージへの反映および RMC_POT 本体による再実行は未実施。
+
+現行 v0.2.0 の POSCAR→CFG は分離前の半格子・座標・型順・出力書式を保つ。逆方向は `rmc_util.util.cfg2poscar.cfg2poscar()` が分離前の一体実装で処理する。Thomas ポテンシャル用の CFG 読み取りには `rmc_util` の既存実装を使う。相互変換の各 CLI は対応する定義元を使う。POSCAR の読取は `VaspPoscar` が一度行う。CFG 側では座標の行数が型別原子数の合計に達しない場合、出力作成前に停止する。分離前の Direct 変換、VASP4/VASP5 の生成、倍率4ケースの Cartesian/Direct 入力、配布 CLI を Mac の一時ディレクトリで比較した。
+
+Mac の現行作業ツリーでは、POSCAR の読み込み、倍率処理、分率座標への変換を `vasp_util.vasp_poscar.VaspPoscar` に委譲する。CFG の型番号、座標の換算式、出力処理は RMC-DFT 側の `poscar2cfg()` にあり、分離前の実装を使う。Mac の一時ディレクトリに作った斜交セルの合成 POSCAR で、Direct と Cartesian の出力が4種類の倍率指定でバイト単位で一致することを、CLI、`vasp2cfg()`、`contcar2cfg()` で確認した。その後、`VaspPoscar` と CFG の読み書きの接続を `rmc_dft` に移した。明示的な相互変換の旧入口からは `rmc_dft` を呼ぶ。単独 runner は退避を明示した場合だけ後処理を呼ぶ。連成 runner は `rmc_dft` が渡す退避先を使う。Ctrl+C では本体の終了を待ってから CFG を退避する。模擬本体を別プロセスで起動し、SIGINT を受けた本体が終了時に書いた CFG が退避されることを確認した。今回の検証には Mac のローカルソースを使用し、サーバー側の変更や実行は行っていない。
 
 ### DAT の初期化、明示設定、保存
 
@@ -158,7 +165,7 @@ P1 の合成サイトを使った再検証では、CIF の読込と POSCAR の�
 
 `pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、配布する10ファイルを定義する。構造変換用の `cfg2poscar.py`、`cif2poscar.py`、`poscar2cfg.py` は `setup.py` の配布設定にも追加し、CLI の実装と一覧説明は `src/rmc_util/install.py` に置く。v0.1.22 の `0d42eab` で `setup.py` に追加された CLI ソースの複製をやめ、直接セットアップでは同じソースを UTF-8 で読み、インストールに使った Python の shebang を付けて独立コマンドを生成する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
 
-`scripts/cfg2poscar.py` と `scripts/poscar2cfg.py` の引数は `rmc_dft` の `scripts/run/conv_*.py` に従う。3本とも対応する `rmc_util.util` の変換関数を直接呼ぶ。CFG からの変換では `.vasp` の生成成功後に既存 `POSCAR` を `POSCAR.bak` に退避し、生成したファイルを `POSCAR` にもコピーする。
+`scripts/cfg2poscar.py` と `scripts/poscar2cfg.py` の引数は `rmc_dft` の `scripts/run/conv_*.py` に従う。CFG→POSCAR の配布コマンドは `rmc_util.util.cfg2poscar.cfg2poscar()` で名前付き `.vasp` を作り、変換に成功した場合は CLI が `POSCAR` に配置する。他の変換コマンドは対応する変換関数を使う。
 
 構造変換スクリプトの追加では、両配布設定の10ファイルが一致することを確認した。通常 CLI と埋め込み CLI で、ファイル操作を模擬して一覧、一括配置、変換3本の拡張子あり・なしでの個別配置を検証した。配布物のビルド、実環境へのインストール、構造変換の実行は未確認。
 
@@ -246,7 +253,7 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 1. **配布と作業ディレクトリ** — [pyproject.toml](pyproject.toml) の console entry point は `rmc_util.install:main`。配布ファイルの配置元は `share/rmc_util/scripts`。[install.py](src/rmc_util/install.py) はインストール先と配布物の記録から探索し、同名を重複させず名前順で扱う。現作業ツリーの `install`、`install all`、`install script` は一括配置、`install <名前>` は1件、`list` は名前と用途を列表示する。`.py`、`.yml` は個別指定時に省略できる。通常は同名ファイルをスキップし、`--force` で上書きする。POSIX では通常版と `setup.py` の埋め込み版の両方で、コピーした全 `.py` に実行権限を付ける。既存ファイルはスキップ時に権限も保持し、`--force` でコピーした際に権限を付ける。
 2. **単独 RMC の起動** — [rmc.py](scripts/rmc.py) がカレントディレクトリの `config.yml` を [Config](src/rmc_util/config.py) で読み、`RmcPotLog` と `RmcPotDat` を生成する。[rmc_init.py](scripts/rmc_init.py) の `run_rmc_init()` で計算条件を適用し、[run_rmc()](src/rmc_util/runners/run_rmc.py) に渡す。`Config` はインスタンスの YAML 読込とクラス側の `load_yaml()` を持つ。設定の更新範囲を変える場合は両経路を見る。
 3. **入力と制約** — [RmcPotDat](src/rmc_util/rmc_pot_dat.py) は固定・自由形式の共通窓口。`init(prefer_existing=True)` は既存の `.dat` を優先し、先頭の `#002`・`#003` を自由形式として識別する。新規なら `use_free_format` を使い、`prefer_existing=False` で既存を再作成する際は `.bak_init` に退避する。固定形式は物理行、自由形式はセクションとキーが基準。FNC、topology、SNC はそれぞれ `rmc_pot_dat_fnc.py`、`rmc_pot_dat_top.py`、`rmc_pot_snc.py` を参照する。
-4. **RMC の実行・後処理** — `run_rmc()` は呼び出し側から `config` と `rmc_dat` を受け取る。`RmcPot` の入力検査、FNC と cutoff の整合確認、外部実行を順に呼ぶ。後処理有効時は `finally` で結果整理・バックアップ・`<cfg_name>.vasp` への変換を行う。収束の判定と反復は `auto_converge` を指定した場合に行う。[RmcPot](src/rmc_util/rmc_pot.py) の前処理には既存 CFG が必要。初期構造を変換する場合は明示的に [変換ユーティリティ](src/rmc_util/util/) を呼ぶ。
+4. **RMC の実行・後処理** — `run_rmc()` は呼び出し側から `config` と `rmc_dat` を受け取る。`RmcPot` の入力検査、FNC と cutoff の整合確認、外部実行を順に呼ぶ。後処理有効時は `finally` で結果整理・バックアップを行う。連成時の `<cfg_name>.vasp` への変換は `rmc_dft` が受け持つ。収束の判定と反復は `auto_converge` を指定した場合に行う。[RmcPot](src/rmc_util/rmc_pot.py) の前処理には既存 CFG が必要。初期構造を変換する場合は明示的に [変換ユーティリティ](src/rmc_util/util/) を呼ぶ。
 5. **統合 RMC–DFT** — 添付 `rmc_dft` の通常 runner と sequence runner は `rmc_util.runners.run_rmc` と `vasp_util.runners.run_vasp` を呼び出す。通常は RMC 後の `<cfg_name>.vasp` を `POSCAR` に渡し、VASP 後の CFG を次の RMC に使う。通常 init は `rmc_init.py` と `rmc_vasp_init.py`。番号付き init と `CONTINUE_NUMBERED_INIT`、`restart`、手動シーケンスの処理は統合側を確認する。`RmcDft` クラスにも交互実行の API があるため、runner との呼び分けに注意する。
 6. **結果の読取と作図** — `RmcPotLog` は実行ログと結果の収集、`RmcPotHst` は反復履歴と収束、`RmcPotFit` はフィット、`RmcPotPpcf` は部分二体分布を担当する。`plot_fit.py` は計算と実験の S(Q)、`plot_hst.py` は χ² の推移、`plot_ppcf.py` は原子種ペアの重ね描き、`plot_ppcf2.py` はペアごとのパネル表示。現作業ツリーの plot は読取クラスを `rmc_util` から import し、Matplotlib で描画する。
 
@@ -304,7 +311,7 @@ Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・
 | v0.1.12 の配布 | 前回の模擬検証で7ファイルの一覧・列揃え、全指定、拡張子あり・なしの個別指定、スキップと上書きを確認。次は実際の wheel/sdist 内容、隔離した環境での CLI、実データでの plot 4本、日英 HTML を確認する。 |
 | v0.1.13 の準備 | メタデータ、7 ファイルの配布設定、日英の SHIK 例と参照先、`vasp_util` を読み込まない配布版 init を確認。書き込みをメモリ上で捕捉し、10 ペアの表、kJ 換算、`[ NBPOT ]` の順序、既存の `partials` と COORD・SNC の扱いを確認した。wheel/sdist と Pages HTML のビルドは未実施。 |
 | 単独起動時の依存 | v0.1.13 で `scripts/rmc_init.py` の未使用の `vasp_util` インポートを除去した。`scripts/rmc.py` と配布版 init は RMC 側の `Config` を使う。ローカルの `vasp_util` は VASP 側の `Config` を持ち、配布メタデータで `rmc-util` に依存する。 |
-| ログと再開 | [next_log_dir_name()](src/rmc_util/util/find_next_log_index.py) は既存の `log<番号>_rmc`・`log<番号>_dft` の両方を走査し、最大の次を採番する。空のディレクトリでは実装上は 0 始まりで、同関数 docstring の「1」と不一致。統合側の再開判定を照合してから説明や仕様を変更する。 |
+| ログと再開 | [next_log_dir_name()](src/rmc_util/util/find_next_log_index.py) は単独実行で RMC のログディレクトリを走査し、最大の次を採番する。空のディレクトリでは 0 始まり。連成の共通採番と再開判定は `rmc_dft` が担当する。 |
 | 統合と障害時 | 添付三者の組合せで、通常・手動シーケンス、既存ログからの再開、番号付き init、Ctrl+C や実行失敗時の結果退避は未実行。添付 VASP runner は処理失敗時に `sys.exit(-1)` を呼び、RMC runner の `False` 返却とは扱いが異なる。呼び出し側を含めて確認する。 |
 | 公開 | [Pages workflow](.github/workflows/pages.yml) は main への push または手動起動で [docs/build.sh](docs/build.sh) を実行し、Sphinx の英語出力を公開ルートにも配置する。[PyPI workflow](.github/workflows/publish-pypi.yml) は GitHub Release の公開または手動起動で配布物をビルド・公開する。今回はローカル設定の確認まで。リモートの公開状況は未確認。 |
 
@@ -347,3 +354,17 @@ v0.1.21 の最終照合では、配布 `rmc_init.py` のコメント例を含む
 | 統合、力場、公開環境 | 統合側の実行・再開は対象版を揃えて検証する。Thomas の実計算と文献値の比較、HPC インストール、PyPI と Pages の実際の公開状況はローカルの検証から独立して確認する。 |
 
 2026-12-09 の引継書更新は `AGENTS.md` と `HANDOFF.md` を対象とし、`7a063f0` の実装、配布設定、履歴、日英文書と照合した。ローカル参照54件と、記載した Python 例の 3.10 構文・固定／自由の API 名と引数を静的に確認した。計算・ビルド結果は上記の実施時点に対応する。
+
+## v0.2.0 の実行と退避
+
+ローカルの v0.2.0 作業ツリーから sdist と wheel を生成した。wheel の配布メタデータと一時環境への導入を確認し、`rmc_dft`・`vasp_util` を読み込まずに RMC の公開入口を import できた。SiO₂ の CFG を `cfg2poscar()` で名前付き `.vasp` に出力し、作業用 `POSCAR` が作られないことを確認した。Qn 0.0.2 はこの変換に `rmc-util>=0.2.0` を直接要求する。今回の確認はローカル配布物を対象とし、PyPI・HPC への反映は未確認。
+
+単独実行は退避を明示した場合だけ行い、連成実行では `rmc_dft` が指定した退避先を使います。RMC の DAT・CFG・解析出力の退避は `RmcPot.postprocess()` が担当します。旧変換入口は `rmc_dft` に委譲します。入力の準備と中断時の退避は [実行ガイド](docs/ja/guide/workflow.md) を参照してください。
+
+分離前の `example/rmc.py` にあった初期 CFG の準備例と退避先の考え方を、現行の `scripts/rmc.py` と runner のコメントに反映した。変更前後で実行部分のトークンと構文木は一致した。
+
+形式の責務を整理した際に、CFG 書き出しの計算式・出力本体は分離前のコードを再利用し、座標の準備にも元のダミー行を持つ配列を使う。POSCAR の解析と Cartesian→分率座標の正規化は `VaspPoscar` に任せる。RMC の後処理は元の収集・退避の順序、ログ出力とコメントを維持する。テスト用2元素構造で分離前の Direct CFG と現行の Direct・Cartesian CFG がバイト単位で一致した。
+
+`RmcPot.cfg2poscar()` を削除した。相互変換は `rmc_util.util.cfg2poscar.cfg2poscar()` と `rmc_dft.util.poscar2cfg.poscar2cfg()` を使う。CFG→VASP の CLI は変換成功後に名前付き `.vasp` を作業用 `POSCAR` に配置する。
+
+明示的な相互変換の旧関数は、引数と名前を維持して `rmc_dft` 側の同名関数を呼ぶ。実行 runner の採番とログ退避は、変換の互換入口に依存しない。

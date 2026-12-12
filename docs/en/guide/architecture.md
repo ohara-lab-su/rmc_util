@@ -9,12 +9,14 @@ RMC–DFT starts by using RMC to search for atomic configurations consistent wit
 | Package | Current responsibility |
 |---|---|
 | `rmc_dft` | Alternating RMC_POT and VASP, transferring structures, and restarting calculations |
-| `rmc_util` | Preparing RMC_POT input, configuring constraints and potentials, launching runs, analyzing results, and converting between CFG and POSCAR |
+| `rmc_util` | Preparing RMC_POT input, configuring constraints and potentials, launching runs, analyzing results, and reading and writing CFG files |
 | `vasp_util` | Preparing VASP input, launching runs, and processing output. Extracted from RMC–DFT and distributed as a standalone Python package. [PyPI](https://pypi.org/project/vasp-util/) |
 
 In the coupled workflow, the CFG updated by RMC_POT is converted to POSCAR for VASP. The relaxed structure is converted back to CFG for the next RMC run. `rmc_util` provides the same API for this stage and for standalone RMC_POT calculations.
 
 The RMC stage can use classical potentials through built-in bonded and nonbonded terms or external pair tables, with SHIK and Thomas input examples. It can also load a pretrained AENET model, which an AENET-enabled RMC_POT executable evaluates during the run. Using a classical potential during RMC and integrating classical MD as a separate stage serve different purposes. The DFT stage currently centers on VASP relaxation. Extending that stage, training potentials, and coupling the MD stage are areas for future development. [Potential setup for the RMC stage](../potentials.md)
+
+`rmc_util` reads atomic CFG files for standalone RMC use. CFG-to-VASP conversion is in `rmc_util.util.cfg2poscar`, where the original routine reads the CFG, converts half-cell vectors and centered coordinates, and writes VASP output in one function. Converting from POSCAR to CFG requires `rmc_dft`. `vasp_util.VaspPoscar` handles Direct and Cartesian input in POSCAR or CONTCAR and supplies fractional coordinates. Standalone RMC_POT execution and RMC result archiving are available from `rmc_util`. When using RMC-DFT, the workflow assigns the archive number and passes the structure to the next step.
 
 ## `rmc_util` architecture
 

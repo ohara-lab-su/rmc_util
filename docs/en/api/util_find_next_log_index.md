@@ -4,12 +4,12 @@ Source: `src/rmc_util/util/find_next_log_index.py`
 
 ## `next_log_dir_name(stage: str, log_index_width: Optional[int]=None)`
 
-Determines the “next” log name from existing log directories (`log<integer>_(rmc|dft)`).
+Determines the next log name from existing directories of the requested stage (`log<integer>_<stage>`). The standalone RMC runner uses the `rmc` stage.
 
 This helper manages log directory names uniquely with a single sequential number even when the numbers of RMC and DFT executions differ (for example, when RMC is run multiple times until convergence).
 
 Purpose:
-  - Scan existing "log<integer>_(rmc|dft)" names and find the maximum <integer>.
+  - Scan existing "log<integer>_<stage>" names and find the maximum <integer>.
   - Use (maximum + 1) as the next number.
   - Append stage ("rmc" or "dft") as the suffix.
 
@@ -39,7 +39,7 @@ Returns:
 
 Notes:
     - Only directory names directly under the current directory are scanned.
-    - If no existing logs are present, the next number is 1.
+    - If no existing logs are present, the next number is 0.
     - This function does not validate stage (it does not reject values other than "rmc"/"dft").
 
 ## `find_next_log_index(prefix: str, max_loop: int)`
@@ -62,7 +62,7 @@ Examples:
 ### Module function `next_log_dir_name()`
 
 - Definition line: 11
-- Description: Determines the “next” log name from existing log directories (`log<integer>_(rmc|dft)`).
+- Description: Determines the next log name from existing directories of the requested stage (`log<integer>_<stage>`). The standalone RMC runner uses the `rmc` stage.
 
 ### Module function `find_next_log_index()`
 

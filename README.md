@@ -15,6 +15,8 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
+**v0.2.0** reworks execution and structure transfer after the package split, covering both standalone RMC execution and archiving and the RMC stage within RMC-DFT. [Changelog](CHANGELOG.md#v020)
+
 **v0.1.28** makes immediate and deferred DAT saving consistent across both formats. [Changelog](CHANGELOG.md#v0128)
 
 **v0.1.27** changes the default CIF-to-POSCAR element order to the order each element first appears in the CIF atom sites. Use `--sort` to reproduce the previous alphabetical order. [Changelog](CHANGELOG.md#v0127)
@@ -119,7 +121,9 @@ python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
 python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp and POSCAR
 ```
 
-By default, `cif2poscar.py` groups coordinates in the order each element first appears in the CIF atom sites. Use `python cif2poscar.py --sort sample.cif aaa` for the previous alphabetical order. Specify the order as shown above to match a VASP POTCAR or RMC CFG type order. CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion backs up an existing `POSCAR` to `POSCAR.bak`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
+`rmc_util` reads atomic CFG files for standalone RMC use. The CFG-to-VASP script calls `rmc_util.util.cfg2poscar` directly. The reverse conversion uses `rmc_dft`. In CFG-to-VASP conversion, the original routine reads the CFG, converts the half-cell vectors and centered coordinates, and writes VASP output in one function. For POSCAR input, `vasp_util.VaspPoscar` reads Direct or Cartesian coordinates and supplies fractional coordinates to the CFG writer.
+
+By default, `cif2poscar.py` groups coordinates in the order each element first appears in the CIF atom sites. Use `python cif2poscar.py --sort sample.cif aaa` for the previous alphabetical order. Specify the order as shown above to match a VASP POTCAR or RMC CFG type order. CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion writes a named `.vasp` file and copies it to `POSCAR`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
 
 ### Separation of Execution Processing and Calculation Conditions
 
@@ -134,7 +138,7 @@ The RMC execution system separates **execution processing maintained by the pack
 
 The repository-root `scripts/` directory holds editable files for distribution and has a different role from `runners/` inside the Python package. Changes to the runner take effect when the package is updated.
 
-The standalone `rmc.py` launcher and the coupled `rmc_dft` workflow both use `rmc_util.runners.run_rmc`.
+The standalone `rmc.py` launcher uses `rmc_util.runners.run_rmc` and numbers automatic archives from the `logN_rmc` history. The `rmc_dft` runner manages shared numbering and structure transfer for coupled calculations. Both paths launch the solver through `RmcPot.run()`.
 
 ### Scope of rmc_util
 
@@ -599,3 +603,11 @@ The source code and development history are published on [GitHub](https://github
 Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
 
 If this software is useful as a reference for research or contributes to research results, we would appreciate an acknowledgment of “Ohara Lab, Shimane University” in publications or other research outputs.
+
+## Standalone runs and continuation
+
+`rmc.py` calls `rmc_init.py` at each launch. To continue, use the existing CFG and select reuse explicitly in the init file if needed for the DAT. Standalone calculations leave their outputs in the working directory. To archive, call `RmcPot.postprocess(log_dir=...)` or enable `postprocess=True` in the launcher.
+
+With archiving enabled and no explicit destination, the standalone runner numbers the archive from existing `logN_rmc` directories. After Ctrl+C it waits for the solver to stop before archiving. Shared numbering and placement of the next `POSCAR` in an RMC–VASP run belong to `rmc_dft`.
+
+[Standalone run and continuation guide](docs/en/guide/workflow.md)

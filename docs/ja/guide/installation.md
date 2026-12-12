@@ -50,7 +50,7 @@ rmc_util install config
 
 | コマンド | 入力と出力 |
 | --- | --- |
-| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` と `POSCAR`。既存の `POSCAR` は `POSCAR.bak` に退避 |
+| `python cfg2poscar.py sample Si,O` | `sample.cfg` → `sample.vasp` と `POSCAR` |
 | `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
 | `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
 

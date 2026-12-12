@@ -10,6 +10,7 @@ See [RMC–DFT goals and design](architecture.md#rmc-dft-design) for the project
 installation
 software
 architecture
+workflow
 readme_manual
 task_map
 overview

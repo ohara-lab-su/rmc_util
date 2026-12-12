@@ -8,6 +8,10 @@ from inspect import Parameter, signature
 from itertools import zip_longest
 from typing import Any, List, Optional, Sequence, Tuple, Union
 
+from pymatgen.core import Structure
+from pymatgen.io.cif import CifFile
+from pymatgen.io.vasp import Poscar
+
 from rmc_util.util.cfg2poscar import parse_elements
 
 
@@ -15,8 +19,6 @@ def _cif2vasp_validate_sites(
     input_name: str,
 ) -> Tuple[int, int, List[Tuple[str, ...]]]:
     """CIF のサイトを検査し、占有率の件数とブロックごとの元素順を返す。"""
-    from pymatgen.io.cif import CifFile
-
     cif = CifFile.from_file(input_name)
     explicit_count = 0
     omitted_count = 0
@@ -130,9 +132,6 @@ def cif2vasp(
     """
     if sort_elements and element_info is not None:
         raise ValueError("英字順のソートと元素順の明示指定は併用できません。")
-
-    from pymatgen.core import Structure
-    from pymatgen.io.vasp import Poscar
 
     if logger is None:
         logger = logging.getLogger(__name__)

@@ -15,13 +15,36 @@ def run_rmc(
     rmc_dat: Optional[RmcPotDat] = None,
     rmc_pot: Optional[RmcPot] = None,
     auto_converge: Optional[bool] = False,
-    postprocess: Optional[bool] = True,
+    postprocess: Optional[bool] = False,
     msg: Optional[str] = None,
     logger: Optional[Any] = None,
+    log_dir_rmc: Optional[str] = None,
 ) -> bool:
+    """RMC の入力を検査し、RMC_POT を実行して HST を集計する。
+
+    postprocess=True の場合は実行直後に退避し、中断時も本体が停止してから
+    途中結果を保存する。退避先を省略すると RMC のログ履歴から次の番号を選ぶ。
+
+    Args:
+        config: CFG 名と RMC 実行条件を持つ設定。
+        rmc_log: RMC ログ管理。省略時は作成する。
+        rmc_dat: 初期化済みの DAT。省略時は False を返す。
+        rmc_pot: 使用する RmcPot。省略時は作成する。
+        auto_converge: HST の収束判定を使って試行を繰り返す場合に True。
+        postprocess: RmcPot.postprocess() で退避する場合に True。既定値は False。
+        msg: RMC の開始ログに表示する番号などの文字列。
+        logger: ログの出力先。省略時は XLogger を作成する。
+        log_dir_rmc: 退避先。退避を有効にして省略すると既存ログから採番する。
+
+    Returns:
+        正常に処理を終えると True、入力や実行の失敗を検出した場合は False。
+
+    Raises:
+        ValueError: 退避と自動収束を有効にしたうえで固定の退避先を指定した場合。
+        KeyboardInterrupt: RMC 実行中に Ctrl+C で中断された場合。
     """
-    RMC
-    """
+    if postprocess and log_dir_rmc is not None and auto_converge:
+        raise ValueError("log_dir_rmc cannot be fixed for an auto-convergence loop")
     if logger is None:
         logger = XLogger()
 
@@ -31,11 +54,16 @@ def run_rmc(
             logger=logger,
         )
 
+    # if rmc_dat is None:
+    #     rmc_dat = RmcPotDat(config=config, logger=logger)
     if rmc_dat is None:
         logger.error("**Error**: rmc_dat is None")
         return False
 
     ######################################
+
+    # rmc = RmcPot(rmc_log=rmc_log, cfg_name=cfg_name, config=config, logger=logger)
+    # rmc = RmcPot(rmc_log=rmc_log, config=config, logger=logger)
 
     if rmc_pot is None:
         rmc = RmcPot(
@@ -60,12 +88,16 @@ def run_rmc(
     # auto converge-loop
     # (デフォルト auto_converge = False)
     while True:
-        ##################
-        rmc_dir = next_log_dir_name("rmc")
-        ##################
+        rmc_dir = log_dir_rmc
+        if postprocess:
+            ##################
+            # rmc_dir = f"log01_rmc"
+            if rmc_dir is None:
+                rmc_dir = next_log_dir_name("rmc")
+            ##################
 
-        # logger.info("")
-        logger.info(f"[rmc] rmc_dir = {rmc_dir}")
+            # logger.info("")
+            logger.info(f"[rmc] rmc_dir = {rmc_dir}")
 
         if not rmc.preprocess():
             logger.error("**Error**: RMC_POT input validation failed.")
@@ -78,7 +110,7 @@ def run_rmc(
             logger.error("**Error**: FNC and cutoff are inconsistent.")
             return False
 
-        # RMC_POT の終了方法に関係なく後処理を行う。
+        # 後処理を指定した場合は RMC_POT の終了方法に関係なく実行する。
         # Ctrl+C の場合も rmc.run() から KeyboardInterrupt が抜ける前に
         # 途中まで出力された *.cfg などを rmc_dir に退避する。
         try:
@@ -88,7 +120,6 @@ def run_rmc(
                 rmc.postprocess(
                     log_dir=rmc_dir,
                     cfg_name=config.cfg_name,
-                    element_info=config.element_info,
                 )
 
         if not run_ok:

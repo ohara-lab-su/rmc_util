@@ -266,14 +266,6 @@ ensure_vasp5_format| Argument | Type annotation |
 
 Return type annotation: `bool`。Definition location: `rmc_pot.py:850`。
 
-### `RmcPot.cfg2poscar`
+### Converting CFG to VASP format
 
-cfg2poscar| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-| `cfg_name` | `Optional[str]` |
-| `vasp_name` | `Optional[str]` |
-| `element_info` | `Optional[Union[str, Sequence[str]]]` |
-
-Return type annotation: `bool`。Definition location: `rmc_pot.py:874`。
-
+Use `rmc_util.util.cfg2poscar.cfg2poscar()` to write a named `.vasp` file from CFG. If a working `POSCAR` is needed, place it after a successful conversion.

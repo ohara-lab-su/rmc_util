@@ -13,20 +13,21 @@ History::save が 1 回呼ばれたときの履歴レコードを 1 つとして
 　空行または非数値行が出るまでを「履歴表」として読み取る。
 ・History::save の呼び出し回数 ＝ 履歴レコード数。
 
-内部構造：
-_records = [
-    {
-        "generated": int,
-        "tried": int,
-        "accepted": int,
-        "time": int,
-        "tried_per_gen": float,
-        "acc_per_tried": float,
-        "chi2_tot": float,
-        "chi2_set1": float,
-    },
-    ...
-]
+内部では各履歴を次の形式で保持する。::
+
+    _records = [
+        {
+            "generated": int,
+            "tried": int,
+            "accepted": int,
+            "time": int,
+            "tried_per_gen": float,
+            "acc_per_tried": float,
+            "chi2_tot": float,
+            "chi2_set1": float,
+        },
+        ...
+    ]
 """
 
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
@@ -200,24 +201,12 @@ class RmcPotHst:
     # 互換 API（read_chi2）
     # ==============================================================
     def read_chi2(self) -> Tuple[List[int], List[float]]:
-        """
-        chi2_tot の履歴を取得するための互換 API。
+        """旧 API と同じ形式で、HST の全体 χ² の履歴を取得する。
 
-        旧 RmcPotHst クラスとの互換性を保つため、
-        ステップ番号は行番号（0 始まり）として扱う。
-
-        （互換 API）
-        旧 RmcPotHst は：
-            steps = [0, 1, 2, ...]
-            chi2_list = [chi2_tot_of_loop0, chi2_tot_of_loop1, ...]
-        の形式で返していたため、それを再現する。
-
-        ※ hst には "step" が存在しないため、
-          行番号＝ステップ番号として扱う。
+        HST にステップ番号の列がないため、旧 API と同じく0始まりの履歴行番号を使う。
 
         Returns:
-            Tuple[List[int], List[float]]:
-                ステップ番号のリストと chi2_tot のリスト。
+            履歴行番号のリストと、同じ順番の chi2_tot のリスト。
         """
         steps: List[int] = []
         chi2: List[float] = []

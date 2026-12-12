@@ -481,7 +481,6 @@ See [Classical potentials](../potentials.md) for setup and scope.
 - Function `contcar2cfg()` (line 42)
 - Function `poscar2cfg()` (line 67)
 - Function `vasp2cfg()` (line 98)
-- Function `convert_to_cfg()` (line 137)
 
 ## [`util_zeolite`](util_zeolite.md)
 

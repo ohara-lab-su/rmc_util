@@ -7,6 +7,35 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.0
+
+### この版の位置づけ
+
+RMC_POT を `rmc_dft` から切り出した後も、`RmcPot.postprocess()` には VASP 用の構造を出力する処理が残っていました。単独計算でも連成用の変換が走り、RMC の結果退避と次の VASP 計算への受け渡しが同じ後処理に結び付いていました。さらに、従来の POSCAR→CFG 経路で Cartesian 座標を分率座標として扱う問題が見つかり、生成した CFG を RMC_POT が読み込めない場合がありました。
+
+**v0.2.0 は、RMC・VASP・RMC-DFT の3パッケージにわたる実行基盤の大規模改修のうち、RMC 側の責務を確立するマイナーリリースです。** RMC の入力・実行・退避と単独用の CFG 読み込みが `rmc_util` で完結するようにし、VASP との受け渡しは `rmc_dft` に移しました。
+
+### 構造変換で引き継いだ実装
+
+RMC 単独で使う原子系 CFG の読み込みは `rmc_util` が担当します。CFG→VASP の変換は `rmc_util.util.cfg2poscar` にあり、分離前と同じ関数で CFG 読み取り、半格子と中心基準座標の換算、VASP 形式への出力を行います。逆方向の POSCAR→CFG には `rmc_dft` が必要です。POSCAR または CONTCAR の Direct・Cartesian の判定と分率座標への変換は `vasp_util.VaspPoscar` が担当します。RMC_POT の単独計算と RMC の結果退避は `rmc_util` で利用できます。RMC-DFT では統合側が退避先の番号と次段階の構造を管理します。
+
+### 変更点と互換性
+
+- `RmcPot.cfg2poscar()` を廃止しました。変換には `rmc_util.util.cfg2poscar.cfg2poscar()` を使い、作業用 `POSCAR` が必要な場合は変換成功後に呼び出し元で配置します。
+- 単独 RMC の自動退避先は `logN_rmc` の履歴で採番します。RMC と DFT 共通の通し番号は `rmc_dft` が管理します。
+- POSCAR→CFG の入口を `poscar2cfg(cfg_name=..., poscar_name=...)` に統一し、旧公開名 `convert_to_cfg` を廃止しました。既存の `contcar2cfg()` と `vasp2cfg()` は入力名を指定して同じ変換を使います。
+- Ctrl+C で中断したときは RMC 本体の停止を待ってから結果を退避します。10 秒で停止しない場合は、本体を停止してから退避します。
+- `RmcPot.postprocess()` は既存の RMC ログと計算ファイルを収集・退避します。単独実行の後処理では `.vasp` を自動生成しなくなりました。相互変換を明示的に呼ぶ従来の入口は残してあり、利用時は `rmc_dft` が必要です。
+- CFG の型順、座標変換式、出力レイアウトを維持しました。連成の POSCAR→CFG では `vasp_util` が入力を分率座標として渡し、`rmc_dft` の `poscar2cfg()` が従来の換算式と書式で CFG を出力します。
+- 単独 runner の退避は明示した場合だけ実行します。連成では `rmc_dft` が通し番号と退避先を指定し、中断時もその回の途中結果を退避します。
+- 単独起動例に、初期 CFG を用意する設定と退避先を明示する設定を掲載しました。 [計算ワークフロー](docs/ja/guide/workflow.md)
+
+### v0.1.28 から移行するとき
+
+- 単独起動の既定では結果を作業ディレクトリに残します。従来のように退避するには `postprocess=True` を指定し、必要なら `log_dir_rmc` も指定します。省略時は RMC のログだけを数えます。単独の後処理で名前付き VASP 構造が必要なら、CFG→VASP 変換を明示的に実行します。
+- 旧版の同期実行には Ctrl+C のあとに本体の終了を待つ処理がなく、途中の CFG を書き終える前に退避できてしまいました。この版は本体の停止を待ってから退避します。連成の次回用 POSCAR 配置と再開段階の判定は `rmc_dft` の runner が担当します。
+- 単独の退避、連成の連番と init 選択、SIGINT を受けてから CFG を書く模擬子プロセスでの VASP 再開をローカルで確認しました。実計算バイナリや PBS はこの検証に含みません。
+
 ## v0.1.28
 
 - 配布 `rmc_init.py` の通常例は、配布設定の `SQ_AO40.txt` に対応する固定形式 X 線入力を生成します。Ni₃Fe₁ の外部重み例も固定形式とし、重みを内部計算する例は自由形式を使います。

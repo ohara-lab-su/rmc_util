@@ -17,7 +17,10 @@ if __name__ == "__main__":
     config = Config("config.yml")
     msg = None
 
-    # 初期構造を作成する場合は、必要に応じてここに処理を追加する。
+    # POSCAR0 から初期 CFG を作る場合の例。相互変換には rmc_dft が必要。
+    # 既存 CFG から継続する場合は、このブロックをコメントのままにする。
+    # import shutil
+    # from rmc_util.util import poscar2cfg
     # shutil.copy("POSCAR0", "POSCAR")
     # poscar2cfg(cfg_name=config.cfg_name)
 
@@ -38,6 +41,8 @@ if __name__ == "__main__":
         logger=logger,
     )
 
+    # 退避する場合は postprocess=True に切り替える。
+    # 固定の退避先を使う場合は、未使用の場所を log_dir_rmc で指定する。
     try:
         run_rmc(
             config=config,
@@ -45,7 +50,8 @@ if __name__ == "__main__":
             rmc_dat=rmc_dat,
             rmc_pot=None,
             auto_converge=False,
-            postprocess=True,
+            # log_dir_rmc=config.rmc_log_dir,  # 自動採番の代わりに設定の退避先を使う。
+            postprocess=False,
             msg=msg,
             logger=logger,
         )
