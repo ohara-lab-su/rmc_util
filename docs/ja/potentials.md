@@ -19,6 +19,7 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 | **任意の有限範囲の二体距離表** | `[ NBPOT ] / NB-TYPE = TABULATED` に等間隔の距離–エネルギー表を指定します。{ref}`SHIK の例 <shik-zeolite>`には表を評価するクラスがあります。既存の表は `set_pair_potential(partials=...)`、Python で評価済みの点列は `tables=` で登録できます。他の解析式も、各元素対で距離だけに依存する範囲なら同じ形式で渡せます。 |
 | **学習済み AENET** | `[ AENET ]` の設定を `set_aenet_potential()` で準備できます。モデルの学習は外部で行い、AENET 対応ビルドで評価します。この入力経路は古典ポテンシャルと排他的です。 [Artrith と Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN の入力例 <ann-input>` |
 | **ReaxFF / xreac** | 単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](xreac.md) |
+| **ReaxFF / PuReMD** | DAT で選んだ計算で、対応版の RMC_POT が PuReMD を直接呼びます。 {ref}`入力と起動例 <reaxff-puremd>` |
 
 ## RMC_POT 標準の結合項・LJ と Coulomb
 
@@ -40,13 +41,13 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
-## 古典ポテンシャル SHIK（自由形式）
+## 古典ポテンシャル SHIK（固定・自由形式）
 
 **骨格の結合相手を固定せず、酸化物ガラスや融体を扱うときに選びます。** SHIK は距離だけで決まる Buckingham 型短距離項・短距離反発・Wolf 型静電項を組み合わせます。配布の生成クラスが対応するのは Na–Si–Al–O の4元素です。結晶性ゼオライトの骨格や細孔に使う場合は別途検証が必要です。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
 
 配布版 `rmc_init.py` の「古典ポテンシャル」欄に、SHIK の外部表を使う設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
 
-**DAT を直接編集する場合**。計算ディレクトリに表を用意し、次のように登録します。`IND_SIGMA_FILE` の3値は部分ペア番号、表と同じ尺度で選んだ重み、ファイル名です。下は Si–Si（ペア1）の行を示す抜粋です。配布例の4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順で全10ペアの表を参照します。
+**自由形式のDATを直接編集する場合**。計算ディレクトリに表を用意し、次のように登録します。`IND_SIGMA_FILE` の3値は部分ペア番号、表と同じ尺度で選んだ重み、ファイル名です。下は Si–Si（ペア1）の行を示す抜粋です。配布例の4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順で全10ペアの表を参照します。
 
 ```text
 [ NBPOT ]
@@ -75,13 +76,17 @@ rmc_dat.set_pair_potential(
 
 ### 新規計算と継続計算
 
-新規計算では `rmc_dat.init(use_free_format=True, prefer_existing=False)` を指定します。`rmc_init.py` が DAT を新規生成し、`set_pair_potential(tables=...)` が表を出力します。`CHEMICAL-SYMBOLS` が未設定なら、`config.yml` の `element_info` に記載した CFG の原子種順でキーとペア参照を書きます。`tabulate()` は既存スクリプト向けの互換名です。
+新規計算では `prefer_existing=False` を使い、`use_free_format=True` で自由形式、`False` で固定形式を選びます。`rmc_init.py` が DAT を新規生成し、`set_pair_potential(tables=...)` が表を出力します。`CHEMICAL-SYMBOLS` が未設定なら、`config.yml` の `element_info` に記載した CFG の原子種順でキーとペア参照を書きます。`tabulate()` は既存スクリプト向けの互換名です。
 
-保存済みの DAT と表を使う継続計算では `prefer_existing=True` を指定します。要求した表ポテンシャルの設定が保存済みの `[ NBPOT ]` と一致し、参照表が揃っていればそれを使います。設定の欠損・不一致や、参照表の欠損・空ファイルはエラーになります。この場合、既存の表を自動生成で補いません。
+保存済みの DAT と表を使う継続計算では `prefer_existing=True` を指定します。指定した設定が保存済みの自由形式 `[ NBPOT ]` または固定形式の番号 `10` のレコードと一致し、参照表が揃っていればそれを使います。設定の欠損・不一致や、参照表の欠損・空ファイルはエラーになります。この場合、既存の表を自動生成で補いません。
+
+### 固定形式のSHIK
+
+`set_pair_potential(tables=...)` は両形式で同じSHIK表を出力します。固定形式ではポテンシャル番号 `10`、カットオフ [Å]、温度 [K]、表の数に続き、表ごとのファイル名・1始まりのペア番号・重みを位置指定レコードで書きます。 `config.yml` の `element_info` を CFG の型順に揃え、`cutoff=shik.cutoff` を明示します。標準固定形式のXRD 1件または実験データなし、前置拘束レコードなし、FNCなしが現在のPython編集対象です。共通近接レコードを必要としない標準ビルドを使用します。既存の自由形式例でSNCなどを使う計算は自由形式を選びます。
 
 ### SHIK の表とカットオフ
 
-原論文の第 2.1 節では短距離項を 8 Å、Wolf 型静電項を 10 Å で打ち切ります。配布例の `cutoff=shik.cutoff` は `CUTOFF-TAB = 10` を出力し、SHIK 表の終点と揃えます。DAT 側だけを 8 Å に下げると、表に残っている 8–10 Å の Wolf 型静電項が評価から外れます。10 Å より大きく指定しても、既存の表で使える距離は 10 Å までです。Wolf 項の作用範囲を変える場合は、式 (2) の打ち切り距離を変えて表を再生成し、`CUTOFF-TAB` にも同じ距離を指定します。散乱側の距離範囲は `XMAX-FACTOR` で指定します。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
+原論文の第 2.1 節では短距離項を 8 Å、Wolf 型静電項を 10 Å で打ち切ります。配布例の `cutoff=shik.cutoff` は DAT のカットオフに 10 Å を書き、SHIK 表の終点と揃えます。自由形式では `CUTOFF-TAB = 10` です。DAT 側だけを 8 Å に下げると、表に残っている 8–10 Å の Wolf 型静電項が評価から外れます。10 Å より大きく指定しても、既存の表で使える距離は 10 Å までです。Wolf 項の作用範囲を変える場合は、式 (2) の打ち切り距離を変えて表を再生成し、`CUTOFF-TAB` にも同じ距離を指定します。散乱側の距離範囲は `XMAX-FACTOR` で指定します。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
 
 ### RMC_POT の外部表と受理判定
 
@@ -175,6 +180,40 @@ LJ-POW = 12
 ```
 
 結合・角度、型ごとの電荷、除外段数は `.top` 側に記載します。TOP の力場型が一部しか現れない場合は、`NGR-TYPES` と両方の LJ 列を、実際に現れる型の数と順序に揃えます。
+
+(reaxff-puremd)=
+## PuReMD を使う ReaxFF 試行評価
+
+C++ の変更、原版と照合できるパッチ、ビルドとライブラリ設定は [PuReMD 対応版の実装・復元](puremd.md) にまとめています。Python/xreac の worker 経路は別の実行ファイルで使います。
+
+周期立方の原子系で PuReMD を直接呼ぶには、DAT の `USE-PUREMD` に対応する RMC_POT++ v2023.1 の PuReMD ビルドを使います。PuReMD は距離検査を通った試行配置の全系エネルギーと電荷平衡を評価します。RMC_POT は最後の受理済み配置からの差 ΔU [kcal/mol] を用いて、対数受理量 −ΔU/(2σ²) で判定します。最終受理時に基準エネルギーを更新します。 [PuReMD の数値手法](https://doi.org/10.1137/100808599) · [ReaxFF 原論文](https://doi.org/10.1021/jp004368u)
+
+1. 配布版 `rmc_init.py` の初期化で `use_free_format=True`、`prefer_existing=False` を選びます。 `CHEMICAL-SYMBOLS` は CFG の型順に設定します。周期立方セル、`FNC-TYPE = NONE`、swap 率0、総電荷0 e がこの例の条件です。AENET、SHIK、Thomas のポテンシャル設定は外します。
+2. `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。PuReMD 対応版が読む DAT は次のとおりです。`WRITE-LOG` は通常起動では既定の0を使います。
+
+   ```ini
+   [GENERAL]
+   USE-PUREMD = 1
+   PUREMD-FILE = ffield
+   PUREMD-SIGMA = 0.10
+   PUREMD-TOTAL-CHARGE = 0
+   WRITE-LOG = 0
+   ```
+
+   キー省略または0は従来の評価器を使います。 `WRITE-LOG = 0` では、RMC_POT が標準出力に出す `PUREMD_TRIAL` を `rmc.py` が `<基底名>.log` に保存します。
+3. `config.yml` の `rmc_bin` に、`PUREMD=1 AGC=0` で `AENET` を指定せずにビルドした実行ファイルを設定します。`AENET=0` は AENET を有効にします。AENET の計算には別の実行ファイルと DAT を使います。
+
+   ```yaml
+   rmc_bin: "/path/to/rmcp_puremd_agc.exe"
+   ```
+
+   実行ファイルが必要とする共有ライブラリの環境を有効にし、作業ディレクトリで実行します。
+
+   ```sh
+   python rmc.py
+   ```
+
+   `PUREMD-FILE` の相対パスは作業ディレクトリを基準に読みます。`PUREMD-SIGMA` の二乗は全系エネルギーと同じ単位 [kcal/mol] です。総電荷の省略値は 0 e です。
 
 (reaxff-standalone)=
 ## xreac による ReaxFF の静的評価

@@ -21,6 +21,8 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
+**v0.2.2** RMC_POT の C++ から PuReMD を直接呼び出して ReaxFF を評価できます。`rmc_util` は DAT を生成し、対応する実行ファイルを起動します。従来の Python/xreac worker 経路も選べます。 [PuReMD の実装・復元](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v022)
+
 **v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](README_xreac.ja.md) · [CHANGELOG](CHANGELOG.ja.md#v021)
 
 **v0.2.0** では、分離後に残っていた実行と構造受け渡しを整理し、RMC 単独の実行・退避と RMC-DFT での連携を整備しました。 [変更履歴](CHANGELOG.ja.md#v020)
@@ -183,13 +185,17 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 
 SHIK は骨格の結合相手を固定しない距離依存の二体表です。Thomas は既知の骨格を TOP の調和結合・角度で保ち、RMC_POT 標準の LJ＋Coulomb を使います。配布 Thomas 例は Urey–Bradley 項を省いた近似です。 `ThomasPotential.make_bonds_from_cfg()` で結合表だけを作って確認でき、候補範囲内で完成できないときは不足した原子番号を確認できます。 [SHIK 原論文](https://doi.org/10.1063/1.5079663) · [Thomas 原論文](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
-単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](README_xreac.ja.md)
+xreac では単一配置を Python で評価できます。試行ごとの評価には、`rmc_util` の常駐 worker を呼ぶ xreac 対応版の RMC_POT を使います。 [xreac の選定・実装・再現手順](README_xreac.ja.md)
 
 `ReaxffPotential` では公式 xreac v0.10.0 と係数ファイルを使い、原子系 CFG または周期座標から全系エネルギーと部分電荷を求めます。無効な結合次数項を指数計算前に除外し、力の計算を省きます。対応版は距離検査を通った試行の全座標を worker に渡し、最終受理後にだけ基準エネルギーを更新します。 [ReaxFF の使い方](docs/ja/potentials.md#reaxff-standalone)
 
 `v2023.1_xreac_server/Source` で `make AGC=0` を実行して対応版をビルドします。`rmc_bin` に `rmcp_xreac_agc.exe` の絶対パスを指定し、`RMC_XREAC_FFIELD` と `RMC_XREAC_SIGMA` を設定します。実行ファイルが `python -X utf8 -m rmc_util.runners.reaxff_worker` を自動起動します。 [常駐プロセスの通信形式](docs/ja/potentials.md#reaxff-worker)
 
-配布 init のポテンシャル例は、すべて自由形式 DAT 用です。固定形式には次のセクションを置けません。周期系で、用途に合わせて次の設定を選びます。
+**PuReMD による ReaxFF。** RMC_POT の C++ が PuReMD を直接呼びます。`rmc_util` は入力と起動を担当します。 [C++ の変更・復元](docs/ja/puremd.md)
+
+`rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。自由形式 DAT の `[GENERAL]` に `USE-PUREMD`、`PUREMD-FILE`、`PUREMD-SIGMA`、`PUREMD-TOTAL-CHARGE` を書きます。`rmc_bin` に対応する実行ファイルを指定し、`python rmc.py` で起動します。 [入力ガイド](docs/ja/potentials.md#reaxff-puremd) · [C++ 連携と検証記録](README_PuReMD.md) · [英語版](README_PuReMD.en.md)
+
+SHIK は固定・自由形式のどちらでも `set_pair_potential()` を使います。固定形式は番号 `10` と表の参照レコードを出力します。以下のタグ形式の記述は自由形式に対応します。周期系で、用途に合わせて次の設定を選びます。
 
 | 配布例 | DAT を直接編集 | Python で設定 |
 | --- | --- | --- |
@@ -197,13 +203,13 @@ SHIK は骨格の結合相手を固定しない距離依存の二体表です。
 | SHIK の外部二体表 | `[ NBPOT ]` に `NB-TYPE = TABULATED`、`CUTOFF-TAB = 10`、ペア番号・重み・表ファイル名を `IND_SIGMA_FILE` の順で各ペアに指定する。`FNC-TYPE = NONE` を使う。 | `ShikPotential(元素別原子数).make_potential()` で距離–eV 表を生成し、`set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)` で登録する。既存表には `partials=`。 [SHIK の手順](docs/ja/potentials.md#shik-zeolite) |
 | Thomas の TOP＋LJ | `[ GENERAL ] FNC-TYPE = NONE` と `[ BPOT ]` で同名 `.top` を使う。`[ NBPOT ]` に `NB-TYPE = LJ`、`NGR-TYPES`、`CUTOFF-VDW_COUL`、`LJ-SIG-AMEAN`、`LJ-EPS-GMEAN` と重みを設定する。 | `ThomasPotential.from_cfg()` または `from_file()` → `make_potential()` → `topology.write()`。DAT には `set_fnc_switch(4)` と `set_lj_potential(**lj_settings)`。 [Thomas の手順](docs/ja/potentials.md#thomas-zeolite) |
 
-SHIK または Thomas を選ぶときは、配布例の自由形式を有効にし、該当するポテンシャルの設定を選びます。AENET とは併用しません。SHIK の表の単位と重み、Thomas の TOP 型順と結合の除外は、採用したモデルで揃えます。
+SHIK は固定・自由形式で配布例の設定を使えます。Thomas の配布例は自由形式を選びます。AENET とは併用しません。SHIK の表の単位と重み、Thomas の TOP 型順と結合の除外は、採用したモデルで揃えます。
 
 SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/potentials.md)を参照してください。
 
 そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
 
-**配布版の古典ポテンシャル例。** 下の設定は、`rmc_dat.init(use_free_format=True, prefer_existing=False)` で新規 DAT を用意した後に適用します。4型ゼオライトでは CFG、`set_element_info(["Si", "Al", "O", "Na"])`、Thomas で使う `config.element_info` の型順を揃えます。SHIK の元素別原子数は実際の CFG に合わせます。
+**配布版の古典ポテンシャル例。** `prefer_existing=False` で新規 DAT を用意します。SHIK は固定・自由形式、Thomas の配布例は自由形式を選びます。型順は CFG に合わせ、固定形式の SHIK では `config.element_info`、自由形式では `set_element_info()` または `config.element_info` を使います。Thomas では `config.element_info` も同じ順に揃えます。SHIK の元素別原子数は実際の CFG に合わせます。
 
 ```python
 from rmc_util.potential_shik import ShikPotential
@@ -317,7 +323,7 @@ rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-この例では `auto_write=False` を指定し、最後の `write()` で `sample.dat` を作成します。既定の `auto_write=True` で即時保存に対応する setter を使う場合は、各変更をその場で保存して読み戻すため、最後の `write()` は不要です。個別の `auto_write=False` や自由形式の `set()`・`add()` による編集は、最後に `write()` で反映します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
+この例では `auto_write=False` を指定し、最後の `write()` で `sample.dat` を作成します。既定の `auto_write=True` で即時保存に対応する setter を使う場合は、各変更をその場で保存して読み戻すため、最後の `write()` は不要です。個別の `auto_write=False` や自由形式の `add()` による編集は、最後に `write()` で反映します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
 
 自由形式が必要な機能を使う場合は `use_free_format=True` に変更し、`set_element_info()` で CFG の型順を指定します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format` で編集対象の形式を確認できます。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
 
@@ -335,7 +341,8 @@ rmc_dat.write()
 | X 線重み付きファイル | `set_exp_filename()` と `set_exp_range()` を組で指定し、右列の利用を `set_xray_weights()`、自由形式での計算を `set_calculated_xray_weights(True)` で選びます。減算定数と背景補正は X 線の表に従います。 |
 | 非周期 | 周期用の `set_density()` と `set_r_spacing(0.025)` を外し、非周期の半径・ビン幅・シフト・xmax の例を有効にします。FNC・TOP・ポテンシャルを外します。 |
 | 距離 FNC または TOP | `set_fnc_switch(3)` または `set_fnc_switch(4)` を選びます。距離範囲の変更例 `set_fnc_distance_ranges()` は距離 FNC を選んだ場合に使います。 |
-| AENET、SHIK、Thomas | 自由形式で対象のブロックを一つ選びます。 |
+| SHIK | 固定・自由形式で SHIK の設定を有効にします。 |
+| AENET、Thomas、PuReMD | 自由形式で対象のブロックを一つ選びます。 |
 | 角度・配位数・Qn / SNC | 自由形式で対象の呼び出しを選び、同じ制約種別の別設定には異なる `index` を使います。固定形式の角度・配位数は下の物理レコードを直接編集します。 |
 
 | 設定 | 固定 DAT | 自由 DAT | Python |

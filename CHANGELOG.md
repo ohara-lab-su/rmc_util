@@ -7,6 +7,21 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.2
+
+### ReaxFF with the PuReMD build of RMC_POT
+
+- RMC_POT++ v2023.1 calls the PuReMD C API directly from C++ in the same process. After the distance checks, PuReMD evaluates ReaxFF and QEq from all trial coordinates. RMC_POT uses the whole-cell ΔU [kcal/mol] in its potential test and updates the reference U only on final acceptance. The v0.2.1 Python/xreac route uses a separate executable that calls the existing worker.
+- In `rmc_init.py`, `rmc_util` writes the parameter path, weight, and total charge to a free-format DAT through `set_puremd_potential(force_field=..., sigma=..., total_charge=0.0)`. Set `rmc_bin` in `config.yml` and use the existing `rmc.py` launcher. Omit `USE-PUREMD` or set it to `0` to use conventional potential selection.
+- PuReMD implements ReaxFF based on van Duin et al., Eqs. (1)–(5), and charge equilibration from Rappé and Goddard. The RMC additions supply the whole-cell energy and apply the potential test with exponent −ΔU/(2σ²), where σ² has units of kcal/mol. [ReaxFF](https://doi.org/10.1021/jp004368u) · [QEq](https://doi.org/10.1021/j100161a070) · [PuReMD](https://doi.org/10.1137/100808599)
+- The distribution includes the C++ and build-system patch, SHA-256 manifests, PuReMD environment and build scripts, bilingual reconstruction instructions, and an input example. Short runs with an earlier executable verified that rejection preserves the reference U. Verification of the current DAT route covers writing and reloading input and building and linking on HPC. [Implementation, build, and verification](docs/en/puremd.md)
+
+### DAT API and existing potentials
+
+- Use `set_pair_potential()` for SHIK and other pair tables in free-format and supported standard fixed-format DATs. Fixed format uses the potential-number-`10` block. [Fixed-format requirements](docs/en/potentials.md#shik-zeolite)
+- Made the free-format `set()` and fixed-format `set_line()` internal. Use setting-specific `set_*()` methods.
+- Import `ShikPotential` from `rmc_util.potential_shik`. Removed the legacy `rmc_util.potential` re-export.
+
 ## v0.2.1
 
 ### ReaxFF evaluator and RMC_POT integration with rmc_util

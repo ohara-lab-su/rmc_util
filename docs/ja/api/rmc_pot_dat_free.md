@@ -6,9 +6,11 @@
 
 RMC_POT の自由形式 DAT をセクションとキーの単位で編集します。同名タグの物理ブロックは出現順に保持し、`get()` や `get_all()` では番号で指定できます。多重度 1 のタグの専用 getter は分割されたブロックを一つの設定として読みます。実験・制約はタグごとに扱い、繰り返し可能な値は出現順を保ちます。
 
-用途別の設定メソッドと、`get()`、`set()`、`add()` によるキーの直接操作を使えます。直接操作はメモリ上で行い、DAT に反映するには `write()` を呼び出します。getter が返す未設定時の値は、このクラスの戻り値です。DAT にキーがない場合、計算時には使用する RMC_POT の既定値が適用されます。
+用途別の設定メソッドと、`get()` による読込と `add()` による値の追記を使えます。直接操作はメモリ上で行い、DAT に反映するには `write()` を呼び出します。getter が返す未設定時の値は、このクラスの戻り値です。DAT にキーがない場合、計算時には使用する RMC_POT の既定値が適用されます。
 
 高度な幾何学的制約に対応する実行ファイルは [ビルドガイド](../guide/installation.md#rmc-pot-build-options) を参照してください。
+
+`set_puremd_potential(enabled=True, *, force_field=None, sigma=None, total_charge=0.0, auto_write=None)` は C++ 対応版が読む `[GENERAL]` の PuReMD 設定を書きます。係数は外部ファイルで、総電荷は 0 e、σ² は kcal/mol。 [設定と復元手順](../puremd.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
@@ -70,19 +72,6 @@ Args:
 
 Raises:
     ValueError: FNC、トポロジー、AENET の設定が不正または競合する場合。
-
-### `set(self, section: str, key: str, value: Any, index: int=0)`
-
-指定のセクションにキーを単一の値で設定する。
-
-対象の位置まで同名のセクションを追加し、対象キーの既存値を置き換える。
-変更をファイルへ反映するには ``write()`` を呼び出す。
-
-Args:
-    section: セクション名。大文字小文字は区別しない。
-    key: キー名。大文字小文字は区別しない。
-    value: 文字列、数値、数値列、または真偽値。
-    index: 同名セクション内の 0 始まりの番号。
 
 ### `add(self, section: str, key: str, value: Any, index: int=0)`
 
@@ -146,7 +135,7 @@ Args:
 
 空のセクションをメモリ上で末尾に追加する。
 
-追加したセクションは ``set()`` や ``add()`` で編集できる。
+追加したセクションは専用の setter や ``add()`` で編集できる。
 
 Args:
     section: 追加するセクション名。
@@ -1212,6 +1201,7 @@ Returns:
 Raises:
     ValueError: 表の参照設定が欠落または不正な場合。
 
+(tabulated-pair-potential)=
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
 表形式の非結合二体ポテンシャルを ``[ NBPOT ]`` に設定する。
@@ -1635,7 +1625,6 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `create_dat_file()` | 173 | テンプレートから自由形式 DAT を新規作成する。 |
 | `load()` | 243 | 現在の構成名に対応する自由形式 DAT を読み込む。 |
 | `write()` | 299 | 自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。 |
-| `set()` | 501 | 指定のセクションにキーを単一の値で設定する。 |
 | `add()` | 520 | 指定のキーに値を追加する。 |
 | `get()` | 539 | 自由形式の指定キーから最初の値を取得する。 |
 | `get_all()` | 561 | 自由形式の指定キーに登録された全値を取得する。 |
@@ -1810,18 +1799,6 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `out_name` | `Optional[str]` |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:299`。
-
-### `RmcPotDatFree.set`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `key` | `str` |
-| `value` | `Any` |
-| `index` | `int` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:501`。
 
 ### `RmcPotDatFree.add`
 

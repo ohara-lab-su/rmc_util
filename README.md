@@ -15,6 +15,8 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
+**v0.2.2** Adds the PuReMD build of RMC_POT, which evaluates ReaxFF directly in C++. `rmc_util` prepares the DAT and runs the selected executable. The Python/xreac worker remains available with its own executable. [PuReMD implementation and reconstruction](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v022)
+
 **v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](README_xreac.md) · [CHANGELOG](CHANGELOG.md#v021)
 
 **v0.2.0** reworks execution and structure transfer after the package split, covering both standalone RMC execution and archiving and the RMC stage within RMC-DFT. [Changelog](CHANGELOG.md#v020)
@@ -169,13 +171,17 @@ For stock features, Python prepares the inputs and RMC_POT evaluates the energie
 
 SHIK uses distance-dependent pair tables without a fixed bond list. Thomas preserves known framework connectivity using harmonic TOP bonds and angles and built-in LJ and Coulomb terms. The bundled Thomas example omits the Urey–Bradley term. Use `ThomasPotential.make_bonds_from_cfg()` to inspect the bond list and identify atoms missing their required bonds. [SHIK paper](https://doi.org/10.1063/1.5079663) · [Thomas paper](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
-Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](README_xreac.md)
+For xreac, single-point evaluation runs in Python. The xreac build of RMC_POT calls the persistent `rmc_util` worker during trials. [xreac selection, implementation and reproduction](README_xreac.md)
 
 `ReaxffPotential` uses unmodified xreac v0.10.0 to evaluate the total energy and partial charges for an atomic CFG or periodic coordinates and a parameter file. It excludes inactive bond-order terms before exponentiation and skips force evaluation. The compatible build sends all trial coordinates to the worker after distance checks and updates its reference only upon final acceptance. [ReaxFF usage](docs/en/potentials.md#reaxff-standalone)
 
 Run `make AGC=0` in `v2023.1_xreac_server/Source`. Set `rmc_bin` to the absolute path of `rmcp_xreac_agc.exe` and set `RMC_XREAC_FFIELD` and `RMC_XREAC_SIGMA`. It starts `python -X utf8 -m rmc_util.runners.reaxff_worker` automatically. [Persistent worker protocol](docs/en/potentials.md#reaxff-worker)
 
-The bundled potential examples use free-format DAT sections for periodic calculations.
+**ReaxFF with PuReMD.** RMC_POT calls PuReMD directly from C++. `rmc_util` prepares inputs and runs the executable. [C++ implementation and reconstruction](docs/en/puremd.md)
+
+Set the coefficient file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. Free-format DAT stores `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` under `[GENERAL]`. Set `rmc_bin` to the compatible executable and start with `python rmc.py`. [Input guide](docs/en/potentials.md#reaxff-puremd) · [PuReMD build and verification](README_PuReMD.en.md)
+
+SHIK uses `set_pair_potential()` in both formats. Fixed format writes potential number `10` and the positional table records. The section names below refer to free format.
 
 | Bundled example | Direct DAT editing | Python setup |
 | --- | --- | --- |
@@ -183,13 +189,13 @@ The bundled potential examples use free-format DAT sections for periodic calcula
 | SHIK external pair tables | In `[ NBPOT ]`, set `NB-TYPE = TABULATED`, `CUTOFF-TAB = 10`, and one `IND_SIGMA_FILE` per pair with its index, weight, and table filename. Use `FNC-TYPE = NONE`. | Generate distance–eV tables with `ShikPotential(atom_counts).make_potential()` and register them with `set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)`. Use `partials=` for existing tables. [SHIK setup](docs/en/potentials.md#shik-zeolite) |
 | Thomas TOP and LJ | Use `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` with the matching `.top` file. In `[ NBPOT ]` set `NB-TYPE = LJ`, `NGR-TYPES`, `CUTOFF-VDW_COUL`, `LJ-SIG-AMEAN`, `LJ-EPS-GMEAN`, and the weights. | Use `ThomasPotential.from_cfg()` or `from_file()`, then `make_potential()` and `topology.write()`. Set the DAT with `set_fnc_switch(4)` and `set_lj_potential(**lj_settings)`. [Thomas setup](docs/en/potentials.md#thomas-zeolite) |
 
-Select free format and enable the relevant potential block for SHIK or Thomas. These examples run without AENET. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
+Select the matching block for SHIK or Thomas. Use free format for the Thomas Python example. These examples run without AENET. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
 
 The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
 
 This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
 
-**Bundled classical-potential examples.** Apply these settings after creating a fresh DAT with `rmc_dat.init(use_free_format=True, prefer_existing=False)`. For the four-type zeolite examples, match the order in the CFG, `set_element_info(["Si", "Al", "O", "Na"])`, and `config.element_info` for Thomas. Use the atom counts in the actual CFG for SHIK.
+**Bundled classical-potential examples.** Use a fresh DAT with `prefer_existing=False`. Select the DAT format for SHIK and use free format for the Thomas Python example. Match the CFG type order. Fixed-format SHIK uses `config.element_info`. Free-format SHIK uses `set_element_info()` or `config.element_info`. Thomas also uses `config.element_info`. Use the atom counts in the actual CFG for SHIK.
 
 ```python
 from rmc_util.potential_shik import ShikPotential
@@ -301,7 +307,7 @@ rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-This example uses `auto_write=False` and creates `sample.dat` with the final `write()`. With the default `auto_write=True`, setters that support immediate saving write and reload the DAT as they run, so a final `write()` is unnecessary. Use `write()` after deferred edits or direct free-format edits through `set()` or `add()`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
+This example uses `auto_write=False` and creates `sample.dat` with the final `write()`. With the default `auto_write=True`, setters that support immediate saving write and reload the DAT as they run, so a final `write()` is unnecessary. Use `write()` after deferred edits or free-format edits through `add()`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
 
 When a feature requires free format, set `use_free_format=True` and use `set_element_info()` to specify the CFG type order. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
 
@@ -319,7 +325,8 @@ Select the relevant calls in the bundled `rmc_init.py`. When switching between F
 | X-ray file with weights | Set `set_exp_filename()` and `set_exp_range()` together. Use `set_xray_weights()` for file coefficients or `set_calculated_xray_weights(True)` for RMC_POT calculation in free format. Use the X-ray table to choose subtraction and background settings. |
 | Non-periodic | Disable the periodic `set_density()` and `set_r_spacing(0.025)` calls and enable the non-periodic radius, bin width, shift, and xmax examples. Disable FNC, TOP, and potentials. |
 | Distance FNC or TOP | Choose `set_fnc_switch(3)` or `set_fnc_switch(4)`. The `set_fnc_distance_ranges()` example applies to the distance FNC input. |
-| AENET, SHIK, or Thomas | Select free format and enable the chosen block. |
+| SHIK | Enable the SHIK block in fixed or free format. |
+| AENET, Thomas, or PuReMD | Select free format and enable the chosen block. |
 | Angle, coordination, or Qn / SNC | Select the free-format calls and use different `index` values for distinct constraints of the same kind. For fixed-format angle or coordination constraints, edit the records shown below directly. |
 
 | Setting | Fixed DAT | Free DAT | Python |

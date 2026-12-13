@@ -1,6 +1,19 @@
 # RMC_Util 開発引継書
 
-更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.1` の公開準備中。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.2`。このリリースの差分の基準はローカル `v0.2.1`（`a8d0ca05a88b65deb768b58686850f04d9a83f46`）。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+
+## v0.2.2 の配布と C++ の復元
+
+[日英 Pages](docs/ja/puremd.md) と同梱の `reproduction/puremd/` を使う。RMC_POT Linux 原版
+v2023.1 に C++ とビルド用の一括パッチを適用し、前後のハッシュで確認する。
+共有の [README_PuReMD.md](README_PuReMD.md) は開発・実測の経緯と出典を保持する。英語のビルド・検証文書は [README_PuReMD.en.md](README_PuReMD.en.md)。両方を通常配布に含める。
+xreac の v0.2.1 用ハッシュは当時の TOML と評価器に対応する。
+
+Mac の作業ツリーから隔離先に複製し、公式 Linux 用アーカイブへのパッチの適用、
+原版5件・復元後9件の SHA-256、PuReMD 関連のシェル構文を確認した。新規 DAT の
+PuReMD 設定を生成・再読込して無効化まで確認した。wheel/sdist の版と同梱ファイル、
+雛形10件、日英 HTML とパッチのダウンロードを確認した。既存の Pages 原稿には
+別箇所の参照等の警告が残る。RMC 計算や PuReMD の再ビルドは行っていない。
 
 ## PuReMD 直接連携の追加記録（2026-12-13）
 
@@ -28,7 +41,25 @@
 
 記録16で原版とPuReMD対応版のMakefile、オプションごとの機能、DATと評価器の関係を照合。2024で代表構文と依存を確認した。`I32=0` は現状8バイト、AGC+AENETでは原版と対応版とも `histnew.bns` エラー。PuReMD対応版は常時 `_PUREMD` でDATからLJ・TABULATED・ANNに切替不可。NOPERではPuReMD初期化が停止する。機能別の根拠・制限・再現手順は README_PuReMD.md 第5節。計算やソース変更は未実施。
 
-記録17でPuReMDの組込みをMakefileの `PUREMD=1/0`、計算ごとの選択を自由形式DATの `[GENERAL]` に置く `USE-PUREMD = 1` に分離した。設定を省略した既存DATでは従来評価器が選ばれる。rmc_utilは既存の `rmc_dat.set("GENERAL", "USE-PUREMD", 1)` で新規DATを生成できる。Macの対応版5ファイルをHPC 2024へ同期し、通常、PuReMDなし、AGC＋AENET＋I32併用を別名でビルド・リンクした。I32は実際の `longint` が4バイト、無指定は8バイト。ANNの数値評価および新しい実行ファイルでのRMCは未実施。手順・差分・依存は [README_PuReMD.md](README_PuReMD.md) の記録17、HPCの証跡は `~/rmcpot/v2023.1_PuReMD/build-datselect/`。
+記録17でPuReMDの組込みをMakefileの `PUREMD=1/0`、計算ごとの選択を自由形式DATの `[GENERAL]` に置く `USE-PUREMD = 1` に分離した。設定を省略した既存DATでは従来評価器が選ばれる。Macの対応版5ファイルをHPC 2024へ同期し、通常、PuReMDなし、AGC＋AENET＋I32併用を別名でビルド・リンクした。I32は実際の `longint` が4バイト、無指定は8バイト。ANNの数値評価および新しい実行ファイルでのRMCは未実施。手順・差分・依存は [README_PuReMD.md](README_PuReMD.md) の記録17、HPCの証跡は `~/rmcpot/v2023.1_PuReMD/build-datselect/`。
+
+原版と対応版の再確認で、`_AENET` ビルドが空の `[AENET]` で停止し、原版の古典ポテンシャルと ANN の混在入力では ANN が優先されることを確認した。AENET と古典ポテンシャルは別々の計算とする。採用構成は `PUREMD=1 AGC=0`、`AENET` 未指定、DAT は自由形式で `USE-PUREMD=1`。記録17の AENET 併用構成はリンクまでの検証。標準経路と AENET の対応は [README_PuReMD.md](README_PuReMD.md) 第5節を参照。
+
+続くHPC 2024の `~/pubRemod/14_puremd_datselect/` では同じCFGで各12生成。キー省略と明示0は標準ビルドと出力5種がバイト一致し、明示1はΔUで棄却した3件すべてで次試行の基準Uを保持した。詳細は同所の `14_puremd_datselect_README.md`。
+
+内部化前の模擬試験では、Macで自由形式DATにPuReMDの設定を追記して、`rmc.py` から係数・sigma・総電荷の引継ぎ、試行ログ保存、HST読込みを確認した。現在は自由形式の `_set()` と固定形式の `_set_line()` を形式別クラス内部に置き、上位 `RmcPotDat` は両方を転送しない。この内部化の時点では配布例の汎用書換え呼出しを外し、PuReMD対応版のDAT仕様を日英ガイドに残した。
+
+Macの一時ディレクトリで、上位の汎用書換えへのアクセスが未初期化でもDATを生成しないこと、固定・自由の `set_density()` が保存後に正しく反映されること、自由形式のXRDの2番目だけを `set_calculated_xray_weights()` が変更することを確認した。実際のRMC計算は行っていない。
+
+SHIKの `set_pair_potential()` を固定・自由で共通化。表の正規化、番号付け、ファイル出力は既存ファイル `rmc_pot_dat_free.py` 内の形式に依存しない `RmcPotTabulatedTable` を共有する。固定の位置指定レコードと自由形式のタグを扱う処理は各形式クラスに置き、上位 `RmcPotDat` は形式判定と委譲を担う。固定側は番号10の可変長ブロックと後続レコードの位置を扱う。標準固定形式（XRD 1件または実験0件、前置拘束レコードなし、FNCなし）に対応。PuReMDの `set_puremd_potential()` は自由形式の選択キーを設定し、固定形式では警告を出す。Macの一時ディレクトリでSHIKの10表・ペア番号・重みの一致、固定の後続行、継続読込、PuReMD設定の競合を検証した。実際のRMC計算は未実施。
+
+SHIKの旧自由形式出力との互換性は、Macの一時ディレクトリでGitの変更前 `503aa1c` と現行コードを比較した。同じ組成・CFG型順・eVスケール・重みで、自由形式DAT、10個の表、公開表ライターが直接出す表の計12ファイルはバイト単位で一致。保存済みDATと表の継続経路も照合した。生成メソッドの `tabulate()` は引き続き `make_potential()` の別名。旧モジュールのimportのみ削除済み。
+
+モデル1（`AO40/01`）の試行 `08_shik` を基準に [PuReMD・外部散乱重みの入力例](example/rmc_init_AO40_puremd_weighted.py) を追加。HPC 2024 の `~/zeolite/AO40/01/10_pubremod/` に同じ例を `rmc_init.py` として配置した。HPC のインストール済み `rmc_util 0.2.1` で一時ディレクトリに DAT を生成し、ポテンシャル選択以外の入力と拘束が試行08に一致することを確認した。実計算は未実施。起動と係数の条件は計算フォルダの `10_pubremod_README.md` に記載。
+
+PuReMD が要求していた `RMC_PUREMD_*` を自由形式 DAT の `PUREMD-FILE`、`PUREMD-SIGMA`、`PUREMD-TOTAL-CHARGE` に移した。Mac の対応版 Source にある読み取りと DAT 再出力を揃え、`set_puremd_potential()`、配布例、モデル1の入力例も更新した。新規 DAT に係数パスと正の sigma が必要。固定形式の警告と無効時の従来経路を保持。再開時は保存済み DAT の設定値を引き継げる。現行のビルドと使用条件は [連携 README](README_PuReMD.md) を参照。
+
+PuReMD の依存環境は HPC 2024 の `~/pubRemod/env_puremd.sh` で設定する。ビルドは PuReMD の `~/pubRemod/build_puremd.sh` と RMC_POT の `~/rmcpot/v2023.1_PuReMD/Source/build_rmc_pot.sh`。正規の実行ファイルは `rmcp_puremd_agc.exe`。RMC_POT のビルド用オーバーレイと起動方法は [連携 README](README_PuReMD.md) 第4節。
 
 ## v0.2.1 の ReaxFF 評価器と RMC_POT の rmc_util 対応版
 

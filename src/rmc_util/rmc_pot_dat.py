@@ -36,7 +36,7 @@ class RmcPotDat:
     Notes:
         既定の ``auto_write=True`` で設定用 setter を使うと、変更した DAT を
         その場で保存し、同じオブジェクトに読み戻す。最後の ``write()`` は不要。
-        ``auto_write=False`` の編集や自由形式のキーの直接操作は、
+        ``auto_write=False`` の設定は、
         ``write()`` でまとめて保存する。
 
         自由形式の複数の実験・制約は、既存の番号を指定して個別に更新できる。
@@ -182,6 +182,7 @@ class RmcPotDat:
                 logger=self._logger,
                 cfg_name=self._cfg_name,
                 auto_write=self._auto_write,
+                prefer_existing=prefer_existing and target_path.exists(),
                 _create_new=not prefer_existing,
             )
 
@@ -595,11 +596,13 @@ class RmcPotDat:
         return self._impl
 
     def __getattr__(self, name: str) -> Any:
-        """未定義の属性・メソッド呼び出しを内部実装へ転送する。
+        """未定義の属性・メソッドを形式別の実装へ転送する。
 
         ``init()`` が明示的に呼ばれていない場合は、最初の getter/setter 等の
         呼出時に遅延初期化する。
         """
+        if name in {"set", "_set", "set_line", "_set_line"}:
+            raise AttributeError(name)
         return getattr(self._ensure_initialized(), name)
 
 

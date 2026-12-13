@@ -75,7 +75,7 @@ def run_rmc_init(
 
     # ************ 新規 DAT の作成 ************
     # 新規作成は Config の初期値から始める。下の setter で明示した値が優先される。
-    # 通常は固定形式。SNC/Qn、AENET、散乱重みの内部計算などを使う場合は、
+    # 通常は固定形式。SNC/Qn、AENET、PuReMD、散乱重みの内部計算などを使う場合は、
     # use_free_format=use_free_format の行をコメントアウトし、True の行を有効にする。
     # 続いて使う機能の設定欄を有効にし、機能に合う rmc_bin を config.yml で選ぶ。
     rmc_dat.init(
@@ -418,27 +418,44 @@ def run_rmc_init(
         # rmc_dat.set_display_update_interval(1)
 
     # ------------------------------------------------------------------
-    # 古典ポテンシャル(free-format)
+    # 古典ポテンシャル
     # 非周期計算では以下のポテンシャルを有効にしない。
-    #   SHIK: 距離–エネルギー表を作り、[ NBPOT ] / NB-TYPE = TABULATED に渡す。
+    #   SHIK: 距離–エネルギー表を作る。固定形式は番号10、自由形式は TABULATED。
     #   Thomas: 論文係数を [ NBPOT ] / NB-TYPE = LJ と [ BPOT ] / TOP に渡す。
+    #   PuReMD: [ GENERAL ] の USE-PUREMD で対応版の全系 ReaxFF を選ぶ。
     # ------------------------------------------------------------------
+    # --- 周期原子系: PuReMD による ReaxFF ---
+    # 上の init() で自由形式を選び、CFG 型順で元素記号を設定する。
+    # FNC-TYPE = NONE、swap 無効の周期立方セルを使う。
+    # この例を選ぶときは AENET、SHIK、Thomas のポテンシャル設定を外す。
+    # config.yml の rmc_bin に USE-PUREMD 対応版の絶対パスを指定する。
+    # ReaxFF は RMC_POT の C++ が PuReMD の C API で評価する。
+    # [ GENERAL ] に PuReMD の選択、係数ファイル、正の重み、総電荷 0 e を書く。
+    # 係数ファイルの相対パスは作業ディレクトリが起点になる。
+    # rmc.py で PUREMD_TRIAL を保存する場合は WRITE-LOG = 0。
+    # rmc_dat.set_puremd_potential(
+    #     force_field="Zhang-2024-S3.ffield",
+    #     sigma=0.10,
+    #     total_charge=0.0,
+    # )
+
     # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
-    # モデル1 / 03 の設定を使い、上の Zeolite の元素設定を有効にする。
-    # FNC-TYPE=NONE の自由形式を使う。上の SiO2 用 AENET は無効にする。
-    # if rmc_dat.is_free_format:
-    #     from rmc_util.potential_shik import ShikPotential
+    # モデル1 / 03 の設定を使い、FNC と AENET を無効にする。
+    # 固定形式では config.yml の element_info を CFG 型順で指定する。
+    # 標準の固定 DAT と共通近接レコードを要求しない実行ファイルを使う。
+    # 自由形式では上の Zeolite の元素設定を有効にする。
+    # from rmc_util.potential_shik import ShikPotential
     #
-    #     shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
-    #     rmc_dat.set_pair_potential(
-    #         tables=shik.make_potential(),
-    #         cutoff=shik.cutoff,  # CUTOFF-TAB = 10 Å（Wolf 項と表の終点）
-    #         # 8 Å は短距離項の上限。Wolf の上限を変える場合は表も再生成する。
-    #         # 旧 kJ/原子ペア表は試行時の内部しきい値を下回るため、
-    #         # sigma の変更だけでは受理判定に反映されない。
-    #         energy_scale=1.0,  # 第2列に eV の値を出力
-    #         sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
-    #     )
+    # shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
+    # rmc_dat.set_pair_potential(
+    #     tables=shik.make_potential(),
+    #     cutoff=shik.cutoff,  # DAT のカットオフ 10 Å（Wolf 項と表の終点）
+    #     # 8 Å は短距離項の上限。Wolf の上限を変える場合は表も再生成する。
+    #     # 旧 kJ/原子ペア表は試行時の内部しきい値を下回るため、
+    #     # sigma の変更だけでは受理判定に反映されない。
+    #     energy_scale=1.0,  # 第2列に eV の値を出力
+    #     sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
+    # )
 
     # --- Zeolite: Thomas（論文係数で RMC_POT 標準のポテンシャルを使う）---
     # NB-TYPE = LJ で標準の LJ＋Coulomb を評価する。

@@ -20,7 +20,7 @@ Classes, functions, methods, and their definition locations are listed by RMC_UT
 
 ## Classical potentials
 
-- `rmc_util.potential_shik.ShikPotential.make_potential()` creates SHIK distance–energy tables. The original import path `rmc_util.potential.ShikPotential` remains available.
+- `rmc_util.potential_shik.ShikPotential.make_potential()` creates SHIK distance–energy tables.
 - `rmc_util.potential_reaxff.ReaxffPotential` returns whole-cell energy and charges via `evaluate_cfg()` and `evaluate()`. [`rmc_util.runners.reaxff_worker`](../xreac.md)
 - `rmc_util.potential_thomas.ThomasPotential` selects periodic bonds with `make_bonds_from_cfg()` and assigns force-field types with `from_cfg()` or `from_file()`. The `make_potential()` method prepares TOP and LJ settings.
 
@@ -64,7 +64,6 @@ See [Classical potentials](../potentials.md) for setup and scope.
   - `load()` (line 263)
   - `write()` (line 295)
   - `get_line()` (line 314)
-  - `set_line()` (line 328)
   - `insert_line()` (line 358)
   - `remove_line()` (line 382)
   - `set_element_info()` (line 447)
@@ -183,7 +182,6 @@ See [Classical potentials](../potentials.md) for setup and scope.
   - `create_dat_file()` (line 173)
   - `load()` (line 243)
   - `write()` (line 299)
-  - `set()` (line 501)
   - `add()` (line 520)
   - `get()` (line 539)
   - `get_all()` (line 561)

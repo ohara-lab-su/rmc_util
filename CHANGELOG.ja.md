@@ -7,6 +7,21 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.2
+
+### PuReMD 対応版 RMC_POT での ReaxFF
+
+- RMC_POT++ v2023.1 の C++ から PuReMD の C API を同一プロセス内で呼び出します。距離検査を通った試行の全座標で ReaxFF と QEq を評価し、全系の ΔU [kcal/mol] をポテンシャル判定に使います。基準 U の更新は最終受理時だけです。v0.2.1 の Python/xreac は別の実行ファイルで既存の worker を呼ぶ経路です。
+- `rmc_util` は `rmc_init.py` の `set_puremd_potential(force_field=..., sigma=..., total_charge=0.0)` で自由形式 DAT に係数パス、重み、総電荷を記録します。`config.yml` の `rmc_bin` で実行ファイルを指定し、従来の `rmc.py` で起動します。`USE-PUREMD` を省略するか `0` にすると従来のポテンシャル選択が有効です。
+- van Duin らの式 (1)–(5) に基づく ReaxFF と Rappé・Goddard の電荷平衡を、Aktulga らの PuReMD 実装で評価します。RMC 側の新設箇所は全系エネルギーの受け渡しと −ΔU/(2σ²) によるポテンシャル判定です。σ² の単位は kcal/mol です。 [ReaxFF](https://doi.org/10.1021/jp004368u) · [QEq](https://doi.org/10.1021/j100161a070) · [PuReMD](https://doi.org/10.1137/100808599)
+- C++ の変更とビルド設定のパッチ、照合用 SHA-256、PuReMD の環境・ビルドスクリプト、日英の復元手順と入力例を配布に追加しました。先行ビルドでは少数試行で棄却時の基準 U の保持を確認しました。現行 DAT 経路の確認は入力生成・再読込と HPC でのビルド・リンクまでです。 [実装・手順・検証](docs/ja/puremd.md)
+
+### DAT API と既存ポテンシャル
+
+- `set_pair_potential()` で SHIK などの二体表を自由形式と対応する標準固定形式の両方に設定できます。固定形式ではポテンシャル番号 `10` のブロックを使います。 [固定形式の条件](docs/ja/potentials.md#shik-zeolite)
+- 自由形式の `set()` と固定形式の `set_line()` を内部化しました。設定項目別の `set_*()` を使います。
+- `ShikPotential` は `rmc_util.potential_shik` から import します。旧 `rmc_util.potential` の再エクスポートを削除しました。
+
 ## v0.2.1
 
 ### ReaxFF 評価器と RMC_POT の rmc_util 対応版

@@ -26,6 +26,10 @@ Defined at line 68.
 
 The default `auto_write=True` saves changes immediately. With `False`, call `write()` to save changes, including a newly initialized file. Saving reloads the written DAT into the same editor.
 
+Enabling PuReMD through `set_puremd_potential()` warns and leaves a fixed-format DAT unchanged. Select free format for PuReMD inputs. [Setup and reconstruction](../puremd.md)
+
+For supported standard fixed-format DATs, `set_pair_potential()` handles potential number `10` and its positional table records. [Supported layouts and examples](../potentials.md)
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`
 
 Defined at line 83.
@@ -61,12 +65,6 @@ Writes the current DAT lines as UTF-8. The optional `out_name` is a basename wit
 Defined at line 303.
 
 Returns the value field of the specified one-based physical line, without its comment.
-
-### `set_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 317.
-
-Replaces the value field of a one-based physical line and preserves its comment. `auto_write` can override the instance default.
 
 ### `insert_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, comment: str='', auto_write: Optional[bool]=None) -> None`
 
