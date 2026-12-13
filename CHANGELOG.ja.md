@@ -7,6 +7,23 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.1
+
+### ReaxFF 評価器と RMC_POT の rmc_util 対応版
+
+v0.2.1 では、`rmc_util` に ReaxFF 評価器と常駐 worker を追加しました。RMC の試行中にこの評価器を呼び出せるよう、RMC_POT++ v2023.1 の C++ ソースも変更しました。以下、この変更を組み込んだ RMC_POT を **rmc_util 対応版** と呼びます。
+
+- [van Duin らの結合次数と補正](https://doi.org/10.1021/jp004368u) を扱い、[Zhang らの式 (1) と補足 S3](https://doi.org/10.1063/5.0194486) を検討しました。係数の外部指定、周期像、直接解の部分電荷を照合できるため xreac 0.10.0 を採用しました。
+- **C++ の変更**　`XreacWorker.h` と `XreacWorker.cpp` に常駐 worker との通信を実装し、`Makefile` にビルド設定を追加しました。`RMC_POT.cpp` は距離検査を通った試行の全座標をメモリから送り、直前の受理配置との全系エネルギー差 ΔU を使い、−ΔU/(2σ_U²) で先に判定します。基準エネルギーを更新するのは最終受理時だけです。
+- **v0.2.0 からの移行**　通常の RMC の既定設定は変わりません。ReaxFF を使う場合は xreac 0.10.0 を別途導入します。RMC の試行に使う場合は対応版をビルドし、`config.yml` の `rmc_bin` にそのパスを指定します。作業用 `rmc_init.py` で自由形式の新規 DAT に CFG 型順の元素記号を設定し、`RMC_XREAC_*` で係数と重みなどを渡します。
+- **確認範囲**　worker 単体の A→B→A と対応版の接続・正常終了を確認しました。試行ごとの棄却理由と対象材料での精度は未検証です。[選定根拠・数式・C++ の変更箇所とビルド手順](README_xreac.ja.md)
+
+- **配布と復元**　wheel と sdist に日英の README・CHANGELOG・xreac 手順書、Pages 原稿、worker 単体試験例、C++ 4ファイル分の差分と照合用 SHA-256 を追加しました。[復元手順](README_xreac.ja.md) で原版と適用結果を確認できます。計算用の雛形は従来どおり10件です。
+- `ReaxffPotential` の docstring で van Duin らの結合次数補正（式 3a〜3f）と結合エネルギー（式 5）の参照を修正しました。エネルギーの計算処理は変わりません。
+
+- 公式 xreac v0.10.0 を使う ReaxFF 評価で、無効な結合次数項を指数計算前に除外してオーバーフローを防ぎ、力の計算を省きました。配置ごとに QEq を解きます。 [評価方法](docs/ja/potentials.md#reaxff-standalone)
+- xreac の常駐プロセスを追加しました。起動時に係数と周期系を設定し、配置ごとの全系エネルギーを標準入出力の JSON で返します。 [通信形式](docs/ja/potentials.md#reaxff-worker)
+
 ## v0.2.0
 
 ### この版の位置づけ

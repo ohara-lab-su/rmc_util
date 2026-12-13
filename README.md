@@ -15,6 +15,8 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
+**v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](README_xreac.md) · [CHANGELOG](CHANGELOG.md#v021)
+
 **v0.2.0** reworks execution and structure transfer after the package split, covering both standalone RMC execution and archiving and the RMC stage within RMC-DFT. [Changelog](CHANGELOG.md#v020)
 
 **v0.1.28** makes immediate and deferred DAT saving consistent across both formats. [Changelog](CHANGELOG.md#v0128)
@@ -40,6 +42,8 @@ To use a development version cloned locally, run the following in the repository
 ```bash
 pip install .
 ```
+
+Starting with 0.2.1, the regular distribution installs bilingual READMEs, changelogs, Pages sources, the [worker test](example/test_reaxff_worker.py), the [RMC_POT v2023.1 integration patch](reproduction/xreac/rmc_pot-2023.1.patch) and SHA-256 checksums under `share/rmc_util/`. [Section 2 of the xreac guide](README_xreac.md) covers file discovery, recovery and building. Supply upstream RMC_POT, xreac 0.10.0 and the force field separately.
 
 <a id="python36-setup"></a>
 
@@ -161,9 +165,15 @@ The following free-format `.dat` structural constraints can be configured from P
 
 #### Potentials
 
-Python prepares the inputs and RMC_POT evaluates the energies during trial moves. Select an input in the bundled `rmc_init.py` according to the calculation.
+For stock features, Python prepares the inputs and RMC_POT evaluates the energies during trial moves. Select an input in the bundled `rmc_init.py` according to the calculation.
 
 SHIK uses distance-dependent pair tables without a fixed bond list. Thomas preserves known framework connectivity using harmonic TOP bonds and angles and built-in LJ and Coulomb terms. The bundled Thomas example omits the Urey–Bradley term. Use `ThomasPotential.make_bonds_from_cfg()` to inspect the bond list and identify atoms missing their required bonds. [SHIK paper](https://doi.org/10.1063/1.5079663) · [Thomas paper](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047)
+
+Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](README_xreac.md)
+
+`ReaxffPotential` uses unmodified xreac v0.10.0 to evaluate the total energy and partial charges for an atomic CFG or periodic coordinates and a parameter file. It excludes inactive bond-order terms before exponentiation and skips force evaluation. The compatible build sends all trial coordinates to the worker after distance checks and updates its reference only upon final acceptance. [ReaxFF usage](docs/en/potentials.md#reaxff-standalone)
+
+Run `make AGC=0` in `v2023.1_xreac_server/Source`. Set `rmc_bin` to the absolute path of `rmcp_xreac_agc.exe` and set `RMC_XREAC_FFIELD` and `RMC_XREAC_SIGMA`. It starts `python -X utf8 -m rmc_util.runners.reaxff_worker` automatically. [Persistent worker protocol](docs/en/potentials.md#reaxff-worker)
 
 The bundled potential examples use free-format DAT sections for periodic calculations.
 

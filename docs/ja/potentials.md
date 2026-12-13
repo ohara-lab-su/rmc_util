@@ -18,6 +18,7 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 | **外部文献の係数を標準項に割り当てる** | {ref}`Thomas の入力例 <thomas-zeolite>`は、文献の係数を `NB-TYPE = LJ` の標準 LJ＋Coulomb と `[ BPOT ]` の調和結合・角度に割り当てます。TOP に指定した結合を試行中の評価に使います。 |
 | **任意の有限範囲の二体距離表** | `[ NBPOT ] / NB-TYPE = TABULATED` に等間隔の距離–エネルギー表を指定します。{ref}`SHIK の例 <shik-zeolite>`には表を評価するクラスがあります。既存の表は `set_pair_potential(partials=...)`、Python で評価済みの点列は `tables=` で登録できます。他の解析式も、各元素対で距離だけに依存する範囲なら同じ形式で渡せます。 |
 | **学習済み AENET** | `[ AENET ]` の設定を `set_aenet_potential()` で準備できます。モデルの学習は外部で行い、AENET 対応ビルドで評価します。この入力経路は古典ポテンシャルと排他的です。 [Artrith と Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN の入力例 <ann-input>` |
+| **ReaxFF / xreac** | 単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](xreac.md) |
 
 ## RMC_POT 標準の結合項・LJ と Coulomb
 
@@ -174,3 +175,45 @@ LJ-POW = 12
 ```
 
 結合・角度、型ごとの電荷、除外段数は `.top` 側に記載します。TOP の力場型が一部しか現れない場合は、`NGR-TYPES` と両方の LJ 列を、実際に現れる型の数と順序に揃えます。
+
+(reaxff-standalone)=
+## xreac による ReaxFF の静的評価
+
+単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](xreac.md)
+
+`ReaxffPotential` は外部の標準 ReaxFF 係数ファイルと周期構造から、全系エネルギーと部分電荷を求めます。xreac v0.10.0 を、使用する Python 環境に [公式手順](https://github.com/hsulab/xreac#install) でインストールします。
+
+```python
+from rmc_util.potential_reaxff import ReaxffPotential
+
+potential = ReaxffPotential(force_field_path)
+energy, charges = potential.evaluate_cfg(
+    cfg_path,
+    element_info,
+    total_charge=0.0,
+)
+```
+
+`element_info` は原子系 CFG v3 の型番号順です。座標を直接渡す場合は `evaluate(symbols, positions, cell, total_charge=...)` を使います。原子ごとの元素名は座標行順、直交座標と実セルは Å、格子ベクトルは行単位です。戻り値は全系エネルギー [kcal/mol] と原子ごとの部分電荷 [e] です。
+
+公式 xreac v0.10.0 の内部 API に依存するため、他の版では評価器の初期化時に停止します。直接評価と worker は同じ経路を使います。各配置で周期近接リストを作り直し、`EnergyModel.components()` で QEq を解き、エネルギー成分を合計します。力を求める逆微分は実行しません。
+
+`rmc_util` は結合次数の σ・π・ππ ごとに両端の原子半径が正のペアだけを選び、べき乗と指数関数を評価します。無効な項によるオーバーフローを防ぎ、同じペアの他の項と非結合相互作用を維持します。電荷と全系エネルギーの有限性、総電荷の誤差（許容値 1×10⁻⁸ e）も確認します。 [ReaxFF 原論文](https://doi.org/10.1021/jp004368u) · [電荷平衡の原論文](https://doi.org/10.1021/j100161a070)
+
+RMC_POT v2023.1 の `TABULATED` は距離依存の二体表を読み、`[ AENET ]` は AENET 専用の原子エネルギーを呼びます。ReaxFF の結合次数と電荷は周囲の配置にも依存します。対応版は初期配置を一度評価し、以後は距離検査に通った試行の全座標を送ります。返るのは全系エネルギーで、差は C++ 側で直前の受理値から計算します。 [公式マニュアル I.Q.1.3・I.Q.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
+(reaxff-worker)=
+### 常駐プロセスの通信形式
+
+対応版の RMC_POT が `python -X utf8 -m rmc_util.runners.reaxff_worker` を起動します。手動で別プロセスを起動する必要はありません。親プロセスは標準入力に JSON を改行区切りで送り、標準出力から1行ずつ応答を読みます。次は入力形式の例です。
+
+```text
+{"force_field_path":"/path/to/ffield","symbols":["Si","O"],"cell":[[20,0,0],[0,20,0],[0,0,20]],"total_charge":0.0}
+{"positions":[[1.0,1.0,1.0],[2.6,1.0,1.0]]}
+```
+
+1. 最初の行で係数ファイルのパス、**原子1個につき1件**の元素名、3×3の実セル [Å]、系の総電荷 [e] を渡します。実セルは右手系で、各行が格子ベクトルです。係数ファイルを読み込んだ後に `{"status": "ready"}` が返ります。
+2. 以後は1行につき1配置の全直交座標 [Å] を送ります。座標行の元素順と個数は起動時の指定に従います。応答の `energy_kcal_mol` に1セルの全系エネルギーが入ります。
+3. 正常終了は標準入力を閉じます。不正な入力や評価失敗では `{"error": "エラー内容"}` を返し、終了コード1で止まります。診断出力は標準エラーです。
+
+受理・棄却と `ΔU` の計算は親側の責務です。標準 RMC_POT v2023.1 からこのプロセスを呼ぶ接続は未実装です。

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-util"
-version = "0.2.0"
+version = "0.2.1"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
@@ -77,3 +77,34 @@ rmc_util = "rmc_util.install:main"
     "scripts/cif2poscar.py",
     "scripts/poscar2cfg.py",
 ]
+
+# Keep documentation, recovery files and the worker example outside the CLI templates.
+"share/rmc_util" = [
+    "README.md",
+    "README.ja.md",
+    "README_xreac.md",
+    "README_xreac.ja.md",
+    "CHANGELOG.md",
+    "CHANGELOG.ja.md",
+    "pyproject.toml",
+]
+"share/rmc_util/example" = ["example/test_reaxff_worker.py"]
+"share/rmc_util/reproduction/xreac" = [
+    "reproduction/xreac/rmc_pot-2023.1.patch",
+    "reproduction/xreac/original.sha256",
+    "reproduction/xreac/compatible.sha256",
+    "reproduction/xreac/rmc_util.sha256",
+]
+"share/rmc_util/docs" = ["docs/index.md"]
+"share/rmc_util/docs/ja" = ["docs/ja/*.md"]
+"share/rmc_util/docs/ja/api" = ["docs/ja/api/*.md"]
+"share/rmc_util/docs/ja/guide" = ["docs/ja/guide/*.md"]
+"share/rmc_util/docs/ja/reference" = ["docs/ja/reference/*.md"]
+"share/rmc_util/docs/ja/reference/figs" = ["docs/ja/reference/figs/*.png"]
+"share/rmc_util/docs/ja/tutorial" = ["docs/ja/tutorial/*.md"]
+"share/rmc_util/docs/en" = ["docs/en/*.md"]
+"share/rmc_util/docs/en/api" = ["docs/en/api/*.md"]
+"share/rmc_util/docs/en/guide" = ["docs/en/guide/*.md"]
+"share/rmc_util/docs/en/reference" = ["docs/en/reference/*.md"]
+"share/rmc_util/docs/en/reference/figs" = ["docs/en/reference/figs/*.png"]
+"share/rmc_util/docs/en/tutorial" = ["docs/en/tutorial/*.md"]

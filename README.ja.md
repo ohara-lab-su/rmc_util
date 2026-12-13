@@ -21,6 +21,8 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
+**v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](README_xreac.ja.md) · [CHANGELOG](CHANGELOG.ja.md#v021)
+
 **v0.2.0** では、分離後に残っていた実行と構造受け渡しを整理し、RMC 単独の実行・退避と RMC-DFT での連携を整備しました。 [変更履歴](CHANGELOG.ja.md#v020)
 
 **v0.1.28** では、固定・自由 DAT の即時保存と一括保存を揃えました。 [変更履歴](CHANGELOG.ja.md#v0128)
@@ -46,6 +48,8 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 ```bash
 pip install .
 ```
+
+通常配布の 0.2.1 から、`share/rmc_util/` に日英の README・CHANGELOG・Pages 原稿、[常駐 worker の試験例](example/test_reaxff_worker.py)、[RMC_POT v2023.1 の対応版を作る差分](reproduction/xreac/rmc_pot-2023.1.patch) と SHA-256 を収録しています。[xreac 手順書の第2節](README_xreac.ja.md) に、インストール先の確認、復元とビルドの手順があります。RMC_POT の原版、xreac 0.10.0 と係数は別途必要です。
 
 <a id="python36-setup"></a>
 
@@ -175,9 +179,15 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 
 ### ポテンシャル
 
-Python は RMC_POT の入力を準備し、試行中のエネルギー評価は RMC_POT が行います。配布版 `rmc_init.py` の設定例から、目的に合う入力を選べます。
+標準機能を使う場合は Python が RMC_POT の入力を準備し、試行中のエネルギー評価は RMC_POT が行います。配布版 `rmc_init.py` の設定例から、目的に合う入力を選べます。
 
 SHIK は骨格の結合相手を固定しない距離依存の二体表です。Thomas は既知の骨格を TOP の調和結合・角度で保ち、RMC_POT 標準の LJ＋Coulomb を使います。配布 Thomas 例は Urey–Bradley 項を省いた近似です。 `ThomasPotential.make_bonds_from_cfg()` で結合表だけを作って確認でき、候補範囲内で完成できないときは不足した原子番号を確認できます。 [SHIK 原論文](https://doi.org/10.1063/1.5079663) · [Thomas 原論文](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047)
+
+単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](README_xreac.ja.md)
+
+`ReaxffPotential` では公式 xreac v0.10.0 と係数ファイルを使い、原子系 CFG または周期座標から全系エネルギーと部分電荷を求めます。無効な結合次数項を指数計算前に除外し、力の計算を省きます。対応版は距離検査を通った試行の全座標を worker に渡し、最終受理後にだけ基準エネルギーを更新します。 [ReaxFF の使い方](docs/ja/potentials.md#reaxff-standalone)
+
+`v2023.1_xreac_server/Source` で `make AGC=0` を実行して対応版をビルドします。`rmc_bin` に `rmcp_xreac_agc.exe` の絶対パスを指定し、`RMC_XREAC_FFIELD` と `RMC_XREAC_SIGMA` を設定します。実行ファイルが `python -X utf8 -m rmc_util.runners.reaxff_worker` を自動起動します。 [常駐プロセスの通信形式](docs/ja/potentials.md#reaxff-worker)
 
 配布 init のポテンシャル例は、すべて自由形式 DAT 用です。固定形式には次のセクションを置けません。周期系で、用途に合わせて次の設定を選びます。
 

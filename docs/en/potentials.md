@@ -18,6 +18,7 @@ RMC_POT can evaluate classical force fields through built-in bonded and nonbonde
 | **Published parameters mapped to standard terms** | The {ref}`Thomas example <thomas-zeolite>` supplies published coefficients to the standard LJ and Coulomb terms under `NB-TYPE = LJ` and to the harmonic bonds and angles under `[ BPOT ]`. RMC_POT uses the bonds specified in TOP during trial moves. |
 | **Custom finite-range radial pair tables** | `[ NBPOT ] / NB-TYPE = TABULATED` reads equally spaced distance–energy values. The {ref}`SHIK example <shik-zeolite>` includes a generator. Register existing files with `set_pair_potential(partials=...)`, or computed values with `tables=`. Other pair interactions can use the same format if their energy depends only on the pair type and distance. |
 | **Pretrained AENET** | `set_aenet_potential()` prepares `[ AENET ]` input. Train the model externally and use an AENET-enabled executable for evaluation. This input route is mutually exclusive with the classical potential routes. [Artrith and Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN input example <ann-input>` |
+| **ReaxFF / xreac** | Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](xreac.md) |
 
 ## Built-in bonded terms, Lennard–Jones, and Coulomb
 
@@ -174,3 +175,45 @@ LJ-POW = 12
 ```
 
 Specify bonds, angles, charges, and the exclusion depth in the TOP. If the TOP uses a subset of the force-field types, match `NGR-TYPES` and both LJ rows to the count and order of the types present.
+
+(reaxff-standalone)=
+## Single-point ReaxFF evaluation with xreac
+
+Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](xreac.md)
+
+`ReaxffPotential` evaluates the total energy and partial charges of a periodic configuration using a supplied standard ReaxFF parameter file. Install xreac v0.10.0 in the Python environment using the [upstream instructions](https://github.com/hsulab/xreac#install).
+
+```python
+from rmc_util.potential_reaxff import ReaxffPotential
+
+potential = ReaxffPotential(force_field_path)
+energy, charges = potential.evaluate_cfg(
+    cfg_path,
+    element_info,
+    total_charge=0.0,
+)
+```
+
+`element_info` lists the elements in atomic CFG v3 type order. For direct input, use `evaluate(symbols, positions, cell, total_charge=...)`. Supply one element label per coordinate row, Cartesian positions and the full cell in Å, with lattice vectors as rows. The result contains the total energy in kcal/mol and per-atom partial charges in e.
+
+This integration relies on internal APIs of unmodified xreac v0.10.0. Other versions are rejected at initialization. Both direct evaluation and the worker rebuild periodic neighbors for each configuration, solve QEq through `EnergyModel.components()`, and sum the energy components. They skip reverse differentiation for forces.
+
+For each σ, π, and ππ term, `rmc_util` evaluates powers and exponentials only for pairs with positive atomic radii at both ends for that term. This prevents overflow in inactive terms while retaining the other contributions of the same pair and its nonbonded interactions. The evaluator checks that the energy and charges are finite and that the total charge agrees within 1×10⁻⁸ e. [ReaxFF paper](https://doi.org/10.1021/jp004368u) · [Charge equilibration paper](https://doi.org/10.1021/j100161a070)
+
+RMC_POT v2023.1 reads radial pair tables through `TABULATED` and calls the AENET atomic-energy API through `[ AENET ]`. ReaxFF bond orders and charges also depend on the surrounding configuration. The compatible build evaluates the initial configuration once and sends all trial coordinates after each successful distance check. The worker returns a whole-cell energy. C++ subtracts the last accepted value. [RMC_POT manual, I.Q.1.3 and I.Q.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
+(reaxff-worker)=
+### Persistent worker protocol
+
+The rmc_util-compatible executable starts `python -X utf8 -m rmc_util.runners.reaxff_worker` itself. No manual startup is needed. The parent sends one JSON object per line on stdin and reads one reply per line from stdout. The example shows the input format.
+
+```text
+{"force_field_path":"/path/to/ffield","symbols":["Si","O"],"cell":[[20,0,0],[0,20,0],[0,0,20]],"total_charge":0.0}
+{"positions":[[1.0,1.0,1.0],[2.6,1.0,1.0]]}
+```
+
+1. The first line supplies the parameter-file path, **one element label per atom**, a 3×3 cell in Å, and the total charge in e. The cell must be right-handed, with one lattice vector per row. The worker loads the parameter file once and replies with `{"status": "ready"}`.
+2. Each subsequent line supplies the full Cartesian coordinates in Å for one configuration. Coordinate rows follow the atom count and order established during initialization. The reply field `energy_kcal_mol` contains the total energy of the input cell.
+3. Close stdin for a normal exit. Invalid input or an evaluation failure yields an `{"error": "message"}` reply and exit code 1. Diagnostics use stderr.
+
+The parent computes `ΔU` and handles trial acceptance and rejection. Stock RMC_POT v2023.1 has no connection to the worker.
