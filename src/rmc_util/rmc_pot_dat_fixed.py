@@ -12,17 +12,18 @@ RmcPotDat: RMC_POT の .dat 入力ファイル編集クラス
     4行目: maximum moves (float×2)
     5行目: r spacing (float)
 - 真偽値は .true. / .false. に正規化して出力
-- 任意行の直接取得/更新用に get_line()/set_line() も提供
+- 任意行の直接取得/更新用に get_line() と内部の _set_line() を使用
 """
 
 import time
 from dataclasses import dataclass
 from math import isfinite
-from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Union, Tuple, Callable, Sequence
 from pathlib import Path
 
 # from rmc_dft.config import Config
 from rmc_util.config import Config
+from rmc_util.rmc_pot_dat_free import RmcPotTabulatedTable
 from x_logger import XLogger
 
 
@@ -88,6 +89,7 @@ class RmcPotDatFixed:
         cfg_name: Optional[str] = None,
         auto_write: bool = True,
         _create_new: bool = False,
+        prefer_existing: bool = False,
     ) -> None:
         """
         config インスタンスを与えると、_cfg_name はいらない
@@ -106,6 +108,7 @@ class RmcPotDatFixed:
 
         self._lines: List[_Line] = []
         self._auto_write: bool = auto_write
+        self._prefer_existing_pair_potential = prefer_existing
 
         # 既存 DAT は物理行の内容をそのまま読む。実験データが0件なら
         # 11行目は拘束件数なので、新規用の実験ファイル名をここに書かない。
@@ -314,7 +317,7 @@ class RmcPotDatFixed:
         idx = self._index(line_no_1based)
         return self._lines[idx].value
 
-    def set_line(
+    def _set_line(
         self,
         line_no_1based: int,
         value: Union[str, int, float, Sequence[Union[int, float]], bool],
@@ -469,7 +472,7 @@ class RmcPotDatFixed:
         """1 行目 comment を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_comment = {comment}")
         self._config.rmc_comment = comment
-        self.set_line(1, comment, auto_write=auto_write)
+        self._set_line(1, comment, auto_write=auto_write)
 
     def get_density(self) -> float:
         """
@@ -505,7 +508,7 @@ class RmcPotDatFixed:
         """2 行目 density を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_density = {rho}")
         self._config.number_density_A3 = float(rho)
-        self.set_line(2, rho, auto_write=auto_write)
+        self._set_line(2, rho, auto_write=auto_write)
 
     def get_cutoffs(self) -> List[Union[int, float]]:
         """
@@ -611,7 +614,7 @@ class RmcPotDatFixed:
         self._config.rmc_cutoffs = seq
 
         # set_line はコメントを保持したまま値部を置換する
-        self.set_line(3, seq, auto_write=auto_write)
+        self._set_line(3, seq, auto_write=auto_write)
 
     def get_max_moves(self) -> Tuple[float, float]:
         """
@@ -664,7 +667,7 @@ class RmcPotDatFixed:
         self._config.rmc_max_moves = seq
 
         # 4 行目へそのまま書き込む
-        self.set_line(4, seq, auto_write=auto_write)
+        self._set_line(4, seq, auto_write=auto_write)
 
     def get_r_spacing(self) -> float:
         """
@@ -703,7 +706,7 @@ class RmcPotDatFixed:
         """5 行目 r spacing を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_r_spacing = {dr}")
         self._config.rmc_r_spacing = float(dr)
-        self.set_line(5, dr, auto_write=auto_write)
+        self._set_line(5, dr, auto_write=auto_write)
 
     def get_moveout_option(self) -> bool:
         """
@@ -785,7 +788,7 @@ class RmcPotDatFixed:
         token = self._to_bool_token(use_moveout)
         self._logger.info(f"[rmc_pot_dat] set_moveout_option = {token}")
         self._config.rmc_moveout_option = bool(use_moveout)
-        self.set_line(6, token, auto_write=auto_write)
+        self._set_line(6, token, auto_write=auto_write)
 
     def get_num_config_to_collect(self) -> int:
         """
@@ -864,7 +867,7 @@ class RmcPotDatFixed:
         if num_config < 0:
             raise ValueError(f"num_config は 0 以上を指定してください: {num_config}")
 
-        self.set_line(7, str(int(num_config)), auto_write=auto_write)
+        self._set_line(7, str(int(num_config)), auto_write=auto_write)
 
     def get_print_interval(self) -> int:
         """
@@ -931,7 +934,7 @@ class RmcPotDatFixed:
             raise ValueError(
                 f"interval_step は 0 以上を指定してください: {interval_step}"
             )
-        self.set_line(8, str(int(interval_step)), auto_write=auto_write)
+        self._set_line(8, str(int(interval_step)), auto_write=auto_write)
 
     def get_time_and_save(self) -> Tuple[float, int]:
         """
@@ -1011,7 +1014,7 @@ class RmcPotDatFixed:
             float(time_limit_min),
             int(save_interval_step),
         )
-        self.set_line(9, values, auto_write=auto_write)
+        self._set_line(9, values, auto_write=auto_write)
 
     def get_data_flags(self) -> Tuple[int, int, int, int]:
         """
@@ -1084,7 +1087,7 @@ class RmcPotDatFixed:
 
         self._logger.info(f"[rmc_pot_dat] flags: {values!r}")
         self._config.rmc_data_flags = values
-        self.set_line(10, [str(v) for v in values], auto_write=auto_write)
+        self._set_line(10, [str(v) for v in values], auto_write=auto_write)
 
     def get_exp_filename(self, *, exp_index: int = 0) -> str:
         """
@@ -1185,7 +1188,7 @@ class RmcPotDatFixed:
         if exp_index != 0:
             raise ValueError("固定形式は先頭の実験ブロック（exp_index=0）に対応します。")
         self._config.rmc_exp_filename = str(Path(path))
-        self.set_line(11, str(Path(path)), auto_write=auto_write)
+        self._set_line(11, str(Path(path)), auto_write=auto_write)
 
     def _xray_exp_index(self, xrd_index: int, *, read_coeffs: bool) -> int:
         """先頭の実験ブロックが X 線の場合にその番号を返す。"""
@@ -1270,7 +1273,7 @@ class RmcPotDatFixed:
 
         # 厳密に「2 トークンのみ」を書き込む
         self._config.rmc_exp_range = (int(start), int(end))
-        self.set_line(12, f"{int(start)} {int(end)}", auto_write=auto_write)
+        self._set_line(12, f"{int(start)} {int(end)}", auto_write=auto_write)
 
     def get_scale_factor(self) -> float:
         """標準の X 線1件の配置で、物理13行目の実験値から引く定数を返す。"""
@@ -1290,7 +1293,7 @@ class RmcPotDatFixed:
                 S(Q)-1 を与えるなら0。
             auto_write (bool | None): True で即時保存。
         """
-        self.set_line(13, self._fmt_number(value), auto_write=auto_write)
+        self._set_line(13, self._fmt_number(value), auto_write=auto_write)
 
     def get_sigma_factor(self) -> float:
         """
@@ -1334,7 +1337,7 @@ class RmcPotDatFixed:
             auto_write (bool | None): True で即時保存。
         """
         self._config.rmc_sigma_factor = float(sigma)
-        self.set_line(14, self._fmt_number(sigma), auto_write=auto_write)
+        self._set_line(14, self._fmt_number(sigma), auto_write=auto_write)
 
     def get_amplitude_scaling(self) -> bool:
         """標準の X 線1件の DAT で実験曲線の振幅倍率のフィットが有効か返す。
@@ -1368,7 +1371,7 @@ class RmcPotDatFixed:
         flag = self._to_bool_token(value)
         if len(tokens) == 2:
             flag = f"{flag} {tokens[1]}"
-        self.set_line(15, flag, auto_write=auto_write)
+        self._set_line(15, flag, auto_write=auto_write)
         return True
 
     get_renorm = get_amplitude_scaling
@@ -1391,7 +1394,7 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
         """
-        self.set_line(16, self._to_bool_token(value), auto_write=auto_write)
+        self._set_line(16, self._to_bool_token(value), auto_write=auto_write)
         return True
 
     def get_linear_background(self) -> bool:
@@ -1411,7 +1414,7 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
         """
-        self.set_line(17, self._to_bool_token(value), auto_write=auto_write)
+        self._set_line(17, self._to_bool_token(value), auto_write=auto_write)
         return True
 
     def get_quadratic_background(self) -> bool:
@@ -1431,7 +1434,7 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
         """
-        self.set_line(18, self._to_bool_token(value), auto_write=auto_write)
+        self._set_line(18, self._to_bool_token(value), auto_write=auto_write)
         return True
 
     def get_angle_constraint_count(self) -> int:
@@ -1454,7 +1457,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """19 行目（角度制約数）を設定する。"""
-        self.set_line(19, str(int(value)), auto_write=auto_write)
+        self._set_line(19, str(int(value)), auto_write=auto_write)
 
     def get_coord_constraint_count(self) -> int:
         """
@@ -1476,7 +1479,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """20 行目（配位数制約数）を設定する。"""
-        self.set_line(20, str(int(value)), auto_write=auto_write)
+        self._set_line(20, str(int(value)), auto_write=auto_write)
 
     def get_avg_coord_constraint_count(self) -> int:
         """
@@ -1498,7 +1501,206 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """21 行目（平均配位数制約数）を設定する。"""
-        self.set_line(21, str(int(value)), auto_write=auto_write)
+        self._set_line(21, str(int(value)), auto_write=auto_write)
+
+    def _potential_record_line(self) -> int:
+        """標準の固定 DAT でポテンシャルの位置を求める。"""
+        if self.get_data_flags() == (0, 0, 0, 0):
+            return 14
+        return 22
+
+    def _tabulated_potential_end(self, flag_line: int) -> int:
+        """組み込み二体表のブロックの最終行を返す。"""
+        try:
+            count = int(self.get_line(flag_line + 3).split()[0])
+            end = flag_line + 3 + 3 * count
+            if count <= 0 or end >= len(self._lines):
+                raise ValueError("不正な表ファイル数です。")
+        except (IndexError, ValueError) as exc:
+            raise ValueError("固定 DAT の TABULATED ブロックが不完全です。") from exc
+        return end
+
+    def _line_after_potential(self, template_line: int) -> int:
+        """TABULATED の可変レコードを飛ばして後続の設定行を求める。"""
+        flag_line = self._potential_record_line()
+        if self.get_line(flag_line).split()[:1] == ["10"]:
+            return self._tabulated_potential_end(flag_line) + template_line - 22
+        return template_line
+
+    def get_pair_potential_settings(self) -> Optional[Dict[str, Any]]:
+        """固定形式の TABULATED ブロックから表・重み・カットオフを取得する。"""
+        if self.get_potential_flag() != 10:
+            return None
+        flag_line = self._potential_record_line()
+        end = self._tabulated_potential_end(flag_line)
+        partials = []
+        for line in range(flag_line + 4, end + 1, 3):
+            weight = self.get_line(line + 2).split()[0]
+            sigma = float(weight)
+            mode = "normal"
+            if sigma < 0:
+                mode = "scalable"
+            partials.append(
+                {
+                    "partial_index": int(self.get_line(line + 1).split()[0]),
+                    "filename": self.get_line(line).split()[0],
+                    "sigma": abs(sigma),
+                    "sigma_token": weight,
+                    "sigma_prefix": "",
+                    "sigma_mode": mode,
+                },
+            )
+        return {
+            "type": "TABULATED",
+            "cutoff": float(self.get_line(flag_line + 1).split()[0]),
+            "temperature": float(self.get_line(flag_line + 2).split()[0]),
+            "partials": partials,
+        }
+
+    def set_pair_potential(
+        self,
+        partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]] = None,
+        *,
+        tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]] = None,
+        sigma: Optional[float] = None,
+        energy_scale: Optional[float] = None,
+        cutoff: Optional[Union[int, float]] = None,
+        temperature: Union[int, float] = 298.0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式 DAT の番号 10 に二体表を登録する。
+
+        実験なしまたは標準 XRD 1 件で、前置拘束レコードを追加しない
+        固定形式を対象とする。元素ペア表には CFG 順の Config.element_info、
+        正の sigma と energy_scale、および cutoff [Å] を指定する。
+        既存表は partials=(部分番号, ファイル名, sigma, mode) の列で登録する。
+        固定形式は通常重みと負値による scalable 重みを扱う。
+        auto_write は DAT の保存だけを制御する。
+        """
+        flag_line = self._potential_record_line()
+        if self.get_data_flags() not in ((0, 0, 0, 0), (0, 0, 1, 0)):
+            raise ValueError("固定形式の TABULATED 設定は実験なしまたは標準の XRD 1 件に対応します。")
+        flag_comment = self._lines[flag_line - 1].comment.lower()
+        if "common" in flag_comment or "neighbor" in flag_comment or "neighbour" in flag_comment:
+            raise ValueError("固定形式の二体表には共通近接レコードのない標準 DAT を使用してください。")
+        for line in range(flag_line - 3, flag_line):
+            if int(self.get_line(line).split()[0]) != 0:
+                raise ValueError("固定形式の TABULATED 設定では前置拘束レコードを追加できません。")
+        flag = self.get_potential_flag()
+        if flag not in (0, 10):
+            raise ValueError("既存の別形式ポテンシャルを TABULATED で上書きできません。")
+        existing = self.get_pair_potential_settings()
+        end = flag_line
+        if existing is not None:
+            end = self._tabulated_potential_end(flag_line)
+        if int(self.get_line(end + 1).split()[0]) != 0:
+            raise ValueError("固定形式の TABULATED では FNC を無効にしてください。")
+
+        if cutoff is None or not isfinite(cutoff) or cutoff <= 0:
+            raise ValueError("固定形式では有限の正の cutoff [Å] を指定してください。")
+        if not isfinite(temperature) or temperature <= 0:
+            raise ValueError("temperature は有限の正数で指定してください。")
+        files = []
+        if tables is not None:
+            if partials is not None:
+                raise ValueError("partials と tables はどちらか一方を指定してください。")
+            order = self._config.element_info
+            if not isinstance(order, Sequence) or isinstance(order, str):
+                raise ValueError("Config.element_info に CFG の型順で元素を指定してください。")
+            elements = [str(symbol).strip() for symbol in order]
+            if not elements or "" in elements or len(set(elements)) != len(elements):
+                raise ValueError("Config.element_info に重複のない CFG の元素順を指定してください。")
+            partials, files = RmcPotTabulatedTable.prepare(
+                self._cfg_name, tables, sigma, energy_scale, elements,
+            )
+        elif sigma is not None or energy_scale is not None:
+            raise ValueError("sigma と energy_scale は tables に対して指定してください。")
+        if not partials:
+            raise ValueError("部分ポテンシャルは 1 件以上必要です。")
+
+        requested = {}
+        records = [
+            _Line(self._fmt_number(float(cutoff)), "tabulated cutoff [A]", True),
+            _Line(self._fmt_number(float(temperature)), "temperature [K]", True),
+            _Line(str(len(partials)), "number of tabulated potentials", True),
+        ]
+        for index, filename, weight, mode in partials:
+            filename = str(filename)
+            if index < 1 or index in requested:
+                raise ValueError("部分対番号は重複のない 1 以上の整数で指定してください。")
+            if not filename or any(char.isspace() or char == "!" for char in filename):
+                raise ValueError("表ファイル名に空白や ! は使用できません。")
+            sigma_value = float(weight)
+            if not isfinite(sigma_value) or sigma_value <= 0:
+                raise ValueError("表の sigma は有限の正数で指定してください。")
+            if mode not in ("normal", "scalable"):
+                raise ValueError("固定形式の表の sigma_mode は normal か scalable です。")
+            if mode == "scalable":
+                sigma_value = -sigma_value
+            token = self._fmt_number(sigma_value)
+            requested[index] = (filename, float(token))
+            records.extend([_Line(filename), _Line(str(index)), _Line(token)])
+
+        if self._prefer_existing_pair_potential:
+            if existing is None:
+                raise ValueError("継続計算に必要な固定形式の TABULATED 設定がありません。")
+            saved = {
+                entry["partial_index"]: (entry["filename"], float(entry["sigma_token"]))
+                for entry in existing["partials"]
+            }
+            if saved != requested or existing["cutoff"] != float(records[0].value) or (
+                existing["temperature"] != float(records[1].value)
+            ):
+                raise ValueError("継続計算の TABULATED 設定と指定された表が一致しません。")
+            for filename, _ in saved.values():
+                path = Path(self._cfg_name).parent / filename
+                if not path.is_file() or path.stat().st_size == 0:
+                    raise FileNotFoundError(f"継続計算に必要な表がありません: {path}")
+            return
+
+        for path, points in files:
+            RmcPotTabulatedTable.write(path, points, format_number=self._fmt_number)
+        lead = "1"
+        if existing is not None:
+            tokens = self.get_line(flag_line).split()
+            if len(tokens) > 1 and 0 < int(tokens[1]) <= len(partials):
+                lead = tokens[1]
+        self._set_line(flag_line, f"10 {lead}", auto_write=False)
+        self._lines[flag_line:end] = records
+        self._logger.info(f"[rmc_pot_dat_fixed] set_pair_potential: partials={len(partials)}")
+        if auto_write is None:
+            auto_write = self._auto_write
+        if auto_write:
+            self.write()
+
+    def clear_pair_potential(self, *, auto_write: Optional[bool] = None) -> None:
+        """固定形式の TABULATED レコードを外す。外部の表は保持する。"""
+        flag = self.get_potential_flag()
+        if flag == 0:
+            return
+        if flag != 10:
+            raise ValueError("現在のポテンシャルは TABULATED ではありません。")
+        flag_line = self._potential_record_line()
+        end = self._tabulated_potential_end(flag_line)
+        del self._lines[flag_line:end]
+        self._set_line(flag_line, 0, auto_write=auto_write)
+
+    def set_puremd_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        total_charge: float = 0.0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式での PuReMD 有効化要求に警告を出す。
+
+        PuReMD 対応版は自由形式の ``[ GENERAL ]`` から設定を読む。
+        固定 DAT への入力は保存せず、無効化要求はそのまま戻る。
+        """
+        if enabled:
+            self._logger.warning("[rmc_pot_dat_fixed] USE-PUREMD requires free-format DAT.")
 
     def get_potential_flag(self) -> int:
         """
@@ -1511,7 +1713,12 @@ class RmcPotDatFixed:
         Returns:
             int: ポテンシャルフラグ。
         """
-        return int(float(self.get_line(22).split()[0]))
+        value = self.get_line(self._potential_record_line()).split()[0]
+        if value.lower() in (".false.", "false", "f"):
+            return 0
+        if value.lower() in (".true.", "true", "t"):
+            return 1
+        return int(float(value))
 
     def set_potential_flag(
         self,
@@ -1520,7 +1727,13 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """22 行目（ポテンシャルフラグ）を設定する。"""
-        self.set_line(22, str(int(value)), auto_write=auto_write)
+        mode = int(value)
+        current = self.get_potential_flag()
+        if current != mode and 10 in (current, mode):
+            raise ValueError("TABULATED は set_pair_potential() / clear_pair_potential() で設定してください。")
+        if current == mode == 10:
+            return
+        self._set_line(self._potential_record_line(), mode, auto_write=auto_write)
 
     def get_fnc_switch(self) -> int:
         """FNC またはトポロジーの設定を番号で取得する。
@@ -1544,7 +1757,7 @@ class RmcPotDatFixed:
             IndexError: 23 行目がないか、値が空の場合。
             ValueError: 先頭の値が数値に変換できない場合。
         """
-        return int(float(self.get_line(23).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(23)).split()[0]))
 
     def get_fnc_options(self) -> List[str]:
         """FNC またはトポロジーの追加オプションを取得する。
@@ -1559,7 +1772,7 @@ class RmcPotDatFixed:
         Raises:
             IndexError: 23 行目がない場合。
         """
-        toks = self.get_line(23).split()
+        toks = self.get_line(self._line_after_potential(23)).split()
         return toks[1:]
 
     @staticmethod
@@ -1646,6 +1859,8 @@ class RmcPotDatFixed:
         """
         is_bool_input = isinstance(value, bool)
         mode = self._coerce_fnc_switch_value(value)
+        if mode != 0 and self.get_potential_flag() == 10:
+            raise ValueError("固定形式の TABULATED では FNC を無効にしてください。")
 
         if opt is not None:
             options = self._coerce_fnc_options(opt)
@@ -1655,7 +1870,7 @@ class RmcPotDatFixed:
             options = []
 
         tokens = [str(mode)] + options
-        self.set_line(23, " ".join(tokens), auto_write=auto_write)
+        self._set_line(self._line_after_potential(23), " ".join(tokens), auto_write=auto_write)
 
     def _resolve_fnc_path(
         self,
@@ -1855,7 +2070,7 @@ class RmcPotDatFixed:
         Returns:
             int: 初期ビンシフト。
         """
-        return int(float(self.get_line(24).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(24)).split()[0]))
 
     def set_initial_bin_shift(
         self,
@@ -1864,7 +2079,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """24 行目（initial bin shift）を設定する。"""
-        self.set_line(24, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(24), str(int(value)), auto_write=auto_write)
 
     def get_xmax_used(self) -> float:
         """
@@ -1877,7 +2092,7 @@ class RmcPotDatFixed:
         Returns:
             float: xmax の値。
         """
-        return float(self.get_line(25).split()[0])
+        return float(self.get_line(self._line_after_potential(25)).split()[0])
 
     def set_xmax_used(
         self,
@@ -1886,7 +2101,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """25 行目（xmax used in the run）を設定する。"""
-        self.set_line(25, self._fmt_number(value), auto_write=auto_write)
+        self._set_line(self._line_after_potential(25), self._fmt_number(value), auto_write=auto_write)
 
     def get_num_atoms_per_move(self) -> int:
         """
@@ -1900,7 +2115,7 @@ class RmcPotDatFixed:
             int: 移動させる原子数。
         """
         try:
-            return int(float(self.get_line(26).split()[0]))
+            return int(float(self.get_line(self._line_after_potential(26)).split()[0]))
 
         except (IndexError, ValueError):
             if self._config.rmc_num_atoms_per_move is not None:
@@ -1919,7 +2134,7 @@ class RmcPotDatFixed:
     ) -> None:
         """26 行目（number of atoms moved）を設定する。"""
         self._config.rmc_num_atoms_per_move = int(value)
-        self.set_line(26, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(26), str(int(value)), auto_write=auto_write)
 
     def get_history_buffer_size(self) -> int:
         """
@@ -1932,7 +2147,7 @@ class RmcPotDatFixed:
         Returns:
             int: バッファサイズ。
         """
-        return int(float(self.get_line(27).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(27)).split()[0]))
 
     def set_history_buffer_size(
         self,
@@ -1941,7 +2156,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """27 行目（history buffer size）を設定する。"""
-        self.set_line(27, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(27), str(int(value)), auto_write=auto_write)
 
     def get_display_update_interval(self) -> int:
         """
@@ -1950,7 +2165,7 @@ class RmcPotDatFixed:
         Returns:
             int: 表示更新の間隔。
         """
-        return int(float(self.get_line(28).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(28)).split()[0]))
 
     def set_display_update_interval(
         self,
@@ -1959,7 +2174,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """28 行目（display update interval）を設定する。"""
-        self.set_line(28, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(28), str(int(value)), auto_write=auto_write)
 
     def get_custom_move_flag(self) -> int:
         """
@@ -1968,7 +2183,7 @@ class RmcPotDatFixed:
         Returns:
             int: カスタムムーブ使用フラグ（0/1）。
         """
-        return int(float(self.get_line(29).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(29)).split()[0]))
 
     def set_custom_move_flag(
         self,
@@ -1977,7 +2192,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """29 行目（custom move flag）を設定する。"""
-        self.set_line(29, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(29), str(int(value)), auto_write=auto_write)
 
     def get_load_histogram_flag(self) -> int:
         """
@@ -1986,7 +2201,7 @@ class RmcPotDatFixed:
         Returns:
             int: 0 ならロードしない、1 ならロードする。
         """
-        return int(float(self.get_line(30).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(30)).split()[0]))
 
     def set_load_histogram_flag(
         self,
@@ -1995,7 +2210,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """30 行目（load histogram flag）を設定する。"""
-        self.set_line(30, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(30), str(int(value)), auto_write=auto_write)
 
     def get_max_atoms_per_cell(self) -> int:
         """
@@ -2004,7 +2219,7 @@ class RmcPotDatFixed:
         Returns:
             int: グリッドセル内最大原子数。
         """
-        return int(float(self.get_line(31).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(31)).split()[0]))
 
     def set_max_atoms_per_cell(
         self,
@@ -2013,7 +2228,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """31 行目（max atoms per gridcell）を設定する。"""
-        self.set_line(31, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(31), str(int(value)), auto_write=auto_write)
 
     def get_swap_settings(self) -> Tuple[int, int]:
         """
@@ -2023,7 +2238,7 @@ class RmcPotDatFixed:
             交換試行の割合と最初の原子タイプ対の許可フラグ。
             割合は整数に変換されるため、小数部は保持されない。
         """
-        toks = self.get_line(32).split()
+        toks = self.get_line(self._line_after_potential(32)).split()
         if len(toks) < 2:
             raise ValueError("32 行目は 2 つの整数が必要です。")
         return int(float(toks[0])), int(float(toks[1]))
@@ -2046,7 +2261,7 @@ class RmcPotDatFixed:
             allow_flag: 最初の原子タイプ対の許可フラグ。0 は無効、1 は有効。
             auto_write: True なら即時保存。None はインスタンス既定に従う。
         """
-        self.set_line(32, f"{int(fraction)} {int(allow_flag)}", auto_write=auto_write)
+        self._set_line(self._line_after_potential(32), f"{int(fraction)} {int(allow_flag)}", auto_write=auto_write)
 
     def get_thread_count(self) -> int:
         """
@@ -2055,7 +2270,7 @@ class RmcPotDatFixed:
         Returns:
             int: 使用スレッド数。
         """
-        return int(float(self.get_line(33).split()[0]))
+        return int(float(self.get_line(self._line_after_potential(33)).split()[0]))
 
     def set_thread_count(
         self,
@@ -2064,7 +2279,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """33 行目（スレッド数）を設定する。"""
-        self.set_line(33, str(int(value)), auto_write=auto_write)
+        self._set_line(self._line_after_potential(33), str(int(value)), auto_write=auto_write)
 
     def get_local_invariance(
         self,
@@ -2126,7 +2341,7 @@ class RmcPotDatFixed:
         values.extend(sigma)
         values.append(int(mode))
         values.extend(ratio)
-        self.set_line(line_no_1based, values, auto_write=auto_write)
+        self._set_line(line_no_1based, values, auto_write=auto_write)
 
     def get_non_periodic(
         self,
@@ -2176,7 +2391,7 @@ class RmcPotDatFixed:
             IndexError: 設定先の行が存在しない場合。
             ValueError: 球半径が有限の正の値でない場合。
         """
-        self.set_line(
+        self._set_line(
             line_no_1based,
             self._sphere_radius_values(sample_radius, recentre),
             auto_write=auto_write,
@@ -2226,7 +2441,7 @@ class RmcPotDatFixed:
         radius_comment = "sphere radius [A], recentre flag"
         # 振動振幅もスレッド数の後ろに来る。自身が識別した半径行だけを更新する。
         if len(self._lines) == radius_line and self._lines[-1].comment == radius_comment:
-            self.set_line(radius_line, values, auto_write=False)
+            self._set_line(radius_line, values, auto_write=False)
         else:
             if len(self._lines) != thread_line:
                 raise ValueError(
@@ -2286,7 +2501,7 @@ class RmcPotDatFixed:
         values = list(sigma_values)
         if not values:
             raise ValueError("sigma_values は1件以上必要です。")
-        self.set_line(line_no_1based, values, auto_write=auto_write)
+        self._set_line(line_no_1based, values, auto_write=auto_write)
 
 
 @dataclass

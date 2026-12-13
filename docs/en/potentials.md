@@ -19,6 +19,7 @@ RMC_POT can evaluate classical force fields through built-in bonded and nonbonde
 | **Custom finite-range radial pair tables** | `[ NBPOT ] / NB-TYPE = TABULATED` reads equally spaced distance–energy values. The {ref}`SHIK example <shik-zeolite>` includes a generator. Register existing files with `set_pair_potential(partials=...)`, or computed values with `tables=`. Other pair interactions can use the same format if their energy depends only on the pair type and distance. |
 | **Pretrained AENET** | `set_aenet_potential()` prepares `[ AENET ]` input. Train the model externally and use an AENET-enabled executable for evaluation. This input route is mutually exclusive with the classical potential routes. [Artrith and Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN input example <ann-input>` |
 | **ReaxFF / xreac** | Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](xreac.md) |
+| **ReaxFF / PuReMD** | The compatible RMC_POT build calls PuReMD directly when selected in the DAT. {ref}`Input and launch example <reaxff-puremd>` |
 
 ## Built-in bonded terms, Lennard–Jones, and Coulomb
 
@@ -40,13 +41,13 @@ Standard LJ and external tables are separate `NB-TYPE` choices. In v2023.1, tabu
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
-## Classical SHIK potential (free format)
+## Classical SHIK potential (fixed and free format)
 
 **Choose SHIK for oxide glasses or melts when no bond list is prescribed.** SHIK combines distance-dependent Buckingham and short-range repulsion terms with Wolf electrostatics. The bundled generator covers the four-element Na–Si–Al–O system. Crystalline zeolite frameworks and their pores require separate validation. [SHIK paper](https://doi.org/10.1063/1.5079663)
 
 The bundled `rmc_init.py` includes an external-table example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
 
-**Direct DAT editing.** Place the tables in the run directory and register them as shown below. An `IND_SIGMA_FILE` record contains the partial pair index, a weight on the scale of the table, and the filename. This excerpt shows only Si–Si (pair 1). The bundled four-type example references all ten tables in the order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
+**Direct editing of free-format DAT.** Place the tables in the run directory and register them as shown below. An `IND_SIGMA_FILE` record contains the partial pair index, a weight on the scale of the table, and the filename. This excerpt shows only Si–Si (pair 1). The bundled four-type example references all ten tables in the order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
 
 ```text
 [ NBPOT ]
@@ -75,13 +76,17 @@ Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the 
 
 ### New and continued calculations
 
-For a new calculation, call `rmc_dat.init(use_free_format=True, prefer_existing=False)`. The init script generates a fresh DAT, and `set_pair_potential(tables=...)` writes the tables. If `CHEMICAL-SYMBOLS` is unset, the species order from the CFG, as declared by `element_info` in `config.yml`, gives the DAT key and the pair references. The name `tabulate()` remains an alias for existing scripts.
+For a new calculation, use `prefer_existing=False`. Select free format with `use_free_format=True` or fixed format with `False`. The init script generates a fresh DAT, and `set_pair_potential(tables=...)` writes the tables. If `CHEMICAL-SYMBOLS` is unset, the species order from the CFG, as declared by `element_info` in `config.yml`, gives the DAT key and the pair references. The name `tabulate()` remains an alias for existing scripts.
 
-Set `prefer_existing=True` for a continuation using saved DAT settings and tables. The requested potential must match the saved `[ NBPOT ]` settings, and all referenced files must be present. Missing or mismatched settings and missing or empty table files cause an error. The continuation does not regenerate any missing table.
+Set `prefer_existing=True` for a continuation using saved DAT settings and tables. The requested potential must match either the saved free-format `[ NBPOT ]` settings or the fixed-format potential-number-`10` records, and all referenced files must be present. Missing or mismatched settings and missing or empty table files cause an error. The continuation does not regenerate any missing table.
+
+### SHIK in fixed-format DAT
+
+`set_pair_potential(tables=...)` writes the same SHIK tables for both formats. The fixed DAT stores potential number `10`, cutoff [Å], temperature [K], and table count, followed by a filename, one-based pair index, and weight for each table. Set `element_info` in `config.yml` to CFG type order and specify `cutoff=shik.cutoff`. The Python editor supports the standard fixed layout with one XRD dataset or no experimental dataset, without preceding constraint records or FNC. Use the standard executable that does not require the common-neighbor record. For an existing setup that uses SNC, select free format.
 
 ### SHIK tables and cutoffs
 
-Section 2.1 of the original paper truncates the short-range term at 8 Å and the Wolf electrostatic term at 10 Å. In the bundled example, `cutoff=shik.cutoff` writes `CUTOFF-TAB = 10` to match the last distance in the SHIK tables. Setting the DAT cutoff alone to 8 Å discards the tabulated Wolf contribution from 8 to 10 Å. With the existing tables, a setting above 10 Å still leaves the range limited to 10 Å. To change the Wolf interaction range, regenerate the tables using the new cutoff in Eq. (2) and use the same distance for `CUTOFF-TAB`. The scattering calculation uses `XMAX-FACTOR` for its distance range. [Original SHIK paper](https://doi.org/10.1063/1.5079663)
+Section 2.1 of the original paper truncates the short-range term at 8 Å and the Wolf electrostatic term at 10 Å. In the bundled example, `cutoff=shik.cutoff` writes a 10 Å DAT cutoff to match the last distance in the SHIK tables. The free-format key is `CUTOFF-TAB`. Setting the DAT cutoff alone to 8 Å discards the tabulated Wolf contribution from 8 to 10 Å. With the existing tables, a setting above 10 Å still leaves the range limited to 10 Å. To change the Wolf interaction range, regenerate the tables using the new cutoff in Eq. (2) and use the same distance for `CUTOFF-TAB`. The scattering calculation uses `XMAX-FACTOR` for its distance range. [Original SHIK paper](https://doi.org/10.1063/1.5079663)
 
 ### External tables and the acceptance test in RMC_POT
 
@@ -175,6 +180,40 @@ LJ-POW = 12
 ```
 
 Specify bonds, angles, charges, and the exclusion depth in the TOP. If the TOP uses a subset of the force-field types, match `NGR-TYPES` and both LJ rows to the count and order of the types present.
+
+(reaxff-puremd)=
+## ReaxFF trial evaluation with PuReMD
+
+See the [PuReMD implementation and reconstruction guide](puremd.md) for the C++ changes, source patch, and build and library setup. The Python/xreac worker uses a separate executable.
+
+For periodic cubic atomic systems, use the PuReMD build of RMC_POT++ v2023.1 that supports `USE-PUREMD` in the DAT. PuReMD evaluates charge equilibration and whole-cell energy for each candidate that passes the distance check. RMC_POT tests ΔU [kcal/mol] relative to the last accepted configuration with log acceptance −ΔU/(2σ²). It updates the reference energy upon final acceptance. [PuReMD numerical methods](https://doi.org/10.1137/100808599) · [ReaxFF paper](https://doi.org/10.1021/jp004368u)
+
+1. In the bundled `rmc_init.py`, select `use_free_format=True` and `prefer_existing=False`. Set `CHEMICAL-SYMBOLS` in CFG type order. This example uses a cubic periodic cell, `FNC-TYPE = NONE`, zero swap rate, and zero total charge. Disable the AENET, SHIK, and Thomas potential settings.
+2. Set the parameter file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. The PuReMD build reads the following DAT parameters. Leave `WRITE-LOG` at its default of 0 for the regular launcher.
+
+   ```ini
+   [GENERAL]
+   USE-PUREMD = 1
+   PUREMD-FILE = ffield
+   PUREMD-SIGMA = 0.10
+   PUREMD-TOTAL-CHARGE = 0
+   WRITE-LOG = 0
+   ```
+
+   An omitted key or a value of 0 uses conventional potential selection. With `WRITE-LOG = 0`, RMC_POT writes `PUREMD_TRIAL` to standard output, which `rmc.py` saves to `<basename>.log`.
+3. Set `rmc_bin` in `config.yml` to the executable built with `PUREMD=1 AGC=0` and leave `AENET` unset. Setting `AENET=0` enables AENET. Use a separate executable and DAT for AENET runs.
+
+   ```yaml
+   rmc_bin: "/path/to/rmcp_puremd_agc.exe"
+   ```
+
+   Set up the shared library environment required by this executable, then run from the working directory.
+
+   ```sh
+   python rmc.py
+   ```
+
+   `PUREMD-FILE` is relative to the working directory unless given as an absolute path. The square of `PUREMD-SIGMA` has the unit of whole-cell energy [kcal/mol]. Total charge defaults to 0 e.
 
 (reaxff-standalone)=
 ## Single-point ReaxFF evaluation with xreac

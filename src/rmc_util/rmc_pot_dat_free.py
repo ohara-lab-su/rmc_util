@@ -52,10 +52,105 @@ READ-COEFFS = 1
 """
 
 
+class RmcPotTabulatedTable:
+    """RMC_POT の固定・自由 DAT で共通の外部二体表を準備して保存する。"""
+
+    @staticmethod
+    def prepare(
+        cfg_name: str,
+        tables: Mapping[Tuple[str, str], Sequence[Tuple[float, float]]],
+        sigma: Optional[float],
+        energy_scale: Optional[float],
+        elements: Sequence[str],
+    ) -> Tuple[
+        List[Tuple[int, str, float, str]],
+        List[Tuple[Path, List[Tuple[float, float]]]],
+    ]:
+        """元素ペア別の表を DAT の部分対番号と出力先に対応付ける。
+
+        Args:
+            cfg_name: DAT の基底名。
+            tables: 辞書順の元素ペアをキーとする距離 [Å] とエネルギー [eV] の表。
+            sigma: 全ペアに共通する有限の正の重みパラメーター。
+            energy_scale: エネルギーに掛ける有限の正の倍率。
+            elements: CFG の原子タイプ順に並べた元素記号。
+
+        Returns:
+            DAT に記録する部分対の設定リストと、出力先パスおよび倍率適用後の点列を
+            組にしたリスト。
+
+        Raises:
+            ValueError: 重み、倍率、元素ペア、点の値、または構成名が不正な場合。
+        """
+        if sigma is None or not isfinite(sigma) or sigma <= 0:
+            raise ValueError("tables には有限の正数の sigma が必要です。")
+        if energy_scale is None:
+            raise ValueError("tables には energy_scale を明示してください。")
+        if not isfinite(energy_scale) or energy_scale <= 0:
+            raise ValueError("energy_scale には有限の正数を指定してください。")
+
+        dat_path = Path(f"{cfg_name}.dat")
+        if any(char.isspace() or char == "!" for char in dat_path.stem):
+            raise ValueError("表の名前に使用する cfg_name に空白や ! は指定できません。")
+
+        partials = []
+        files = []
+        for index, (left, right) in enumerate(
+            combinations_with_replacement(elements, 2),
+            start=1,
+        ):
+            pair = (left, right)
+            if left > right:
+                pair = (right, left)
+            if pair not in tables:
+                continue
+            points = [(float(r), float(u) * energy_scale) for r, u in tables[pair]]
+            if any(not isfinite(r) or not isfinite(u) for r, u in points):
+                raise ValueError(f"{pair} の表には有限の距離とエネルギーが必要です。")
+            # 表の内容が変わった場合も保存済みの .dat が参照するファイルを保つ。
+            table_id = sha256(repr(points).encode("ascii")).hexdigest()[:12]
+            filename = f"{dat_path.stem}_{left}-{right}_{table_id}.tabpot"
+            files.append((dat_path.with_name(filename), points))
+            partials.append((index, filename, sigma, "normal"))
+
+        if len(partials) != len(tables):
+            raise ValueError("tables のキーには元素名を辞書順で指定してください。")
+        return partials, files
+
+
+    @staticmethod
+    def write(
+        filename: Union[str, Path],
+        points: Sequence[Tuple[Union[int, float], Union[int, float]]],
+        *,
+        format_number: Callable[[float], str],
+        comment: str = "",
+    ) -> None:
+        """等間隔の距離とエネルギーを検証し、RMC_POT の表に書く。"""
+        values = [(float(r), float(u)) for r, u in points]
+        if len(values) < 2:
+            raise ValueError("points は 2 点以上必要です。")
+        for i in range(1, len(values)):
+            if values[i][0] <= values[i - 1][0]:
+                raise ValueError("r は単調増加で指定してください。")
+        dr = values[1][0] - values[0][0]
+        tolerance = max(abs(dr) * 1.0e-8, 1.0e-12)
+        for i in range(2, len(values)):
+            current_dr = values[i][0] - values[i - 1][0]
+            if abs(current_dr - dr) > tolerance:
+                raise ValueError(
+                    "RMC_POT tabulated potential の r は等間隔が必要です。"
+                )
+
+        lines = [str(len(values)), str(comment)]
+        lines.extend(f"{format_number(r)} {format_number(u)}" for r, u in values)
+        Path(filename).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 class RmcPotDatFree:
     """RMC_POT の自由形式 DAT を編集する。
 
-    用途別の設定メソッドに加え、``get()``、``set()``、``add()`` で
+    用途別の設定メソッドに加え、``get()``、``add()`` で
     セクション内のキーを直接操作できる。これらの直接操作はメモリ上で行い、
     ファイルへ反映するには ``write()`` を呼び出す。
 
@@ -517,7 +612,7 @@ class RmcPotDatFree:
             mode = 0
         return " ".join([str(mode)] + tokens[1:])
 
-    def set(self, section: str, key: str, value: Any, index: int = 0) -> None:
+    def _set(self, section: str, key: str, value: Any, index: int = 0) -> None:
         """指定のセクションにキーを単一の値で設定する。
 
         対象の位置まで同名のセクションを追加し、対象キーの既存値を置き換える。
@@ -648,7 +743,7 @@ class RmcPotDatFree:
     def add_section(self, section: str) -> int:
         """空のセクションをメモリ上で末尾に追加する。
 
-        追加したセクションは ``set()`` や ``add()`` で編集できる。
+        追加したセクションは専用の setter や ``add()`` で編集できる。
 
         Args:
             section: 追加するセクション名。
@@ -1326,7 +1421,7 @@ class RmcPotDatFree:
             exp_index: 全 ``[ EXP ]`` 内の 0 始まりの番号。
             read_coeffs: True は実験ファイルの右列を使用し、False は RMC_POT で計算する。
         """
-        self.set("EXP", "READ-COEFFS", int(read_coeffs), index=exp_index)
+        self._set("EXP", "READ-COEFFS", int(read_coeffs), index=exp_index)
 
     def get_exp_range(self) -> Union[Tuple[int, int], bool]:
         """最初の実験セクションの使用点範囲を取得する。
@@ -2027,6 +2122,80 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    def set_puremd_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        total_charge: float = 0.0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT で PuReMD による ReaxFF の評価を選択する。
+
+        ``[ GENERAL ]`` に選択、係数ファイル、重み、総電荷を記録する。
+        相対パスは RMC_POT を起動する作業ディレクトリを基準に読む。
+        対応版は全座標を PuReMD の C API に渡して評価する。Python 側では
+        DAT の設定だけを行う。``config.yml`` の ``rmc_bin`` に対応版を指定する。
+
+        References:
+            H. M. Aktulga, S. A. Pandit, A. C. T. van Duin, A. Y. Grama,
+            “Reactive Molecular Dynamics: Numerical Methods and Algorithmic
+            Techniques,” SIAM J. Sci. Comput. 34, C1–C23 (2012).
+            DOI: 10.1137/100808599。ReaxFF と電荷平衡の数値実装の出典。
+            ReaxFF のエネルギーと結合次数は van Duin et al. (2001)
+            DOI: 10.1021/jp004368u の式 (1)–(5)、電荷平衡は Rappé and
+            Goddard (1991) DOI: 10.1021/j100161a070 を参照。
+            RMC_POT 対応版の RMC_POT.cpp が −ΔU/(2σ²) を適用し、最終受理時
+            のみ基準エネルギーを更新する。ΔU は全系の kcal/mol。
+
+        Args:
+            enabled: True で PuReMD を使用。False で選択を解除。
+            force_field: 外部 ReaxFF 係数ファイル。省略時は保存済み DAT の値。
+            sigma: 正の重み。二乗は全系エネルギー [kcal/mol] と同じ単位。
+                省略時は保存済み DAT の値。
+            total_charge: セルの総電荷 [e]。現行の PuReMD 対応版では 0。
+            auto_write: 設定後に保存するか。None はインスタンスの既定値。
+
+        Raises:
+            ValueError: 必須項目の不足、不正なパス・重み・電荷、または設定の競合。
+        """
+        if enabled:
+            self._validate_puremd_compatibility()
+            if force_field is None:
+                filename = self._single_value("GENERAL", "PUREMD-FILE")
+            else:
+                filename = str(force_field)
+            if not filename or filename != filename.strip():
+                raise ValueError("PUREMD-FILE に係数ファイルのパスを指定してください。")
+            if any(character in filename for character in "![]\r\n\x00"):
+                raise ValueError("PUREMD-FILE に DAT の区切り文字は使えません。")
+
+            if sigma is None:
+                sigma = float(self._single_value("GENERAL", "PUREMD-SIGMA", "0"))
+            weight = float(sigma)
+            squared_weight = weight * weight
+            if weight <= 0 or squared_weight <= 0 or not isfinite(squared_weight):
+                raise ValueError("PUREMD-SIGMA は二乗が有限な正数になる値を指定してください。")
+            if float(total_charge) != 0.0:
+                raise ValueError("PUREMD-TOTAL-CHARGE は 0 を指定してください。")
+
+            self._set_value("GENERAL", "PUREMD-FILE", filename)
+            self._set_value("GENERAL", "PUREMD-SIGMA", repr(weight))
+            self._set_value("GENERAL", "PUREMD-TOTAL-CHARGE", 0)
+
+        self._set_value("GENERAL", "USE-PUREMD", int(enabled))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
+    def _validate_puremd_compatibility(self) -> None:
+        """PuReMD と併用できない入力を検出する。"""
+        for name in ("NBPOT", "BPOT", "AENET", "NOPER"):
+            if self._find_sections(name):
+                raise ValueError(f"PuReMD と [{name}] は併用できません。")
+        if self.get_swap_settings()[0] != 0:
+            raise ValueError("PuReMD を使う場合は swap を無効にしてください。")
+
     def validate_mode_configuration(
         self,
         *,
@@ -2071,6 +2240,8 @@ class RmcPotDatFree:
                 )
 
         self._validate_aenet_compatibility()
+        if self._single_value("GENERAL", "USE-PUREMD", "0").split()[:1] == ["1"]:
+            self._validate_puremd_compatibility()
 
         if not check_input_files:
             return
@@ -4032,6 +4203,8 @@ class RmcPotDatFree:
             外部表から評価した例がある。
         """
         self._validate_aenet_compatibility(adding="NBPOT")
+        if self._single_value("GENERAL", "USE-PUREMD", "0").split()[:1] == ["1"]:
+            raise ValueError("PuReMD と TABULATED は併用できません。")
         if self.get_fnc_switch() != 0:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"
@@ -4062,7 +4235,8 @@ class RmcPotDatFree:
                     "CHEMICAL-SYMBOLS または Config.element_info に"
                     "重複のない CFG の元素順を指定してください。"
                 )
-            partials, files = self._set_pair_potential_prepare_tables(
+            partials, files = RmcPotTabulatedTable.prepare(
+                self._cfg_name,
                 tables,
                 sigma,
                 energy_scale,
@@ -4186,66 +4360,6 @@ class RmcPotDatFree:
             f"partials={len(partials)}, cutoff={cutoff_value}"
         )
 
-    def _set_pair_potential_prepare_tables(
-        self,
-        tables: Mapping[Tuple[str, str], Sequence[Tuple[float, float]]],
-        sigma: Optional[float],
-        energy_scale: Optional[float],
-        elements: Sequence[str],
-    ) -> Tuple[
-        List[Tuple[int, str, float, str]],
-        List[Tuple[Path, List[Tuple[float, float]]]],
-    ]:
-        """元素ペア別の表を DAT の部分対番号と出力先に対応付ける。
-
-        Args:
-            tables: 辞書順の元素ペアをキーとする距離 [Å] とエネルギー [eV] の表。
-            sigma: 全ペアに共通する有限の正の重みパラメーター。
-            energy_scale: エネルギーに掛ける有限の正の倍率。
-            elements: CFG の原子タイプ順に並べた元素記号。
-
-        Returns:
-            DAT に記録する部分対の設定リストと、出力先パスおよび倍率適用後の点列を
-            組にしたリスト。
-
-        Raises:
-            ValueError: 重み、倍率、元素ペア、点の値、または構成名が不正な場合。
-        """
-        if sigma is None or not isfinite(sigma) or sigma <= 0:
-            raise ValueError("tables には有限の正数の sigma が必要です。")
-        if energy_scale is None:
-            raise ValueError("tables には energy_scale を明示してください。")
-        if not isfinite(energy_scale) or energy_scale <= 0:
-            raise ValueError("energy_scale には有限の正数を指定してください。")
-
-        dat_path = Path(f"{self._cfg_name}.dat")
-        if any(char.isspace() or char == "!" for char in dat_path.stem):
-            raise ValueError("表の名前に使用する cfg_name に空白や ! は指定できません。")
-
-        partials = []
-        files = []
-        for index, (left, right) in enumerate(
-            combinations_with_replacement(elements, 2),
-            start=1,
-        ):
-            pair = (left, right)
-            if left > right:
-                pair = (right, left)
-            if pair not in tables:
-                continue
-            points = [(float(r), float(u) * energy_scale) for r, u in tables[pair]]
-            if any(not isfinite(r) or not isfinite(u) for r, u in points):
-                raise ValueError(f"{pair} の表には有限の距離とエネルギーが必要です。")
-            # 表の内容が変わった場合も保存済みの .dat が参照するファイルを保つ。
-            table_id = sha256(repr(points).encode("ascii")).hexdigest()[:12]
-            filename = f"{dat_path.stem}_{left}-{right}_{table_id}.tabpot"
-            files.append((dat_path.with_name(filename), points))
-            partials.append((index, filename, sigma, "normal"))
-
-        if len(partials) != len(tables):
-            raise ValueError("tables のキーには元素名を辞書順で指定してください。")
-        return partials, files
-
     def clear_pair_potential(
         self,
         *,
@@ -4296,24 +4410,12 @@ class RmcPotDatFree:
         Raises:
             ValueError: 点数が不足しているか、距離が昇順かつ等間隔でない場合。
         """
-        values = [(float(r), float(u)) for r, u in points]
-        if len(values) < 2:
-            raise ValueError("points は 2 点以上必要です。")
-        for i in range(1, len(values)):
-            if values[i][0] <= values[i - 1][0]:
-                raise ValueError("r は単調増加で指定してください。")
-        dr = values[1][0] - values[0][0]
-        tolerance = max(abs(dr) * 1.0e-8, 1.0e-12)
-        for i in range(2, len(values)):
-            current_dr = values[i][0] - values[i - 1][0]
-            if abs(current_dr - dr) > tolerance:
-                raise ValueError(
-                    "RMC_POT tabulated potential の r は等間隔が必要です。"
-                )
-
-        lines = [str(len(values)), str(comment)]
-        lines.extend(f"{cls._fmt_number(r)} {cls._fmt_number(u)}" for r, u in values)
-        Path(filename).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        RmcPotTabulatedTable.write(
+            filename,
+            points,
+            format_number=cls._fmt_number,
+            comment=comment,
+        )
 
     # ------------------------------------------------------------------
     # RMC_POT tag 名に合わせた高水準 alias

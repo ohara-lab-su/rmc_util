@@ -20,7 +20,7 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 
 ## 古典ポテンシャル
 
-- `rmc_util.potential_shik.ShikPotential.make_potential()` は SHIK の距離–エネルギー表を生成します。`rmc_util.potential.ShikPotential` は従来の import パスです。
+- `rmc_util.potential_shik.ShikPotential.make_potential()` は SHIK の距離–エネルギー表を生成します。
 - `rmc_util.potential_reaxff.ReaxffPotential` の `evaluate_cfg()` と `evaluate()` は全系エネルギーと部分電荷を返します。 [`rmc_util.runners.reaxff_worker`](../xreac.md)
 - `rmc_util.potential_thomas.ThomasPotential` は `make_bonds_from_cfg()` で周期結合表を作り、`from_cfg()` または `from_file()` で力場型を割り当てます。`make_potential()` は TOP と LJ の設定を用意します。
 
@@ -64,7 +64,6 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `load()`（定義行 263）
   - `write()`（定義行 295）
   - `get_line()`（定義行 314）
-  - `set_line()`（定義行 328）
   - `insert_line()`（定義行 358）
   - `remove_line()`（定義行 382）
   - `set_element_info()`（定義行 447）
@@ -183,7 +182,6 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `create_dat_file()`（定義行 173）
   - `load()`（定義行 243）
   - `write()`（定義行 299）
-  - `set()`（定義行 501）
   - `add()`（定義行 520）
   - `get()`（定義行 539）
   - `get_all()`（定義行 561）

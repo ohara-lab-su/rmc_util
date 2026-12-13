@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-util"
-version = "0.2.1"
+version = "0.2.2"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
@@ -84,16 +84,28 @@ rmc_util = "rmc_util.install:main"
     "README.ja.md",
     "README_xreac.md",
     "README_xreac.ja.md",
+    "README_PuReMD.md",
+    "README_PuReMD.en.md",
     "CHANGELOG.md",
     "CHANGELOG.ja.md",
     "pyproject.toml",
 ]
-"share/rmc_util/example" = ["example/test_reaxff_worker.py"]
+"share/rmc_util/example" = [
+    "example/test_reaxff_worker.py",
+    "example/rmc_init_AO40_puremd_weighted.py",
+]
 "share/rmc_util/reproduction/xreac" = [
     "reproduction/xreac/rmc_pot-2023.1.patch",
     "reproduction/xreac/original.sha256",
     "reproduction/xreac/compatible.sha256",
     "reproduction/xreac/rmc_util.sha256",
+]
+"share/rmc_util/reproduction/puremd" = [
+    "reproduction/puremd/rmc_pot-2023.1.patch",
+    "reproduction/puremd/original.sha256",
+    "reproduction/puremd/compatible.sha256",
+    "reproduction/puremd/env_puremd.sh",
+    "reproduction/puremd/build_puremd.sh",
 ]
 "share/rmc_util/docs" = ["docs/index.md"]
 "share/rmc_util/docs/ja" = ["docs/ja/*.md"]

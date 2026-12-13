@@ -8,11 +8,13 @@ This module provides section- and keyword-based access to free-format RMC_POT DA
 
 ## Class `RmcPotDatFree`
 
-`RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Settings can be changed through the standard getters and setters or through the free-format-specific `get()`, `set()`, and `add()` operations.
+`RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Settings can be changed through the standard getters and setters or through the free-format-specific `get()` and `add()` operations.
 
 Direct key edits are in memory until `write()` is called. The getters describe what this class returns for missing keys. At calculation time, absent DAT keys use the defaults of the RMC_POT version being run.
 
 See the [build guide](../guide/installation.md#rmc-pot-build-options) for the executable that supports advanced geometric constraints.
+
+`set_puremd_potential(enabled=True, *, force_field=None, sigma=None, total_charge=0.0, auto_write=None)` writes the `[GENERAL]` parameters read by the C++ build. Supply the force field in an external file. Total charge is 0 e and σ² is in kcal/mol. [Setup and reconstruction](../puremd.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
@@ -33,12 +35,6 @@ Read the DAT file selected by `cfg_name`. Returns `True` when the file is loaded
 ### `write(self, out_name: Optional[str]=None)`
 
 Write the current free-format data to `<out_name>.dat`, or to the current `cfg_name` when omitted. The editor reloads the file it wrote. Saving to an alternate basename keeps the existing default destination.
-
-### `set(self, section: str, key: str, value: Any, index: int=0)`
-
-Defined at line 520.
-
-Sets a single value in the specified zero-based occurrence of the section, creating sections as needed. Call `write()` to save low-level edits.
 
 ### `add(self, section: str, key: str, value: Any, index: int=0)`
 

@@ -10,8 +10,9 @@ class ShikPotential:
 
     距離を 0.01 Å 刻みで評価する。最初の点は 0.01 Å、最後は
     Wolf 型静電項の打ち切り距離 10.0 Å。短距離項は 8.0 Å 未満で評価する。
-    表は ``RmcPotDatFree.set_pair_potential(tables=..., cutoff=shik.cutoff)``
-    に渡し、RMC_POT の ``CUTOFF-TAB`` を表の終点と揃える。既定の表のまま
+    表は ``RmcPotDat.set_pair_potential(tables=..., cutoff=shik.cutoff)``
+    に渡す。固定形式は番号 10、自由形式は ``NB-TYPE = TABULATED`` を使う。
+    DAT のカットオフを表の終点と揃える。既定の表のまま
     DAT 側だけを 8 Å にすると、8 Å 以上に残る Wolf 項が切り捨てられる。
     Wolf 項の打ち切り距離を変更する場合は、式 (2) の打ち切り距離を
     新しい値にして表を再生成し、DAT に同じ距離を指定する。

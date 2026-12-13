@@ -26,6 +26,10 @@ if dat.load():
 
 既定の `auto_write=True` は設定を即時に保存します。`False` では、新規ファイルも明示的な `write()` で保存します。保存後は書き出した DAT が同じオブジェクトの編集内容に反映されます。
 
+固定形式では `set_puremd_potential()` による有効化で警告し、DAT は変更しません。PuReMD の入力には自由形式を選択します。 [設定と復元手順](../puremd.md)
+
+対応する標準固定形式では `set_pair_potential()` がポテンシャル番号 `10` とその参照レコードを処理します。 [対象の書式と設定例](../potentials.md)
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True)`
 
 config インスタンスを与えると、_cfg_name はいらない
@@ -34,7 +38,7 @@ Args:
     config (Config): 全てのインスタンが同じ Config()
     logger (XLogger): 全てインスタンスが同じ XLogger()
     cfg_name (str): xxxx.dat の絶対パス、基本名前（拡張子は付けない）
-    auto_write (bool): True の場合 set_* / set_line で即時書き出し
+    auto_write (bool): True の場合 set_* で即時書き出し
 
 ### `set_cfg_name(self, cfg_name: str)`
 
@@ -69,19 +73,6 @@ Args:
 
 Returns:
     値（文字列）
-
-### `set_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, auto_write: Optional[bool]=None)`
-
-任意行の値部分を更新（コメントは保持）。
-
-Args:
-    line_no_1based (int): 1 始まりの行番号
-    value: 置換値（数値/数値列/真偽/文字列）
-    auto_write (bool): True 指定で即時保存。None の場合はインスタンス既定(self._auto_write)に従う。
-
-Raises:
-    IndexError: 行番号が範囲外
-    ValueError: 真偽解釈など不正値
 
 ### `insert_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, comment: str='', auto_write: Optional[bool]=None)`
 
@@ -1124,7 +1115,6 @@ Raises:
 | `load()` | 263 | ファイルを読み込んで内部行リストを構築。 |
 | `write()` | 295 | 現在の内容を書き出す (.dat は自動付加される) |
 | `get_line()` | 314 | 任意行の値部分を返す（コメントは含めない） |
-| `set_line()` | 328 | 任意行の値部分を更新（コメントは保持）。 |
 | `insert_line()` | 358 | fixed format の指定物理行へ1行挿入する。 |
 | `remove_line()` | 382 | fixed format の指定物理行を削除する。 |
 | `set_element_info()` | 447 | 固定形式には元素記号を保持する欄がないため設定できない。 |
@@ -1273,17 +1263,6 @@ Raises:
 | `line_no_1based` | `int` |
 
 戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_fixed(10).py:311`。
-
-### `RmcPotDatFixed.set_line`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `line_no_1based` | `int` |
-| `value` | `Union[str, int, float, Sequence[Union[int, float]], bool]` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:325`。
 
 ### `RmcPotDatFixed.insert_line`
 
