@@ -2,6 +2,34 @@
 
 更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.1` の公開準備中。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
+## PuReMD 直接連携の追加記録（2026-12-13）
+
+[README_PuReMD.md](README_PuReMD.md) を zeolite、rmc_util、rmcpot の各直下に同一内容で置き、以後も三者の SHA-256 を照合する。既存の xreac 連携を比較用に残し、rmcpot の別ツリー `v2023.1_PuReMD/Source` で直列 libpuremd の C API を呼ぶ。rmc_util の Python 実装と配布設定に変更はない。新規 DAT の生成と `config.yml` の `rmc_bin` を既存の仕組みで扱う。
+
+初期確認は C++14 構文、CMake 構成、Makefile ドライラン、S3 の型対応を含む模擬 API 試験。2026-12-13、zaiene-hpcs2024 で PuReMD `7276c1545a029ae438f0a6bbc2f4a2147822695c` の公開 ZIP を `~/pubRemod/` に保存。旧案のホーム直下の取得先は使用せず、同フォルダ内の `PuReMD-<コミットID>/` で直列 libpuremd.so をビルドした。Mac の対応版から 49 ファイルを rsync し、照合後に `~/rmcpot/v2023.1_PuReMD/Source/` で `make -j2 AGC=0` を実行。`rmcp_puremd_agc.exe` のリンク先実体、6 関数、未解決シンボルなしを確認。実環境は Intel MKL 2023.2.0 を自動検出し、LD_LIBRARY_PATH がない場合は MKL 3 本が欠落する。再確認は README_PuReMD.md の 4.2、4.4 の共有ライブラリ検査、4.7 を使う。S3 の実読込、電荷、A→B→A の ΔU、棄却時の基準保持、所要時間は未確認。RMC 計算は未実施。
+
+同日、公開版を再調査した。GitHub Releases は0件、タグ v1.0-rc1 は2019年の候補版で、連携に必要な C API のうち4関数を公開ヘッダーに宣言していない。確認時の main 先頭 7276c154（タグなし）を再採用した。両方ともパッケージ表示は 1.0。zaiene-hpcs2024 の ~/pubRemod/ を空にして再取得・再ビルドし、ZIP、展開ファイル一覧、共有ライブラリの SHA-256 と既存実行ファイルのリンクを再確認した。選定根拠と確認先は README_PuReMD.md 記録4の第4節、ビルド記録は同機の ~/pubRemod/README.md。
+
+続いて記録5で版別リンクを採用。zaiene-hpcs2024 の ~/rmcpot/v2023.1_PuReMD/Source で make -B -j2 AGC=0 を実行した。ヘッダー、-L、DT_RPATH は ~/pubRemod/v7276c1545 以下。current を切り替えても実行ファイルはこの版を使う。ログは ../build-v7276c1545.log。実行ファイルの SHA-256 と再検査方法は README_PuReMD.md 第4.6–4.7節と第5節を参照。RMC 計算は未実施。
+
+記録6で実エネルギーを確認。zaiene-hpcs2024 の ~/pubRemod/10_puremd/ に初回の12生成（10試行・5受理）、比較プログラム、compare.log、再現手順 10_puremd_README.md を保存。S3、モデル2の同一座標で両終点と4元素の変位を比較し、ΔU の最大差は 6.08×10⁻⁷ kcal/mol。両実装で vdW 方式混在の警告あり。検査対象と残る項目は README_PuReMD.md 第5節を参照。
+
+記録7で試験記録を整理。~/pubRemod/10_puremd/10_puremd_README.md に、係数と照合値、両系の座標・総電荷・セル、9原子と1,512原子の全11評価、xreac の初回失敗と完了、PuReMD の12生成、再実行手順を集約。comparison.sha256 は係数と両ランの入力・ログなど23ファイルを対象とする。
+
+記録10で RMC_POT の PuReMD 対応版に `PUREMD_TRIAL` を追加。Mac の `v2023.1_PuReMD/Source/RMC_POT.cpp` を変更し、zaiene-hpcs2024 へ同期して `v7276c1545` 固定で再ビルドした。~/pubRemod/11_puremd_trace の2ラン各12生成で、棄却16件では基準エネルギーの保持、受理8件では候補値への更新を照合。XRD 側を強めた試験ではエネルギー判定通過後の棄却と次試行への基準値引継ぎも確認した。実行条件、全ログ、照合手順は試験ディレクトリの 11_puremd_trace_README.md と README_PuReMD.md 第5節に記録。
+
+記録12で PuReMD の起動表示を修正し、係数パス、sigma、総電荷を実際の設定値から表示するよう変更した。Mac から zaiene-hpcs2024 に2ファイルを同期し、全49ファイルを照合した。差分のビルド・実行はまだ行っていない。詳細は README_PuReMD.md 第5節。
+
+記録13で連携実装者 K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) を RMC_POT 側の該当コードと README に明記。起動設定と初期 U をコンソールと有効な RMC ログへ同じ書式で出す。Mac から同期した後、HPC 2024 で `v7276c1545` 固定版をリンクした。再現条件、ビルドログ、ハッシュは README_PuReMD.md 第5節と rmcpot 対応版 Source の専用 README を参照。RMC 起動は未実施。
+
+記録14で記録13の実行ファイルを zaiene-hpcs2024 の `~/pubRemod/12_puremd_startup/` で12生成した。係数パス、sigma、総電荷、初期 U の標準出力・RMCログの一致と、初期 U が試行1の基準になることを確認。原版 v2023.1 からのパッチ、適用後49ソースの照合、環境、入力とログを専用READMEとともに同フォルダに保存した。
+
+記録15で PuReMD のC++アダプターを `reset2` 再利用に変更。固定版で外挿次数を両方5にし、各QEqをゼロ初期値から開始する。既定の再利用ではモデル2の最大ΔU差が0.00463181 kcal/mol、ゼロ初期値では出力精度で0。HPCへ同期してビルドし12生成を検証。ソースの根拠、パッチ、実測、限界は `zaiene-hpcs2024:~/pubRemod/13_puremd_reset2/13_puremd_reset2_README.md`。
+
+記録16で原版とPuReMD対応版のMakefile、オプションごとの機能、DATと評価器の関係を照合。2024で代表構文と依存を確認した。`I32=0` は現状8バイト、AGC+AENETでは原版と対応版とも `histnew.bns` エラー。PuReMD対応版は常時 `_PUREMD` でDATからLJ・TABULATED・ANNに切替不可。NOPERではPuReMD初期化が停止する。機能別の根拠・制限・再現手順は README_PuReMD.md 第5節。計算やソース変更は未実施。
+
+記録17でPuReMDの組込みをMakefileの `PUREMD=1/0`、計算ごとの選択を自由形式DATの `[GENERAL]` に置く `USE-PUREMD = 1` に分離した。設定を省略した既存DATでは従来評価器が選ばれる。rmc_utilは既存の `rmc_dat.set("GENERAL", "USE-PUREMD", 1)` で新規DATを生成できる。Macの対応版5ファイルをHPC 2024へ同期し、通常、PuReMDなし、AGC＋AENET＋I32併用を別名でビルド・リンクした。I32は実際の `longint` が4バイト、無指定は8バイト。ANNの数値評価および新しい実行ファイルでのRMCは未実施。手順・差分・依存は [README_PuReMD.md](README_PuReMD.md) の記録17、HPCの証跡は `~/rmcpot/v2023.1_PuReMD/build-datselect/`。
+
 ## v0.2.1 の ReaxFF 評価器と RMC_POT の rmc_util 対応版
 
 [rmc_util の開発記録](README_xreac.ja.md) に候補選定、関連3パッケージの座標処理、実装式、入力と起動、C++ 4ファイルの変更、判定と検証範囲を集約。日英 Pages は対応する原稿を include する。[復元用差分](reproduction/xreac/rmc_pot-2023.1.patch) と原版・対応版・Python の SHA-256 一覧を `reproduction/xreac/` に置く。Python は 0.2.1 の評価器・worker・試験例と TOML の実ファイルを用いる。Git 除外の `work/README_xreac_reproduction.md` は配布設定と式番号を修正する前の記録。復元には日英手順書の第2節と同一版の配布物を使う。調査と検証の原資料は zeolite の `zeolite_force_field_review/README_xreac.md` に保存。実装更新時は双方の版と差分を再照合する。C++ 側の変更は `rmc_util` の実装記録に含む。対応版のソースは `v2023.1_xreac_server/Source` にあり、現時点では原版と別管理。C 版の作成後に予定する公開・マージと Python パッケージの版管理を区別する。論文と補足・係数は zeolite 側で保管し、日英の解説には書誌情報と原典へのリンクを記載する。
