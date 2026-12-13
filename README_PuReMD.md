@@ -1,7 +1,7 @@
 # RMC_POT++ v2023.1 with PuReMD
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/rmc_util/en/puremd.html)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/rmc_util/ja/puremd.html)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](./README_PuReMD.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](./README_PuReMD.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/puremd.html)
@@ -9,7 +9,7 @@
 
 2026-12-13 · `v2023.1_PuReMD` · `rmc_util 0.2.2`
 
-[Detailed Japanese build history and logs](README_PuReMD.md)
+[Detailed Japanese build history and logs](README_PuReMD.ja.md)
 
 ## What this release implements
 
@@ -81,7 +81,7 @@ Set `RMC_FILES` to the absolute path of the installed `share/rmc_util` or the so
 )
 ```
 
-The recorded Linux environment is zaiene-hpcs2024, AlmaLinux 8.7 x86_64, GCC/G++ 8.5.0, GNU Make 4.2.1, and Intel oneAPI MKL 2023.2.0. The build also uses Autoconf, Automake, Libtool, zlib development headers, `curl`, `unzip`, `readelf`, `ldd`, and `sha256sum`. PuReMD is pinned to public commit **7276c1545a029ae438f0a6bbc2f4a2147822695c**, after `v1.0-rc1`. This version provides the serial C API needed for `setup2`, `reset2`, and energy and charge retrieval. The local symlink `v7276c1545` resolves to that commit. The [detailed Japanese verification record](README_PuReMD.md) covers release identification and existing installations.
+The recorded Linux environment is zaiene-hpcs2024, AlmaLinux 8.7 x86_64, GCC/G++ 8.5.0, GNU Make 4.2.1, and Intel oneAPI MKL 2023.2.0. The build also uses Autoconf, Automake, Libtool, zlib development headers, `curl`, `unzip`, `readelf`, `ldd`, and `sha256sum`. PuReMD is pinned to public commit **7276c1545a029ae438f0a6bbc2f4a2147822695c**, after `v1.0-rc1`. This version provides the serial C API needed for `setup2`, `reset2`, and energy and charge retrieval. The local symlink `v7276c1545` resolves to that commit. The [detailed Japanese verification record](README_PuReMD.ja.md) covers release identification and existing installations.
 
 The example below uses a new library directory and keeps the original archive and source checksum manifest in `~/pubRemod/`.
 
@@ -114,12 +114,32 @@ The example below uses a new library directory and keeps the original archive an
 Select `use_free_format=True`, `prefer_existing=False`, and CFG-ordered `CHEMICAL-SYMBOLS` in `rmc_init.py`. Use `FNC-TYPE=NONE`, zero swap rate, total charge 0 e, and select PuReMD as the sole potential. The example uses the verification weight of `sigma=0.10`.
 
 ```python
+rmc_dat.init(use_free_format=True, prefer_existing=False)
+rmc_dat.set_element_info(config.element_info)
 rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
 ```
 
+The resulting free-format DAT contains these entries.
+
+```ini
+[GENERAL]
+USE-PUREMD = 1
+PUREMD-FILE = ffield
+PUREMD-SIGMA = 0.10
+PUREMD-TOTAL-CHARGE = 0
+```
+
+On the reference HPC host, set the launcher configuration as follows.
+
+```yaml
+rmc_bin: /home/hpc/rmcpot/v2023.1_PuReMD/Source/rmcp_puremd_agc.exe
+```
+
+With `WRITE-LOG=0`, the launcher saves the trial trace from standard output. For a new run, prepare the CFG and experimental inputs in advance and keep binary checkpoints from previous runs outside the run directory. A positive `RUN-TIME` is a duration in minutes. A negative value specifies a generated-move count.
+
 Check `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` in the generated DAT. A relative `PUREMD-FILE` path resolves from the run directory. Set `rmc_bin` in `config.yml` to the absolute path of `rmcp_puremd_agc.exe`, source `~/pubRemod/env_puremd.sh` for the shared-library environment, and launch with `python rmc.py`. [DAT and input examples](https://ohara-lab-su.github.io/rmc_util/en/potentials.html#reaxff-puremd)
 
-Earlier builds ran same-coordinate comparisons against xreac, a 12-generated-move trial, and a check that rejection preserves the reference U. Verification of the current DAT route covers input generation and reloading, compilation on HPC, and dynamic linking. Trial execution with the current executable and accuracy of inferred structures remain unverified. Conditions and numerical results are in Section 5 of the [detailed Japanese verification record](README_PuReMD.md).
+Earlier builds ran same-coordinate comparisons against xreac, a 12-generated-move trial, and a check that rejection preserves the reference U. Verification of the current DAT route covers input generation and reloading, compilation on HPC, and dynamic linking. Trial execution with the current executable and accuracy of inferred structures remain unverified. Conditions and numerical results are in Section 5 of the [detailed Japanese verification record](README_PuReMD.ja.md).
 
 ## Build and verification history
 
