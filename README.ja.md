@@ -193,7 +193,7 @@ xreac では単一配置を Python で評価できます。試行ごとの評価
 
 **PuReMD による ReaxFF。** RMC_POT の C++ が PuReMD を直接呼びます。`rmc_util` は入力と起動を担当します。 [C++ の変更・復元](docs/ja/puremd.md)
 
-`rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。自由形式 DAT の `[GENERAL]` に `USE-PUREMD`、`PUREMD-FILE`、`PUREMD-SIGMA`、`PUREMD-TOTAL-CHARGE` を書きます。`rmc_bin` に対応する実行ファイルを指定し、`python rmc.py` で起動します。 [入力ガイド](docs/ja/potentials.md#reaxff-puremd) · [C++ 連携と検証記録](README_PuReMD.md) · [英語版](README_PuReMD.en.md)
+`rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。自由形式 DAT の `[GENERAL]` に `USE-PUREMD`、`PUREMD-FILE`、`PUREMD-SIGMA`、`PUREMD-TOTAL-CHARGE` を書きます。`rmc_bin` に対応する実行ファイルを指定し、`python rmc.py` で起動します。 [入力ガイド](docs/ja/potentials.md#reaxff-puremd) · [C++ 連携と検証記録](README_PuReMD.ja.md) · [英語版](README_PuReMD.md)
 
 SHIK は固定・自由形式のどちらでも `set_pair_potential()` を使います。固定形式は番号 `10` と表の参照レコードを出力します。以下のタグ形式の記述は自由形式に対応します。周期系で、用途に合わせて次の設定を選びます。
 

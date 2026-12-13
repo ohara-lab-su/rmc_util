@@ -1,7 +1,7 @@
 # RMC_POT++ v2023.1 と PuReMD の直接連携
 
-[![en](https://img.shields.io/badge/lang-en-red.svg)](https://ohara-lab-su.github.io/rmc_util/en/puremd.html)
-[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://ohara-lab-su.github.io/rmc_util/ja/puremd.html)
+[![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README_PuReMD.md)
+[![ja](https://img.shields.io/badge/lang-ja-yellow.svg)](https://github.com/ohara-lab-su/rmc_util/blob/main/README_PuReMD.ja.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-ohara--lab--su%2Frmc_util-181717?logo=github)](https://github.com/ohara-lab-su/rmc_util/)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/puremd.html)
@@ -15,7 +15,7 @@
 
 記録17では、既存 DAT の既定を従来の評価器とし、各入力で `USE-PUREMD` によって PuReMD を選べるようにした。当時の3構成のビルドとリンクは第5節に記録している。12生成の試験は先行バイナリでの実測。現行の自由形式 DAT 経路は、入力の生成・再読込と HPC でのビルド・動的リンクまでを確認している。
 
-この文書を zeolite、rmc_util、rmcpot の各ルートに同名・同内容で置く。変更時は三つを一緒に更新し、`shasum -a 256 README_PuReMD.md` の値を照合する。ソースの版、差分、係数、実行条件、実測と未確認事項を一組として残す。ローカルの論文 PDF、係数、実験ファイル、実行ファイルはこの文書に同梱しない。
+日本語の共有文書は rmc_util の `README_PuReMD.ja.md`、zeolite と rmcpot の `README_PuReMD.md`。変更時は三つを一緒に更新し、SHA-256 を照合する。英語版は rmc_util の `README_PuReMD.md`。ソースの版、差分、係数、実行条件、実測と未確認事項を一組として残す。ローカルの論文 PDF、係数、実験ファイル、実行ファイルはこの文書に同梱しない。
 
 ## 1. 目的と選定の経緯
 
@@ -392,7 +392,7 @@ echo 'Verified PuReMD linkage'
 
 ### 4.8 rmc_util からの使い方
 
-周期立方セル、交換率0、総電荷0 e の原子系を用意する。RMC_POT は `PUREMD=1 AGC=0` の PuReMD 対応版を使う。`config.yml` の `rmc_bin` には実行ファイルを指定する。
+周期立方セル、交換率0、総電荷0 e の原子系を用意する。RMC_POT は `build_rmc_pot.sh` が生成する PuReMD 対応版を使う。`config.yml` の `rmc_bin` には実行ファイルを指定する。
 
 ```yaml
 rmc_bin: /home/hpc/rmcpot/v2023.1_PuReMD/Source/rmcp_puremd_agc.exe
@@ -425,6 +425,8 @@ PUREMD-TOTAL-CHARGE = 0
 作業ディレクトリで `source ~/pubRemod/env_puremd.sh` の後、`python rmc.py` を起動する。`WRITE-LOG` が既定の0なら、試行記録は標準出力を経由して `rmc.py` のログへ入る。過去の検証記録にある `RMC_PUREMD_*` は、当時の実行ファイルで使った入力方式。
 
 ## 5. 検証記録と次の判定
+
+この節には初期実装から記録17までの検証を時系列で残す。行番号、ビルドオプション、実行ファイル、入出力は各記録の時点に対応する。
 
 **今回確認した範囲**　原版複製直後に全ファイルの一致を確認。編集後、原版との差は Source の4ファイル。PuReMD の参照版が公開している `puremd.h` と `reax_types.h` の内容で連携部の C++14 構文を確認した。CLion 用 CMake の構成、Makefile の `make -n AGC=0` のコンパイル・リンク手順、外部依存が未設定の場合の停止を確認した。
 

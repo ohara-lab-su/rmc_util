@@ -85,7 +85,7 @@ rmc_util = "rmc_util.install:main"
     "README_xreac.md",
     "README_xreac.ja.md",
     "README_PuReMD.md",
-    "README_PuReMD.en.md",
+    "README_PuReMD.ja.md",
     "CHANGELOG.md",
     "CHANGELOG.ja.md",
     "pyproject.toml",

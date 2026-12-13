@@ -179,7 +179,7 @@ Run `make AGC=0` in `v2023.1_xreac_server/Source`. Set `rmc_bin` to the absolute
 
 **ReaxFF with PuReMD.** RMC_POT calls PuReMD directly from C++. `rmc_util` prepares inputs and runs the executable. [C++ implementation and reconstruction](docs/en/puremd.md)
 
-Set the coefficient file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. Free-format DAT stores `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` under `[GENERAL]`. Set `rmc_bin` to the compatible executable and start with `python rmc.py`. [Input guide](docs/en/potentials.md#reaxff-puremd) · [PuReMD build and verification](README_PuReMD.en.md)
+Set the coefficient file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. Free-format DAT stores `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` under `[GENERAL]`. Set `rmc_bin` to the compatible executable and start with `python rmc.py`. [Input guide](docs/en/potentials.md#reaxff-puremd) · [PuReMD build and verification](README_PuReMD.md)
 
 SHIK uses `set_pair_potential()` in both formats. Fixed format writes potential number `10` and the positional table records. The section names below refer to free format.
 
