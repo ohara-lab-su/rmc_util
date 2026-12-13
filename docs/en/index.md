@@ -19,12 +19,15 @@ Version 0.1.27 defaults to CIF atom-site order for element blocks when convertin
 
 [Structure conversion](guide/installation.md#structure-conversion) · {ref}`X-ray setup examples <xray-weights>` · [FNC setup](guide/constraints.md#fnc-dat-api) · [Non-periodic calculations](guide/input.md#noper-calculation)
 
+**v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](xreac.md)
+
 ```{toctree}
 :maxdepth: 2
 
 User Guide <guide/index>
 Tutorial <tutorial/index>
 Classical potentials <potentials>
+xreac selection, implementation and reproduction <xreac>
 API Reference <api/index>
 RMC Theory and File Formats <reference/index>
 ```

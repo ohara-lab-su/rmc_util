@@ -1,6 +1,33 @@
 # RMC_Util 開発引継書
 
-更新日 2026-12-11。作業ツリーの配布メタデータは `0.1.28`。比較基準はローカルタグ `v0.1.27`（`07b0bf6`）、作業ツリーの HEAD は `7783ba1`。v0.1.28 のコミット・タグ作成・公開は未実施。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.1` の公開準備中。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
+
+## v0.2.1 の ReaxFF 評価器と RMC_POT の rmc_util 対応版
+
+[rmc_util の開発記録](README_xreac.ja.md) に候補選定、関連3パッケージの座標処理、実装式、入力と起動、C++ 4ファイルの変更、判定と検証範囲を集約。日英 Pages は対応する原稿を include する。[復元用差分](reproduction/xreac/rmc_pot-2023.1.patch) と原版・対応版・Python の SHA-256 一覧を `reproduction/xreac/` に置く。Python は 0.2.1 の評価器・worker・試験例と TOML の実ファイルを用いる。Git 除外の `work/README_xreac_reproduction.md` は配布設定と式番号を修正する前の記録。復元には日英手順書の第2節と同一版の配布物を使う。調査と検証の原資料は zeolite の `zeolite_force_field_review/README_xreac.md` に保存。実装更新時は双方の版と差分を再照合する。C++ 側の変更は `rmc_util` の実装記録に含む。対応版のソースは `v2023.1_xreac_server/Source` にあり、現時点では原版と別管理。C 版の作成後に予定する公開・マージと Python パッケージの版管理を区別する。論文と補足・係数は zeolite 側で保管し、日英の解説には書誌情報と原典へのリンクを記載する。
+
+### 0.2.1 の配布・復元の照合
+
+- 通常の配布は `pyproject.toml` で管理する。wheel では `share/rmc_util/` に日英の README、専用手順書、CHANGELOG、Pages 原稿、TOML、`example/test_reaxff_worker.py` と `reproduction/xreac/` を配置する。Python 3.6 用の直接セットアップは従来の雛形配置専用。新しい配布ファイルは `scripts/` の外にあり、CLI の選択対象には入らない。
+- macOS 上の作業コピーで Python 3.12.11、setuptools 80.10.2 により sdist を作り、その展開先から wheel を作成。隔離 prefix に依存追加なしで導入し、両配布物の文書・試験例・復元資材等121件を原稿と照合した。PDF と係数は両配布物ともゼロ。CLI の一覧、個別配置、残り9件の一括配置、全10件のスキップと強制上書きを確認した。
+- 各配布物の差分を別々の v2023.1 Linux 配布原版のコピーに適用し、対応版の C++・Makefile 4件が作業ツリーとバイト単位で一致。Python は v0.2.0 のコピーに両配布物からそれぞれ3件と TOML を反映し、`src/`・`scripts/`・`example/` と TOML を照合した。日英 Pages を隔離先で生成し、警告は変更前と同じ英語40件、日本語41件。今回の確認では C++ の再ビルド、worker のエネルギー評価、RMC 計算を行っていない。
+- 次版で評価器、worker、試験例または TOML を変更した場合は、対応する版の実ファイルと `rmc_util.sha256` を再照合する。対応版の更新時は第2節の配布原版・差分・適用後4件を一組として検証する。
+
+## v0.2.0 のディレクトリと実行経路
+
+| 場所 | 役割 |
+| --- | --- |
+| [src/rmc_util/](src/rmc_util/) | `Config`、実行と入力検査の `RmcPot`、収集・退避の `RmcPotLog`。`RmcPotDat` が共通 API を提供し、`RmcPotDatFixed`／`RmcPotDatFree` を保持して形式別処理に委譲する。FNC・TOP・SNC は対応する専用クラス、出力読み取りは `RmcPotFit`・`RmcPotHst`・`RmcPotPpcf`。SHIK・Thomas は各ポテンシャルクラスを使う。 |
+| [util/](src/rmc_util/util/) | CFG→VASP、CIF→VASP、原子系 CFG の読み取り、単独採番など。旧 POSCAR→CFG の入口は明示利用時に `rmc_dft` へ委譲。 |
+| [runners/](src/rmc_util/runners/) と [scripts/](scripts/) | `rmc.py` → `rmc_init.run_rmc_init()` → `run_rmc()`。配布元は `scripts/` の10ファイルで、起動・設定、変換3本、作図4本を含む。`rmc_util install` の実装は `install.py`。 |
+| [example_inside/](example_inside/) | Ni₃Fe₁ の通常・外部重み設定例。配布用 `rmc_init.py` と独立した試料例で、TOML の配置対象には含まれない。 |
+| [docs/ja/](docs/ja/)・[docs/en/](docs/en/) | `guide/`、`tutorial/`、`reference/`、`api/` を日英で対応させる。運用仕様は [実行ガイド](docs/ja/guide/workflow.md) と [v0.2.0 の変更履歴](CHANGELOG.ja.md) に記載。 |
+
+単独 runner では入力検査と FNC 整合確認 → 本体 → 明示時のみ収集・退避 → HST 集計。単独の自動退避先は `logN_rmc`。連成 runner が渡す共通番号の退避先は再採番しない。同期実行中の Ctrl+C では子プロセスの終了を最大10秒待ち、必要時は停止させ、呼び出し元で退避する。連成で次回の `POSCAR` を用意するのはこの退避の後で、`rmc_dft` が担当する。
+
+構造変換の式、型順、出力書式を分離前の実装から引き継ぐ。CFG→VASP のライブラリ関数は名前付き `.vasp` を出力し、作業用 POSCAR へのコピーは必要な CLI または連成 runner が行う。VASP 形式の読み取りを RMC の後処理に持ち込まない。入力生成と実験データの整形は分け、通常は固定形式、自由形式が必要な場合は設定例で明示する。当初の AO20 では Si/Al≈2.5、K あり、H なしの自由形式が個別指定で、`rmc_init.py` は設定のみ、実測 `KAO2p5.dat` の整形は別処理とする合意だった。これは汎用テンプレートや Mac の実装とは別の作業条件。
+
+直近の照合では、VASP 分離直前の通常・手動例との採番と番号付き init の一致、実際の SIGINT を使った模擬 RMC→VASP 再開、日英 Pages のローカル生成を確認した。実 RMC_POT・HPC・PBS での再計算は未確認。通常配布の `pyproject.toml` は v0.2.0 だが、旧 Python 3.6 向け経路の `setup.py` の版表記は v0.1.28 のまま。旧経路を用いる場合は通常配布と分けて確認する。
 
 ## 開発の目的と現在地
 
@@ -73,7 +100,7 @@ POSCAR から作る CFG の型順は、変換に実際に使った POSCAR の元
 
 1. **CIF → POSCAR。** [cif2vasp()](src/rmc_util/util/cif2vasp.py) は `primitive=False` で読み、pymatgen が対称操作を適用して得たサイトから座標と原子数を出力する。P1 の R20 では提示されたサイトの初出順が `Ni O Fe`、原子数は `112 302 36`。既存解析の英字順を再現する `--sort`（Python は `sort_elements=True`）では `Fe Ni O`、`36 112 302` になる。`element_info` で任意の元素順を指定できる。変換は元素記号、元素別個数、対応する座標ブロックを同時に並べ替える。POSCAR の元素記号行だけの置換は、既存の座標ブロックに別の元素を割り当ててしまう。
 2. **POSCAR → CFG。** [poscar2cfg()](src/rmc_util/util/poscar2cfg.py) は POSCAR の個数行の順に型番号を割り振り、座標をその順で書く。CFG 自体には元素記号を書かない。`Fe Ni O` の出力からこの経路で CFG を作れば、型1は Fe 36原子、型2は Ni 112原子、型3は O 302原子。R20 の非周期例で指定された中心合わせと一辺80 Åの箱の準備は別工程。
-3. **構造から引き継いだ型順で新規 DAT を生成。** [rmc.py](scripts/rmc.py) は `config.yml` を読み、作業ディレクトリの `rmc_init.py` の `run_rmc_init()` を呼んでから runner を起動する。配布版および [R20 の試料別例](example/rmc_init_Ni3Fe1.py)・[外部重みを読む R40 の例](example/rmc_init_Ni3Fe1_weighted.py) は `init(prefer_existing=False, ...)` で新規生成し、試料条件を setter で設定して `write()` する。R20 と R40 の例の `Ni Fe O` は、その順の構造を入力に用いる例で、`set_element_info()` が自由 DAT の `CHEMICAL-SYMBOLS` にその順を記録する。元の POSCAR が `Fe Ni O` なら、初期化スクリプトは `set_element_info(["Fe", "Ni", "O"])` で CFG に引き継がれた順を記録し、型別・原子対別設定もその順に対応させる。外部散乱重みは列を対応する原子対順に揃える。内蔵重みは RMC_POT が型別濃度と元素の散乱因子から計算する。
+3. **構造から引き継いだ型順で新規 DAT を生成。** [rmc.py](scripts/rmc.py) は `config.yml` を読み、作業ディレクトリの `rmc_init.py` の `run_rmc_init()` を呼んでから runner を起動する。配布版および [R20 の試料別例](example_inside/rmc_init_Ni3Fe1.py)・[外部重みを読む R40 の例](example_inside/rmc_init_Ni3Fe1_weighted.py) は `init(prefer_existing=False, ...)` で新規生成し、試料条件を setter で設定して `write()` する。R20 と R40 の例の `Ni Fe O` は、その順の構造を入力に用いる例で、`set_element_info()` が自由 DAT の `CHEMICAL-SYMBOLS` にその順を記録する。元の POSCAR が `Fe Ni O` なら、初期化スクリプトは `set_element_info(["Fe", "Ni", "O"])` で CFG に引き継がれた順を記録し、型別・原子対別設定もその順に対応させる。外部散乱重みは列を対応する原子対順に揃える。内蔵重みは RMC_POT が型別濃度と元素の散乱因子から計算する。
 4. **計算後の CFG → POSCAR。** [RmcPot.postprocess()](src/rmc_util/rmc_pot.py) は RMC の結果を収集・退避する。連成時は `rmc_dft` が `config.element_info` を CFG 型順で対応づけ、`vasp_util` の POSCAR 出力を呼ぶ。
 
 P1 の提示座標の抜粋は出力と一致した。pymatgen の読み書きを模擬した検証では、`--sort` で従来の元素ブロックとブロック内座標順を再現し、P-1 の展開済みサイトを保持した。自動順、明示順、曖昧な入力・不正な指定・部分占有・重複サイトの出力前停止も確認した。計算に使用された作業ディレクトリの初期化スクリプトと CFG、実際の R20 全体および P-1 の再変換は未確認。
@@ -163,7 +190,7 @@ Mac の現行作業ツリーでは、POSCAR の読み込み、倍率処理、分
 
 固定・自由の全体例は [入力編集チュートリアル](docs/ja/tutorial/input_editing.md) に置く。一般の DAT 機能を追加するときも、「固定の物理レコード、自由のセクションとキー、Python の高水準 API」の順で同じ条件を表す。対応しない項目は使える形式・必要な本体のビルド条件・代替経路を明示する。`SIGMA` の重み、時間と保存間隔 [分]、1始まりの実験データ点範囲、CFG の型順と cutoff のペア順など、取り違えやすい値は実例の近くで説明する。日本語版を基準に英語版を揃え、設定例を直したら README、Pages、配布 init と docstring の意味を照合する。
 
-`pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、配布する10ファイルを定義する。構造変換用の `cfg2poscar.py`、`cif2poscar.py`、`poscar2cfg.py` は `setup.py` の配布設定にも追加し、CLI の実装と一覧説明は `src/rmc_util/install.py` に置く。v0.1.22 の `0d42eab` で `setup.py` に追加された CLI ソースの複製をやめ、直接セットアップでは同じソースを UTF-8 で読み、インストールに使った Python の shebang を付けて独立コマンドを生成する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
+`pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、計算用の雛形10件と、0.2.1 以降の日英文書・試験例・復元資材を定義する。構造変換用の `cfg2poscar.py`、`cif2poscar.py`、`poscar2cfg.py` は `setup.py` の配布設定にも追加し、CLI の実装と一覧説明は `src/rmc_util/install.py` に置く。v0.1.22 の `0d42eab` で `setup.py` に追加された CLI ソースの複製をやめ、直接セットアップでは同じソースを UTF-8 で読み、インストールに使った Python の shebang を付けて独立コマンドを生成する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
 
 `scripts/cfg2poscar.py` と `scripts/poscar2cfg.py` の引数は `rmc_dft` の `scripts/run/conv_*.py` に従う。CFG→POSCAR の配布コマンドは `rmc_util.util.cfg2poscar.cfg2poscar()` で名前付き `.vasp` を作り、変換に成功した場合は CLI が `POSCAR` に配置する。他の変換コマンドは対応する変換関数を使う。
 
@@ -303,6 +330,21 @@ Pages の日英目次から [古典ポテンシャル](docs/ja/potentials.md)・
 - **結合選択の入力検証**。周期境界をまたぐ合成 CFG、候補が競合する場合の Al–O–Al 除外、必要本数に届かない CFG のエラーを確認した。既存の CFG→VASP 変換結果は同一入力で旧実装と照合した。本番の RMC 計算は未実施。
 - **残る確認**。著者の MD 入力で非結合の混合則・除外・静電打ち切りを確認し、周期境界をまたぐ参照構造でエネルギー差を比較する。RMC の実行や試験入力の実ファイル出力はこの修正で行っていない。
 
+### xreac による ReaxFF の評価
+
+- [`ReaxffPotential`](src/rmc_util/potential_reaxff.py) は公式 xreac v0.10.0（`2d0f2bda35056a1ac941a68d4df16670923ccfd5`）の内部 API を使用。xreac は任意依存で、別版や未導入なら評価器の初期化時に停止する。係数を `ForceField.from_file()` で一度読み、各配置で入力確認、周期近接探索、`EnergyModel.components()` による QEq と全エネルギー成分の評価を行う。`evaluate_cfg()` は原子系 CFG v3 の既存リーダーを使う。エネルギーと電荷の有限性、総電荷誤差 1e-8 e 以内を確認する。
+- 公式 `Calculator.evaluate()` は力も求めるため使用しない。公式の `energy.py:105–165` では無効な結合次数項も `np.where` の選択前に指数計算され、オーバーフローと逆微分時の無効演算が起き得る。`rmc_util` 内の `_ReaxffEnergyModel.bond_orders()` で σ・π・ππ 別に両端の半径が正の項だけを評価。元の全近接リストは残す。xreac 更新時は補正係数、カットオフ、内部 API と下記回帰値を再確認する。
+- v2023.1 のマニュアル I.Q.1.3・I.Q.2、`Source/FNC_POT.cpp` の `ReadTabPot`、`Source/Aenet.cpp` の `CalcANN` を照合した。外部表は固定の距離依存項、AENET は専用ライブラリを呼ぶ。ReaxFF を受理判定に使うには、試行前後の配置で評価した全系エネルギー差を RMC 側に渡す必要がある。評価クラスは数値単位を xreac の kcal/mol のまま返す。
+
+- [常駐プロセス](src/rmc_util/runners/reaxff_worker.py) は、初期化の1行で係数パス、原子順の元素名、実セル、総電荷を受け取る。以後は全座標1配置につき、全系エネルギー [kcal/mol] を1行で返す。評価器は1プロセスで共用する。異常時はエラー応答と終了コード1、通常終了は標準入力の EOF。 [通信形式](docs/ja/potentials.md#reaxff-worker)
+- 接続用の別ビルド `v2023.1_xreac_server/Source/RMC_POT.cpp` は初期評価 733–735 行、カットオフ通過後の評価 2355 行、ΔU 判定 2495–2501 行、最終受理時の更新 3096 行。初期評価の停止を経て、修正後の利用者ログで初期評価・試行ループ・最終受理エネルギー表示・正常終了を確認。試行別の棄却理由と基準更新の数値追跡は未検証。
+- 2026-12-13、zaiene-hpcs2024 の一時仮想環境で Mac の作業ツリーから作った wheel と通常環境の公式 xreac v0.10.0（Python 3.11.13）を使用。照合に使った原子系 CFG（Si, Al, O, Na 順、1,512原子、総電荷 0 e）を `read_atomic_cfg_structure()` で読み、Zhang et al. (2024), DOI 10.1063/5.0194486, 補足 S3 の `Zhang-2024-S3.ffield` と実セル、全座標を worker に送信。全系エネルギー −217349.79664867942 kcal/mol、以前の比較値との差 0.0 kcal/mol、終了コード 0。overflow・invalid・divide by zero は例外扱い。vdW 方式混在の警告は残る。公式ソースと通常環境は無変更。これは実装間の照合であり、力場の物理的妥当性は未検証。
+
+- Mac の Python 3.12 で xreac を模擬して子プロセスを起動し、初期化の応答、同一プロセス内の連続評価、入力値の受け渡し、標準出力と診断の分離、EOF 正常終了、不正入力・評価エラー時の終了を確認した。
+
+- [worker単体の試験例](example/test_reaxff_worker.py) は、開発版を `pip install .` した Python で `python example/test_reaxff_worker.py /path/to/Zhang-2024-S3.ffield` と実行する。修正版RMC_POTと同じ `python -X utf8 -m rmc_util.runners.reaxff_worker` をローカルソケットにつなぐ。24 Å の立方セル中に置いた中性の Si(OH)₄ を使い、最初の O–H を 0.05 Å 伸ばす前後の全系エネルギーと差を直接評価と比較する。同一 worker に初期配置・変位配置・初期配置の順で送り、再評価の一致と EOF 後の正常終了も確認する。照合は通信経路の回帰試験で、原論文のエネルギー再現性や .exe との接続は別試験。 xreac を模擬し、実際の worker とソケットで正常応答・再評価・EOF を確認した。worker の応答だけにずれを入れた場合は試験が失敗した。今回の一時環境で実係数を使った A → B → A も合格。A = −913.747101359、B = −912.283269809、再評価 A は同値、ΔU = 1.4638315499 kcal/mol。
+- 接続試験では配布版 [rmc.py](scripts/rmc.py) を使い、`config.yml` の `rmc_bin` を修正版 `rmcp_xreac_agc.exe` の絶対パスに設定する。runner は親プロセスの `RMC_XREAC_*` 環境変数を子プロセスに引き継ぐ。新規 DAT は `rmc_init.py` で自由形式かつ CFG と同じ型順の `CHEMICAL-SYMBOLS` を設定し、内蔵エネルギー項を無効にする。
+
 ## 検証状況と次に確認すること
 
 | 項目 | 確認済みと残り |
@@ -359,7 +401,7 @@ v0.1.21 の最終照合では、配布 `rmc_init.py` のコメント例を含む
 
 ローカルの v0.2.0 作業ツリーから sdist と wheel を生成した。wheel の配布メタデータと一時環境への導入を確認し、`rmc_dft`・`vasp_util` を読み込まずに RMC の公開入口を import できた。SiO₂ の CFG を `cfg2poscar()` で名前付き `.vasp` に出力し、作業用 `POSCAR` が作られないことを確認した。Qn 0.0.2 はこの変換に `rmc-util>=0.2.0` を直接要求する。今回の確認はローカル配布物を対象とし、PyPI・HPC への反映は未確認。
 
-単独実行は退避を明示した場合だけ行い、連成実行では `rmc_dft` が指定した退避先を使います。RMC の DAT・CFG・解析出力の退避は `RmcPot.postprocess()` が担当します。旧変換入口は `rmc_dft` に委譲します。入力の準備と中断時の退避は [実行ガイド](docs/ja/guide/workflow.md) を参照してください。
+単独実行での退避は明示した場合だけ行い、連成実行では `rmc_dft` が指定した退避先を使います。RMC の DAT・CFG・解析出力の退避は `RmcPot.postprocess()` が担当します。旧変換入口は `rmc_dft` に委譲します。入力の準備と中断時の退避は [実行ガイド](docs/ja/guide/workflow.md) を参照してください。
 
 分離前の `example/rmc.py` にあった初期 CFG の準備例と退避先の考え方を、現行の `scripts/rmc.py` と runner のコメントに反映した。変更前後で実行部分のトークンと構文木は一致した。
 

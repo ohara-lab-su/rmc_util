@@ -7,6 +7,23 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.1
+
+### ReaxFF evaluator and RMC_POT integration with rmc_util
+
+Version 0.2.1 adds a ReaxFF evaluator and a persistent worker to `rmc_util`. We also modified the C++ sources of RMC_POT++ v2023.1 to call this evaluator during RMC trials. We refer to the resulting executable as the **rmc_util-compatible build of RMC_POT**.
+
+- We reviewed [van Duin et al. on bond order and corrections](https://doi.org/10.1021/jp004368u) and [Zhang et al. Eq. (1) and supplementary S3](https://doi.org/10.1063/5.0194486). External parameters, periodic images and inspectable direct-solve charges motivated the choice of xreac 0.10.0.
+- **C++ changes.** `XreacWorker.h` and `XreacWorker.cpp` implement worker communication. The `Makefile` builds the new client. After distance checks, `RMC_POT.cpp` sends all trial coordinates from memory. It uses the whole-cell energy difference ΔU relative to the last accepted configuration in the first test, with exponent −ΔU/(2σ_U²). The reference changes only on final acceptance.
+- **Upgrading from v0.2.0.** Standard RMC defaults are unchanged. Install xreac 0.10.0 separately for ReaxFF. For RMC trial evaluation, build the compatible executable and set `rmc_bin` in `config.yml` to its path. Use the working `rmc_init.py` to write a fresh free-format DAT with symbols in CFG type order. Supply parameters and weights through `RMC_XREAC_*`.
+- **Verification.** The worker passed A→B→A and the integrated run completed normally. Individual rejection reasons and material accuracy remain unverified. [Selection, equations, C++ changes and build instructions](README_xreac.md)
+
+- **Distribution and recovery.** The wheel and sdist now include bilingual READMEs, changelogs, xreac guides, Pages sources, the worker test, a patch covering four C++ build and source files, and SHA-256 checksums. The [recovery instructions](README_xreac.md) verify the original and patched files. The ten run templates are unchanged.
+- Corrected the `ReaxffPotential` docstring references to the bond-order corrections (Eqs. 3a–3f) and bond energy (Eq. 5) of van Duin et al. This documentation change leaves the energy calculation unchanged.
+
+- ReaxFF evaluation with unmodified xreac v0.10.0 now excludes inactive bond-order terms before exponentiation to prevent overflow. It solves QEq for each configuration and skips force calculation. [Evaluation method](docs/en/potentials.md#reaxff-standalone)
+- Added a persistent xreac worker. It loads the parameters and periodic cell at startup and returns the total energy for each configuration over JSON on standard input and output. [Worker protocol](docs/en/potentials.md#reaxff-worker)
+
 ## v0.2.0
 
 ### Why this release
