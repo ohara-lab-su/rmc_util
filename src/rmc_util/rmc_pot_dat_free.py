@@ -2122,6 +2122,22 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    def set_puremd_trace(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT の PuReMD 試行ごとの詳細出力を切り替える。
+
+        Args:
+            enabled: True で詳細行を記録する。False で通常表示に戻す。
+            auto_write: 設定後に保存するか。None はインスタンスの既定値。
+        """
+        self._set_value("GENERAL", "PUREMD-TRACE", int(bool(enabled)))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

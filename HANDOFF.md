@@ -15,6 +15,15 @@ PuReMD 設定を生成・再読込して無効化まで確認した。wheel/sdis
 雛形10件、日英 HTML とパッチのダウンロードを確認した。既存の Pages 原稿には
 別箇所の参照等の警告が残る。RMC 計算や PuReMD の再ビルドは行っていない。
 
+## PuReMD の通常表示と詳細出力（2026-12-20）
+
+自由形式の `RmcPotDat.set_puremd_trace(True)` は `[ GENERAL ]` に
+`PUREMD-TRACE = 1` を保存できる。False またはキー省略時は通常表示。
+固定形式で有効化を求めた場合は警告する。使用にはこのキーに対応した
+rmcpot の `v2023.1_PuReMD` ビルドが必要。
+macOS の新しい実行ファイルで、既定時0件と有効時20件の詳細行を
+確認した。Linux と配布パッケージへの反映は未確認。
+
 ## PuReMD 直接連携の追加記録（2026-12-13）
 
 rmc_util の [README_PuReMD.ja.md](README_PuReMD.ja.md) と、zeolite、rmcpot の各直下の README_PuReMD.md を同一内容で保ち、以後も三者の SHA-256 を照合する。既存の xreac 連携を比較用に残し、rmcpot の別ツリー `v2023.1_PuReMD/Source` で直列 libpuremd の C API を呼ぶ。rmc_util の Python 実装と配布設定に変更はない。新規 DAT の生成と `config.yml` の `rmc_bin` を既存の仕組みで扱う。
