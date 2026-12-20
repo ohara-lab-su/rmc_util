@@ -10,6 +10,20 @@ pip install rmc-util
 
 ソースツリーからインストールする場合は、リポジトリのルートで `pip install .` を実行します。RMC_UTILはRMC_POTの入力・実行・解析を扱うPythonライブラリです。**RMC_POTの計算実行ファイルそのものをインストールするコマンドではありません。** 計算には別途、RMC_POT実行ファイルと実験データ、初期原子配置などを準備します。
 
+<a id="python36-setup"></a>
+
+### Python 3.6 でテンプレートを配置する
+
+対象の Python 3.6 環境を使い、ソースツリーのルートで実行します。
+
+```bash
+python setup.py install
+```
+
+作成された `rmc_util` はパッケージ本体を import せず、環境の
+`share/rmc_util/scripts` からテンプレートを探します。配置は作業ディレクトリで
+実行します。Python API と配置した計算・解析スクリプトには Python 3.10 以上を使います。
+
 ### ReaxFF を使う場合の追加ファイル
 
 0.2.1 の wheel は `share/rmc_util/` に日英の文書、`example/test_reaxff_worker.py`、`reproduction/xreac/` の差分と SHA-256 を配置します。ソース配布物では展開先の直下にあります。これらは `rmc_util install` の雛形とは別に使います。[xreac の導入と復元手順](../xreac.md) に従って xreac 0.10.0 と係数を用意します。試行時に評価する場合は、次の表の原版と区別して、差分を適用したコピーで `make AGC=0` を実行し、`rmcp_xreac_agc.exe` を `rmc_bin` に指定します。

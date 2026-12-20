@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.3
+
+- 自由形式 DAT の `RmcPotDat.set_puremd_debug()` で、PuReMD の試行ごとの
+  詳細出力を切り替えられます。`[ GENERAL ]` に `PUREMD-DEBUG` を保存し、
+  旧開発版の `PUREMD-TRACE` を取り除きます。固定形式で有効化を指定すると
+  警告します。この設定には対応する RMC_POT 実行ファイルが必要です。
+- PuReMD と Python/xreac の復元用パッチ、照合用 SHA-256、PuReMD の
+  ビルド関連ファイルと日英の手順を公開ソースツリーに収録しました。
+  [PuReMD の復元手順と詳細出力の設定](docs/ja/puremd.md)
+
 ## v0.2.2
 
 ### PuReMD 対応版 RMC_POT での ReaxFF

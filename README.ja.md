@@ -21,7 +21,9 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.2.2** RMC_POT の C++ から PuReMD を直接呼び出して ReaxFF を評価できます。`rmc_util` は DAT を生成し、対応する実行ファイルを起動します。従来の Python/xreac worker 経路も選べます。 [PuReMD の実装・復元](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v022)
+**v0.2.3** 自由形式 DAT で PuReMD の試行ごとの詳細出力を切り替えられます。
+PuReMD と Python/xreac の復元用ファイルも収録しています。
+[PuReMD の復元・設定](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v023)
 
 **v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](README_xreac.ja.md) · [CHANGELOG](CHANGELOG.ja.md#v021)
 
@@ -45,33 +47,15 @@ PyPI 上のプロジェクト名は `rmc-util`、Python から利用するとき
 from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 ```
 
-開発版をローカルに clone して利用する場合は、リポジトリのルートで次を実行します。
-
-```bash
-pip install .
-```
+ソースからの導入と Python 3.6 でのテンプレート配置については
+[セットアップガイド](https://ohara-lab-su.github.io/rmc_util/ja/guide/installation.html)
+を参照してください。
 
 通常配布の 0.2.1 から、`share/rmc_util/` に日英の README・CHANGELOG・Pages 原稿、[常駐 worker の試験例](example/test_reaxff_worker.py)、[RMC_POT v2023.1 の対応版を作る差分](reproduction/xreac/rmc_pot-2023.1.patch) と SHA-256 を収録しています。[xreac 手順書の第2節](README_xreac.ja.md) に、インストール先の確認、復元とビルドの手順があります。RMC_POT の原版、xreac 0.10.0 と係数は別途必要です。
 
 <a id="python36-setup"></a>
 
-### Python 3.6 でテンプレートを配置する
-
-対象の Python 3.6 環境を使い、ソースツリーのルートで実行します。
-
-```bash
-python3.6 setup.py install
-```
-
-この手順で作られる `rmc_util` コマンドは、パッケージ本体を import せずに、環境の `share/rmc_util/scripts` からテンプレートを探します。セットアップ後、作業ディレクトリで実行します。
-
-```bash
-rmc_util list
-rmc_util install rmc_init
-rmc_util install
-```
-
-`list` は一覧表示、`install rmc_init` は1件の配置、引数なしの `install` は全件の配置です。既存ファイルはスキップし、上書きが必要なときは `--force` を指定します。Python API の利用や配置した計算・解析スクリプトの実行には Python 3.10 以上の環境を使います。
+[Python 3.6 でのテンプレート配置](https://ohara-lab-su.github.io/rmc_util/ja/guide/installation.html#python36-setup)
 
 <a id="rmc-pot-build-options"></a>
 

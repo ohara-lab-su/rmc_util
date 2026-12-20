@@ -2,6 +2,14 @@
 
 更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.2`。このリリースの差分の基準はローカル `v0.2.1`（`a8d0ca05a88b65deb768b58686850f04d9a83f46`）。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
+## v0.2.3 の公開準備（2026-12-20）
+
+比較基準は GitHub の正式版タグ `v0.2.2`（`f733c9f`）。通常配布と
+Python 3.6 のテンプレート配置用セットアップの版を 0.2.3 に揃えた。
+TOML が参照する復元ファイルと日英 Pages 原稿を Git の公開対象に含める。
+同梱の PuReMD 復元パッチはエネルギー評価に対応する。
+`PUREMD-DEBUG` に対応する RMC_POT 実行ファイルでの確認は別途必要。
+
 ## v0.2.2 の配布と C++ の復元
 
 [日英 Pages](docs/ja/puremd.md) と同梱の `reproduction/puremd/` を使う。RMC_POT Linux 原版
@@ -15,7 +23,15 @@ PuReMD 設定を生成・再読込して無効化まで確認した。wheel/sdis
 雛形10件、日英 HTML とパッチのダウンロードを確認した。既存の Pages 原稿には
 別箇所の参照等の警告が残る。RMC 計算や PuReMD の再ビルドは行っていない。
 
-## PuReMD の通常表示と詳細出力（2026-12-20）
+## PuReMD のデバッグ設定名（2026-12-20）
+
+自由形式 DAT の `[ GENERAL ]` で使う試行詳細の設定名は `PUREMD-DEBUG`。
+`RmcPotDat.set_puremd_debug(True)` が 1、False が 0 を書く。
+設定時は旧 `PUREMD-TRACE` 行を削除する。RMC_POT 全体の
+`DEBUG` とは独立し、固定形式で有効にする要求には警告を出す。
+このキーに対応した PuReMD 版で使う。
+
+## PuReMD の通常表示と詳細出力（先行実装、2026-12-20）
 
 自由形式の `RmcPotDat.set_puremd_trace(True)` は `[ GENERAL ]` に
 `PUREMD-TRACE = 1` を保存できる。False またはキー省略時は通常表示。

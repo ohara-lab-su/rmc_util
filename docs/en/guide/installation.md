@@ -10,6 +10,21 @@ pip install rmc-util
 
 To install from a source checkout, run `pip install .` at the repository root. RMC_UTIL is a Python library for preparing RMC_POT inputs, running calculations, and analyzing results. **This command does not install the RMC_POT calculation executable.** The RMC_POT executable, experimental data, and initial atomic configuration must be prepared separately.
 
+<a id="python36-setup"></a>
+
+### Deploy templates on Python 3.6
+
+From the source tree root, use your Python 3.6 environment to run:
+
+```bash
+python setup.py install
+```
+
+The resulting `rmc_util` command finds templates in the environment's
+`share/rmc_util/scripts` without importing the Python package. Run the template
+commands from your calculation directory. Use Python 3.10 or later for the
+Python API and the deployed calculation and analysis scripts.
+
 ### Additional files for ReaxFF
 
 The 0.2.1 wheel installs bilingual documentation, `example/test_reaxff_worker.py` and the patch and SHA-256 checksums under `share/rmc_util/reproduction/xreac/`. The documents and example are relative to `share/rmc_util/`, or to the unpacked source root for an sdist. These files are separate from the templates copied by `rmc_util install`. Follow the [xreac installation and recovery instructions](../xreac.md) to supply xreac 0.10.0 and the parameter file. To evaluate trials, run `make AGC=0` in the patched copy and set `rmc_bin` to `rmcp_xreac_agc.exe`. The table below describes the upstream build.

@@ -1,0 +1,648 @@
+diff --git a/Source/classes1.h b/Source/classes1.h
+index 887e983..9413d59 100644
+--- a/Source/classes1.h
++++ b/Source/classes1.h
+@@ -1082,0 +1083,6 @@ class RunParams
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Declare the PuReMD DAT selector ---
++	static bool use_puremd;//explicit free-format DAT selection (K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp))
++	static std::string puremd_file;
++	static double puremd_sigma;
++	static double puremd_total_charge;
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Declare the PuReMD DAT selector ---
+diff --git a/Source/global.cpp b/Source/global.cpp
+index 9a6ef64..d761a9e 100644
+--- a/Source/global.cpp
++++ b/Source/global.cpp
+@@ -87,0 +88,6 @@ const std::map<std::string, key_table_type> key_table({
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Register USE-PUREMD in GENERAL ---
++	{"USE-PUREMD",{{},"OPTIONAL",{"GENERAL"},{"0","1"},"0","Select the PuReMD ReaxFF evaluator when compiled with PuReMD support"}},
++	{"PUREMD-FILE",{{},"OPTIONAL",{"GENERAL"},{"file name"},"","ReaxFF force-field file, required for USE-PUREMD = 1"}},
++	{"PUREMD-SIGMA",{{},"OPTIONAL",{"GENERAL"},{"positive number"},"","ReaxFF energy weight, required for USE-PUREMD = 1"}},
++	{"PUREMD-TOTAL-CHARGE",{{},"OPTIONAL",{"GENERAL"},{"0"},"0","Total charge in e, the PuReMD evaluator requires a neutral cell"}},
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Register USE-PUREMD in GENERAL ---
+diff --git a/Source/RMC_POT.cpp b/Source/RMC_POT.cpp
+index 4976e52..4acd4f7 100644
+--- a/Source/RMC_POT.cpp
++++ b/Source/RMC_POT.cpp
+@@ -14,0 +15,14 @@
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD headers ---
++#ifdef _PUREMD
++// PuReMD integration and trial logging by K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp).
++#include "PuReMDPotential.h"
++#include <cmath>
++#include <cstdlib>
++#include <locale>
++#include <sstream>
++#include <iomanip>
++#include <stdexcept>
++
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD headers ---
++
+@@ -551,0 +566,9 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Reject PuReMD selection when support is absent ---
++#ifndef _PUREMD
++	if (RunParams::use_puremd)
++	{
++		cerr << "ERROR: USE-PUREMD = 1 requires a build with PuReMD support." << endl;
++		return EXIT_FAILURE;
++	}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Reject PuReMD selection when support is absent ---
+@@ -666,0 +690,57 @@ int main(int argc, char* argv[])
++
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Initialize PuReMD and log the reference energy ---
++#ifdef _PUREMD
++	// Initialize from the actual configuration selected by RMC before starting threads.
++	const bool use_puremd = RunParams::use_puremd;
++	PuReMDPotential puremd;
++	bool puremd_failed = false;
++	double puremd_sigma_squared = 0.0;
++	double puremd_energy_accepted = 0.0;
++	double puremd_energy_trial = 0.0;
++	if (use_puremd)
++	{
++		try
++		{
++#ifdef _NO_PERIODIC
++			throw std::runtime_error("ReaxFF requires periodic boundary conditions");
++#endif
++			if (RunParams::swap_fraction != 0)
++				throw std::runtime_error("PuReMD integration requires fixed atom types without swaps");
++			if (extended_fnc || is_ANN || RunParams::potential != 0)
++				throw std::runtime_error("ReaxFF requires the built-in energy terms to be disabled");
++			if (!RunParams::chem_symbols_standard)
++				throw std::runtime_error("ReaxFF requires CHEMICAL-SYMBOLS in CFG type order");
++			const std::string &puremd_force_field = RunParams::puremd_file;
++			const double sigma = RunParams::puremd_sigma;
++			puremd_sigma_squared = sigma * sigma;
++			const double charge = RunParams::puremd_total_charge;
++
++			std::vector<std::string> symbols;
++			symbols.reserve(SimpleCfg::ntotal);
++			for (int type = 0; type < SimpleCfg::ntypes; ++type)
++				symbols.insert(symbols.end(), SimpleCfg::pnatoms[type],
++				               RunParams::chem_symbols_standard[type]);
++			if (symbols.size() != static_cast<std::size_t>(SimpleCfg::ntotal))
++				throw std::runtime_error("ReaxFF atom labels do not match the configuration");
++
++			puremd.Start(puremd_force_field, symbols, SimpleCfg::boxedge, charge);
++			puremd_energy_accepted = puremd.Evaluate(config.positions);
++			std::ostringstream startup;
++			startup.imbue(std::locale::classic());
++			startup << std::setprecision(17)
++			        << "PuReMD settings: force_field=" << std::quoted(puremd_force_field)
++			        << " sigma=" << sigma << " total_charge_e=" << charge << '\n'
++			        << "PuReMD initial potential energy [kcal/mol]: " << puremd_energy_accepted;
++			const std::string record = startup.str();
++			cout << record << endl;
++			if (logfile.is_open())
++				logfile << record << endl;
++		}
++		catch (const std::exception &error)
++		{
++			cerr << "PuReMD initialization failed: " << error.what() << endl;
++			return EXIT_FAILURE;
++		}
++	}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Initialize PuReMD and log the reference energy ---
+@@ -967 +1047,3 @@ int main(int argc, char* argv[])
+-	histnew.bns = &bvsnew;
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Fix the AGC+AENET bond-valence-sum member ---
++	histnew.bvs = &bvsnew;
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Fix the AGC+AENET bond-valence-sum member ---
+@@ -2133,0 +2216,29 @@ int main(int argc, char* argv[])
++
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Prepare per-trial PuReMD diagnostics ---
++#ifdef _PUREMD
++		const double puremd_reference_before = puremd_energy_accepted;
++		bool puremd_evaluated = false;
++		const char *puremd_rejection_reason = nullptr;
++		// Emit one record at the decision point, including moves skipped before evaluation.
++		const auto log_puremd_trial = [&](const char *outcome, const char *reason, bool updated)
++		{
++			if (!use_puremd)
++				return;
++			std::ostringstream row;
++			row.imbue(std::locale::classic());
++			row << std::setprecision(17)
++			    << "PUREMD_TRIAL step=" << ngenerated
++			    << " move=" << (Move::nomove ? "data_only" : "atomic")
++			    << " outcome=" << outcome << " reason=" << reason
++			    << " U_before=" << puremd_reference_before << " U_trial=";
++			if (puremd_evaluated)
++				row << puremd_energy_trial << " delta_U=" << puremd_energy_trial - puremd_reference_before;
++			else
++				row << "NA delta_U=NA";
++			row << " U_after=" << puremd_energy_accepted
++			    << " updated=" << (updated ? 1 : 0) << " unit=kcal/mol";
++			std::ostream &trace = logfile.is_open() ? static_cast<std::ostream &>(logfile) : cout;
++			trace << row.str() << endl;
++		};
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Prepare per-trial PuReMD diagnostics ---
+@@ -2238,0 +2350,5 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the fixed-neighbour constraint ---
++#ifdef _PUREMD
++				log_puremd_trial("rejected", "fnc", false);
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the fixed-neighbour constraint ---
+@@ -2269,0 +2386,5 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the distance cutoff ---
++#ifdef _PUREMD
++				log_puremd_trial("rejected", "distance_cutoff", false);
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the distance cutoff ---
+@@ -2272,0 +2394,24 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Evaluate PuReMD after the distance check ---
++#ifdef _PUREMD
++			if (use_puremd)
++			{
++				try
++				{
++					puremd_energy_trial = puremd.Evaluate(config.positions);
++					puremd_evaluated = true;
++				}
++				catch (const std::exception &error)
++				{
++					cerr << "PuReMD evaluation failed at trial " << ngenerated
++					     << ": " << error.what() << endl;
++					// No histogram workers have started this trial yet.
++					move.ResetCoord();
++					neighlist.ResetGrid(move.indices);
++					log_puremd_trial("error", "energy_evaluation_failed", false);
++					puremd_failed = true;
++					break;
++				}
++			}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Evaluate PuReMD after the distance check ---
++
+@@ -2394,0 +2540,19 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Test the PuReMD energy difference ---
++#ifdef _PUREMD
++			if (use_puremd)
++			{
++				const double delta_u = puremd_energy_trial - puremd_energy_accepted;
++				const double log_acceptance = -0.5 * (delta_u / puremd_sigma_squared);
++				// Use the same Metropolis exponent and small-probability cutoff
++				// as the built-in potential test, before the data/constraint test.
++				if (log_acceptance < -20 ||
++				    (log_acceptance < 0 && exp(log_acceptance) < Ran1(seed)))
++				{
++					acceptable = 0;
++					puremd_rejection_reason = log_acceptance < -20
++					    ? "energy_probability_cutoff" : "energy_metropolis";
++				}
++			}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Test the PuReMD energy difference ---
++
+@@ -2465,0 +2630,5 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the potential test ---
++#ifdef _PUREMD
++				log_puremd_trial("rejected", puremd_rejection_reason ? puremd_rejection_reason : "built_in_potential", false);
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the potential test ---
+@@ -2840,0 +3010,2 @@ int main(int argc, char* argv[])
++				// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record the data probability cutoff as rejection reason ---
++				{
+@@ -2841,0 +3013,5 @@ int main(int argc, char* argv[])
++#ifdef _PUREMD
++					puremd_rejection_reason = "data_constraints_probability_cutoff";
++#endif
++				}
++				// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record the data probability cutoff as rejection reason ---
+@@ -2846,0 +3023,2 @@ int main(int argc, char* argv[])
++						// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record rejection by the data Metropolis test ---
++						{
+@@ -2847,0 +3026,5 @@ int main(int argc, char* argv[])
++#ifdef _PUREMD
++							puremd_rejection_reason = "data_constraints_metropolis";
++#endif
++						}
++						// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record rejection by the data Metropolis test ---
+@@ -2914,0 +3098,5 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record failure of the data regression ---
++#ifdef _PUREMD
++			puremd_rejection_reason = "regression_failed";
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Record failure of the data regression ---
+@@ -2949,0 +3138,6 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the data and constraint test ---
++#ifdef _PUREMD
++		if (!acceptable)
++			log_puremd_trial("rejected", puremd_rejection_reason ? puremd_rejection_reason : "data_constraints", false);
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log rejection by the data and constraint test ---
+@@ -2982,0 +3177,11 @@ int main(int argc, char* argv[])
++
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Commit the reference energy on final acceptance ---
++#ifdef _PUREMD
++				if (use_puremd)
++				{
++					// Commit only after the RMC data and constraint checks also passed.
++					puremd_energy_accepted = puremd_energy_trial;
++					log_puremd_trial("accepted", move.ntcl_selected >= 1 ? "moveout" : "data_constraints_pass", true);
++				}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Commit the reference energy on final acceptance ---
+@@ -2983,0 +3189,6 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log accepted updates without an atomic move ---
++#ifdef _PUREMD
++			else
++				log_puremd_trial("accepted", "data_only", false);
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Log accepted updates without an atomic move ---
+@@ -3551,0 +3763,16 @@ int main(int argc, char* argv[])
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Report evaluator failure or the final accepted energy ---
++#ifdef _PUREMD
++	if (puremd_failed)
++	{
++		// The RMC threads have received the shutdown signal. Keep the last checkpoint.
++		return EXIT_FAILURE;
++	}
++	if (use_puremd)
++	{
++		const auto precision = cout.precision();
++		cout << "PuReMD final accepted potential energy [kcal/mol]: " << std::setprecision(17)
++		     << puremd_energy_accepted << std::setprecision(precision) << endl;
++	}
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Report evaluator failure or the final accepted energy ---
++
+diff --git a/Source/RunParams.cpp b/Source/RunParams.cpp
+index 849dcd0..e4a6ca1 100644
+--- a/Source/RunParams.cpp
++++ b/Source/RunParams.cpp
+@@ -8,0 +9,5 @@
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD DAT validation and precision ---
++#include <cmath>
++#include <limits>
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD DAT validation and precision ---
++
+@@ -35,0 +41,6 @@ int		RunParams::potential;//indicator if there is a potential used
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Default PuReMD off ---
++bool RunParams::use_puremd = false;
++std::string RunParams::puremd_file;
++double RunParams::puremd_sigma = 0.0;
++double RunParams::puremd_total_charge = 0.0;
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Default PuReMD off ---
+@@ -3341 +3352,9 @@ void RunParams::PrintRunParams(ExptsData &edata) const
+-			cout<<"\n         POTENTIAL will not be used"<<endl;
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Report the selected ReaxFF potential ---
++#ifdef _PUREMD
++			// PuReMD run summary by K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp).
++			if (use_puremd)
++				cout << "\n         PuReMD ReaxFF POTENTIAL will be used" << endl;
++			else
++#endif
++				cout << "\n         POTENTIAL will not be used" << endl;
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Report the selected ReaxFF potential ---
+@@ -4793,0 +4813,3 @@ void RunParams::GetFreeFormatParams(ifstream &file)
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Remember whether AENET was requested ---
++	const bool aenet_requested = !aenet.empty();
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Remember whether AENET was requested ---
+@@ -4916 +4938,28 @@ void RunParams::GetFreeFormatParams(ifstream &file)
+-	bool result = ReadFreeGeneral(gener ) && ReadFreeExp(exper ) && ReadFreeCos(coscon ) && ReadFreeCoord(cocon ) && ReadFreeAcoord(avcocon ) && ReadFreeCustom(cus_entry ) && ReadFreeSwap(swp ) && ReadFreeNbpot(nbpot) && ReadFreeBpot(bpot);
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Check for conflicting potential selections ---
++	bool result = ReadFreeGeneral(gener);
++	if (result && use_puremd && (aenet_requested || !nbpot.empty() || !bpot.empty()))
++	{
++		cerr << "ERROR: USE-PUREMD = 1 cannot be combined with [NBPOT], [BPOT] or [AENET]." << endl;
++		exit(EXIT_FAILURE);
++	}
++	if (result && use_puremd)
++	{
++		if (puremd_file.empty())
++		{
++			cerr << "ERROR: USE-PUREMD = 1 requires PUREMD-FILE." << endl;
++			exit(EXIT_FAILURE);
++		}
++		const double sigma_squared = puremd_sigma * puremd_sigma;
++		if (puremd_sigma <= 0 || sigma_squared <= 0 || !std::isfinite(sigma_squared))
++		{
++			cerr << "ERROR: PUREMD-SIGMA must have a positive, finite square." << endl;
++			exit(EXIT_FAILURE);
++		}
++		if (puremd_total_charge != 0.0)
++		{
++			cerr << "ERROR: PUREMD-TOTAL-CHARGE must be 0 for the PuReMD QEq evaluator." << endl;
++			exit(EXIT_FAILURE);
++		}
++	}
++	result = result && ReadFreeExp(exper ) && ReadFreeCos(coscon ) && ReadFreeCoord(cocon ) && ReadFreeAcoord(avcocon ) && ReadFreeCustom(cus_entry ) && ReadFreeSwap(swp ) && ReadFreeNbpot(nbpot) && ReadFreeBpot(bpot);
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Check for conflicting potential selections ---
+@@ -5424,0 +5474,26 @@ bool RunParams::ReadFreeGeneral(std::list<string> &pool)
++		// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Parse explicit USE-PUREMD selection ---
++		else if (key == CheckKey("USE-PUREMD"))
++		{
++			string selection;
++			if (!(ss >> selection)) return ErrLackValue(*it);
++			if (selection != "0" && selection != "1")
++			{
++				cerr << "ERROR: USE-PUREMD requires 0 or 1." << endl;
++				exit(EXIT_FAILURE);
++			}
++			use_puremd = (selection == "1");
++		}
++		else if (key == CheckKey("PUREMD-FILE"))
++		{
++			if (!std::getline(ss >> std::ws, puremd_file)) return ErrLackValue(*it);
++			Rtrim(puremd_file);
++		}
++		else if (key == CheckKey("PUREMD-SIGMA"))
++		{
++			if (!(ss >> puremd_sigma) || !(ss >> std::ws).eof()) return ErrLackValue(*it);
++		}
++		else if (key == CheckKey("PUREMD-TOTAL-CHARGE"))
++		{
++			if (!(ss >> puremd_total_charge) || !(ss >> std::ws).eof()) return ErrLackValue(*it);
++		}
++		// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Parse explicit USE-PUREMD selection ---
+@@ -7602,0 +7678,11 @@ void RunParams::CreateFreeGeneral(std::ofstream &out, const bool onlyndef)
++	// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Preserve PuReMD selection when writing a DAT ---
++	if (use_puremd)
++	{
++		out << " " << CheckKey("USE-PUREMD") << " = 1" << endl;
++		out << " " << CheckKey("PUREMD-FILE") << " = " << puremd_file << endl;
++		const auto previous_precision = out.precision(std::numeric_limits<double>::max_digits10);
++		out << " " << CheckKey("PUREMD-SIGMA") << " = " << puremd_sigma << endl;
++		out << " " << CheckKey("PUREMD-TOTAL-CHARGE") << " = " << puremd_total_charge << endl;
++		out.precision(previous_precision);
++	}
++	// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | Preserve PuReMD selection when writing a DAT ---
+diff --git a/Source/Makefile_puremd b/Source/Makefile_puremd
+new file mode 100644
+index 0000000..db087a8
+--- /dev/null
++++ b/Source/Makefile_puremd
+@@ -0,0 +1,21 @@
++# --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD build overlay ---
++ifndef PUREMD_ROOT
++$(error Source ~/pubRemod/env_puremd.sh before building)
++endif
++
++include Makefile
++
++override SWITCH += -D_PUREMD
++override OBJS += $(OBJDIR)/PuReMDPotential.o
++override LIBS += -L"$(PUREMD_LIBDIR)" -Wl,-rpath,"$(PUREMD_LIBDIR)" -lpuremd
++
++$(EXENAME): $(OBJDIR)/PuReMDPotential.o Makefile_puremd $(PUREMD_LIBDIR)/libpuremd.so
++$(OBJDIR)/RMC_POT.o: PuReMDPotential.h
++$(OBJDIR)/Topology.o: | $(OBJDIR)
++
++$(OBJDIR):
++	mkdir -p "$@"
++
++$(OBJDIR)/PuReMDPotential.o: PuReMDPotential.cpp PuReMDPotential.h $(PUREMD_ROOT)/src/shared_mem/puremd.h | $(OBJDIR)
++	$(CC) $(SWITCH) -I"$(PUREMD_ROOT)/src/shared_mem" -c -o $@ $<
++# --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD build overlay ---
+diff --git a/Source/build_rmc_pot.sh b/Source/build_rmc_pot.sh
+new file mode 100755
+index 0000000..c89fa6a
+--- /dev/null
++++ b/Source/build_rmc_pot.sh
+@@ -0,0 +1,25 @@
++#!/usr/bin/env bash
++set -euo pipefail
++source_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
++: "${PUREMD_ROOT:?Source ~/pubRemod/env_puremd.sh first}"
++: "${PUREMD_LIBDIR:?Source ~/pubRemod/env_puremd.sh first}"
++test "$(readlink "$PUREMD_ROOT")" = PuReMD-7276c1545a029ae438f0a6bbc2f4a2147822695c
++test -f "$PUREMD_LIBDIR/libpuremd.so"
++cd "$source_dir"
++stage=$(mktemp -d "$source_dir/.puremd-build.XXXXXX")
++trap 'rm -rf -- "$stage"' EXIT
++output=rmcp_puremd_agc.exe
++env -i HOME="$HOME" PATH=/usr/bin:/bin LC_ALL=C \
++    LD_LIBRARY_PATH="${LD_LIBRARY_PATH-}" \
++    PUREMD_ROOT="$PUREMD_ROOT" PUREMD_LIBDIR="$PUREMD_LIBDIR" \
++    make -f Makefile_puremd -j2 AGC=0 OBJDIR="$stage/obj" \
++    EXENAME="$stage/$output" "$stage/$output"
++report=$(ldd -r "$stage/$output" 2>&1)
++printf '%s\n' "$report"
++if grep -Ei 'not found|undefined symbol' <<< "$report"; then exit 1; fi
++linked=$(awk '$1 == "libpuremd.so.1" {print $3}' <<< "$report")
++test "$linked" = "$PUREMD_LIBDIR/libpuremd.so.1"
++test "$linked" -ef "$PUREMD_LIBDIR/libpuremd.so"
++readelf -d "$stage/$output" | grep -E 'NEEDED|RPATH|RUNPATH'
++mv -f -- "$stage/$output" "$source_dir/$output"
++sha256sum "$source_dir/$output" "$linked"
+diff --git a/Source/PuReMDPotential.cpp b/Source/PuReMDPotential.cpp
+new file mode 100644
+index 0000000..c2faacd
+--- /dev/null
++++ b/Source/PuReMDPotential.cpp
+@@ -0,0 +1,168 @@
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD adapter implementation ---
++// RMC_POT adapter for PuReMD by K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp).
++// Serial PuReMD, msu-sparta/PuReMD 7276c1545a029ae438f0a6bbc2f4a2147822695c.
++// The public C API owns all ReaxFF and QEq calculations (doi:10.1137/100808599).
++#include "PuReMDPotential.h"
++#include <cmath>
++#include <fstream>
++#include <map>
++#include <sstream>
++#include <stdexcept>
++#include <utility>
++#include "puremd.h"
++
++namespace
++{
++std::string NextLine(std::istream &input)
++{
++    std::string line;
++    if (!std::getline(input, line))
++        throw std::runtime_error("Unexpected end of ReaxFF parameter file");
++    return line;
++}
++
++std::int32_t ReadCount(std::istream &input)
++{
++    std::istringstream line(NextLine(input));
++    std::int32_t count;
++    if (!(line >> count) || count < 1)
++        throw std::runtime_error("Invalid ReaxFF parameter or atom type count");
++    return count;
++}
++
++std::string UpperSymbol(std::string symbol)
++{
++    for (char &ch : symbol)
++        if (ch >= 'a' && ch <= 'z')
++            ch -= 'a' - 'A';
++    return symbol;
++}
++
++// setup2 expects zero-based indices into the file, not CFG type numbers.
++// Only read the names in the standard four-line atom block (e.g. Zhang S3).
++// Leave coefficients, mixing rules and interactions entirely to PuReMD.
++std::map<std::string, std::int32_t> AtomTypes(const std::string &field)
++{
++    std::ifstream input(field);
++    if (!input)
++        throw std::runtime_error("Cannot open ReaxFF parameter file: " + field);
++    NextLine(input);
++    const auto general = ReadCount(input);
++    for (std::int32_t i = 0; i < general; ++i)
++        NextLine(input);
++    const auto count = ReadCount(input);
++    for (int i = 0; i < 3; ++i)
++        NextLine(input);
++    std::map<std::string, std::int32_t> types;
++    for (std::int32_t i = 0; i < count; ++i)
++    {
++        std::istringstream first(NextLine(input));
++        std::string name;
++        if (!(first >> name) || !types.emplace(UpperSymbol(name), i).second)
++            throw std::runtime_error("Missing or ambiguous ReaxFF atom type: " + name);
++        for (int j = 0; j < 3; ++j)
++            NextLine(input);
++    }
++    return types;
++}
++}
++
++void PuReMDPotential::HandleDeleter::operator()(void *handle) const noexcept
++{
++    cleanup(handle);
++}
++
++void PuReMDPotential::Start(const std::string &field, const std::vector<std::string> &symbols,
++                            double half_box, double total_charge)
++{
++    if (total_charge != 0.0)
++        throw std::runtime_error("PuReMD QEq integration requires a neutral cell");
++    if (!(half_box > 0) || !std::isfinite(2 * half_box) ||
++        symbols.empty() || symbols.size() > INT32_MAX / 3)
++        throw std::runtime_error("Invalid PuReMD cell length or atom count");
++
++    const auto indices = AtomTypes(field);
++    handle_.reset();
++    types_.clear();
++    has_hydrogen_ = false;
++    for (const auto &symbol : symbols)
++    {
++        const auto name = UpperSymbol(symbol);
++        const auto it = indices.find(name);
++        if (name == "H")
++            has_hydrogen_ = true;
++        if (it == indices.end())
++            throw std::runtime_error("No ReaxFF atom type for " + symbol);
++        types_.push_back(it->second);
++    }
++    field_ = field;
++    half_box_ = half_box;
++    xyz_.resize(3 * symbols.size());
++    charges_.resize(symbols.size());
++}
++
++double PuReMDPotential::Evaluate(const double *reduced)
++{
++    if (!reduced || xyz_.empty() || xyz_.size() != 3 * types_.size())
++        throw std::runtime_error("Missing PuReMD initialization or coordinates");
++    for (std::size_t k = 0; k < xyz_.size(); ++k)
++    {
++        xyz_[k] = (reduced[k] + 1.0) * half_box_;
++        if (!std::isfinite(xyz_[k]))
++            throw std::runtime_error("Non-finite PuReMD coordinate");
++    }
++    const double side = 2 * half_box_;
++    const double box[] = {side, side, side, 90, 90, 90};
++    const auto count = static_cast<std::int32_t>(types_.size());
++    if (!handle_)
++    {
++        // The null control selects periodic QEq defaults and setup2 disables output.
++        std::unique_ptr<void, HandleDeleter> handle(
++            setup2(count, types_.data(), xyz_.data(), box, field_.c_str(), nullptr));
++        if (!handle)
++            throw std::runtime_error("PuReMD setup2 failed");
++
++        const char *steps[] = {"0"};
++        if (set_control_parameter(handle.get(), "nsteps", steps) != PUREMD_SUCCESS)
++            throw std::runtime_error("Cannot configure PuReMD single-point evaluation");
++
++        // In PuReMD 7276c154, values 0 through 4 read QEq solution history.
++        // Value 5 takes the zero-guess branches of charges.c:369-370 and 406-407.
++        // This makes each solve independent of the previously evaluated trial.
++        const char *zero_guess[] = {"5"};
++        if (set_control_parameter(handle.get(), "cm_init_guess_extrap1", zero_guess) != PUREMD_SUCCESS ||
++            set_control_parameter(handle.get(), "cm_init_guess_extrap2", zero_guess) != PUREMD_SUCCESS)
++            throw std::runtime_error("Cannot configure PuReMD QEq zero initial guesses");
++
++        // xreac v0.10.0 energy.py:23,255 uses a 7.5 A upper bound.
++        // PuReMD's default of zero would omit H bonds in the Si(OH)4 comparison.
++        if (has_hydrogen_)
++        {
++            const char *cutoff[] = {"7.5"};
++            if (set_control_parameter(handle.get(), "hbond_cutoff", cutoff) != PUREMD_SUCCESS)
++                throw std::runtime_error("Cannot configure PuReMD hydrogen bonds");
++        }
++        handle_ = std::move(handle);
++    }
++    else if (reset2(handle_.get(), count, types_.data(), xyz_.data(), box, nullptr, nullptr) != PUREMD_SUCCESS)
++    {
++        throw std::runtime_error("PuReMD reset2 failed");
++    }
++
++    if (simulate(handle_.get()) != PUREMD_SUCCESS)
++        throw std::runtime_error("PuReMD single point failed");
++
++    double energy = 0;
++    if (get_system_info(handle_.get(), &energy, nullptr, nullptr, nullptr, nullptr, nullptr)
++            != PUREMD_SUCCESS || !std::isfinite(energy))
++        throw std::runtime_error("Missing or non-finite PuReMD potential energy");
++    if (get_atom_charges(handle_.get(), charges_.data()) != PUREMD_SUCCESS)
++        throw std::runtime_error("Cannot read PuReMD charges");
++    double sum = 0;
++    for (double charge : charges_)
++        sum += charge;
++    if (!std::isfinite(sum) || std::abs(sum) > 1e-8)
++        throw std::runtime_error("PuReMD charges are non-finite or violate neutrality");
++    return energy;
++}
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD adapter implementation ---
+diff --git a/Source/PuReMDPotential.h b/Source/PuReMDPotential.h
+new file mode 100644
+index 0000000..79a71db
+--- /dev/null
++++ b/Source/PuReMDPotential.h
+@@ -0,0 +1,35 @@
++// --- BEGIN K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD adapter declaration ---
++// RMC_POT adapter for PuReMD by K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp).
++#ifndef RMC_PUREMD_POTENTIAL_H
++#define RMC_PUREMD_POTENTIAL_H
++
++#include <cstdint>
++#include <memory>
++#include <string>
++#include <vector>
++
++// One periodic cubic RMC cell. Symbols are expanded in CFG atom order.
++class PuReMDPotential
++{
++public:
++    void Start(const std::string &field, const std::vector<std::string> &symbols,
++               double half_box, double total_charge);
++    // Full-cell potential energy in kcal/mol. No MD propagation.
++    double Evaluate(const double *reduced);
++
++private:
++    struct HandleDeleter
++    {
++        void operator()(void *handle) const noexcept;
++    };
++    std::unique_ptr<void, HandleDeleter> handle_;
++    std::string field_;
++    double half_box_ = 0;
++    bool has_hydrogen_ = false;
++    std::vector<std::int32_t> types_;
++    std::vector<double> xyz_;
++    std::vector<double> charges_;
++};
++
++#endif
++// --- END K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp) | PuReMD adapter declaration ---
