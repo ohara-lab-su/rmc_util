@@ -1685,6 +1685,18 @@ class RmcPotDatFixed:
         del self._lines[flag_line:end]
         self._set_line(flag_line, 0, auto_write=auto_write)
 
+    def set_puremd_debug(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式では PuReMD の詳細出力設定に警告を出す。"""
+        if enabled:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] PUREMD-DEBUG requires free-format DAT."
+            )
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

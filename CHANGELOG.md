@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.3
+
+- Use `RmcPotDat.set_puremd_debug()` to control per-trial PuReMD output in
+  free-format DAT files. It writes `PUREMD-DEBUG` in `[ GENERAL ]` and removes
+  the development key `PUREMD-TRACE`. Enabling the option on a fixed-format DAT
+  emits a warning. A compatible RMC_POT executable is required.
+- Added the PuReMD and Python/xreac reconstruction patches, SHA-256 manifests,
+  PuReMD build files, and bilingual instructions to the public source tree.
+  [PuReMD reconstruction and debug output](docs/en/puremd.md)
+
 ## v0.2.2
 
 ### ReaxFF with the PuReMD build of RMC_POT

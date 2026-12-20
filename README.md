@@ -15,7 +15,9 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.2.2** Adds the PuReMD build of RMC_POT, which evaluates ReaxFF directly in C++. `rmc_util` prepares the DAT and runs the selected executable. The Python/xreac worker remains available with its own executable. [PuReMD implementation and reconstruction](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v022)
+**v0.2.3** Free-format DAT files can control per-trial PuReMD debug output.
+Reconstruction files for PuReMD and Python/xreac are included.
+[PuReMD reconstruction and setup](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v023)
 
 **v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](README_xreac.md) · [CHANGELOG](CHANGELOG.md#v021)
 
@@ -39,33 +41,14 @@ The project name on PyPI is `rmc-util`, whereas the package name used from Pytho
 from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 ```
 
-To use a development version cloned locally, run the following in the repository root:
-
-```bash
-pip install .
-```
+See the [setup guide](https://ohara-lab-su.github.io/rmc_util/en/guide/installation.html)
+for source installation and template deployment on Python 3.6.
 
 Starting with 0.2.1, the regular distribution installs bilingual READMEs, changelogs, Pages sources, the [worker test](example/test_reaxff_worker.py), the [RMC_POT v2023.1 integration patch](reproduction/xreac/rmc_pot-2023.1.patch) and SHA-256 checksums under `share/rmc_util/`. [Section 2 of the xreac guide](README_xreac.md) covers file discovery, recovery and building. Supply upstream RMC_POT, xreac 0.10.0 and the force field separately.
 
 <a id="python36-setup"></a>
 
-#### Deploy templates on Python 3.6
-
-Run this command from the source tree root using the target Python 3.6 environment.
-
-```bash
-python3.6 setup.py install
-```
-
-The resulting `rmc_util` command looks for templates under the environment's `share/rmc_util/scripts` without importing the package. After setup, run these commands from your working directory.
-
-```bash
-rmc_util list
-rmc_util install rmc_init
-rmc_util install
-```
-
-`list` shows available templates, `install rmc_init` deploys one file, and `install` with no argument deploys all files. Existing files are skipped unless you specify `--force`. Use Python 3.10 or later to use the Python API or run the deployed calculation and analysis scripts.
+[Deploy templates on Python 3.6](https://ohara-lab-su.github.io/rmc_util/en/guide/installation.html#python36-setup)
 
 <a id="rmc-pot-build-options"></a>
 

@@ -1,0 +1,413 @@
+diff --git a/v2023.1_xreac_server/Source/Makefile b/v2023.1_xreac_server/Source/Makefile
+index 57358cf..eea7f40 100644
+--- a/v2023.1_xreac_server/Source/Makefile
++++ b/v2023.1_xreac_server/Source/Makefile
+@@ -61 +61 @@ EXT =.exe# file extension
+-EXENAME:=$(PROGRAM)
++EXENAME:=$(PROGRAM)_xreac
+@@ -82 +82 @@ endif
+-OBJDIR:= Linuxobj
++OBJDIR:= Linuxobj_xreac
+@@ -96 +96 @@ makemove.o makemovecus.o Move.o NeighbourList.o PPCFSet.o RMC_POT.o\
+-RunParams.o SimpleCfg.o SecondNeighConst.o Threads.o  utilities.o Topology.o)
++RunParams.o SimpleCfg.o SecondNeighConst.o Threads.o  utilities.o Topology.o XreacWorker.o)
+@@ -101 +101 @@ INCS := altern.h classes1.h classes2.h data.h global.h\
+-Move.h NeighbourList.h Threads.h units.h utilities.h Topology.h
++Move.h NeighbourList.h Threads.h units.h utilities.h Topology.h XreacWorker.h
+@@ -119 +119 @@ LIB_AENET = libaenet.a liblbfgsb.a -lgfortran -lblas
+-SWITCH :=-D_GNU_LINUX
++SWITCH :=-D_GNU_LINUX -D_XREAC_WORKER
+@@ -250,0 +251,2 @@ cleanexe:
++$(OBJDIR)/RMC_POT.o $(OBJDIR)/XreacWorker.o: XreacWorker.h
++
+diff --git a/v2023.1_xreac_server/Source/RMC_POT.cpp b/v2023.1_xreac_server/Source/RMC_POT.cpp
+index 4976e52..41ca615 100644
+--- a/v2023.1_xreac_server/Source/RMC_POT.cpp
++++ b/v2023.1_xreac_server/Source/RMC_POT.cpp
+@@ -14,0 +15,25 @@
++#ifdef _XREAC_WORKER
++#include "XreacWorker.h"
++#include <cmath>
++#include <cstdlib>
++#include <locale>
++#include <stdexcept>
++
++namespace
++{
++double XreacNumber(const char *name, const char *fallback = "")
++{
++	const char *text = std::getenv(name);
++	std::istringstream input(text ? text : fallback);
++	input.imbue(std::locale::classic());
++	double result;
++	if (!(input >> result) || !std::isfinite(result))
++		throw std::runtime_error(std::string(name) + " must be a finite number");
++	input >> std::ws;
++	if (!input.eof())
++		throw std::runtime_error(std::string(name) + " must be a finite number");
++	return result;
++}
++}
++#endif
++
+@@ -666,0 +692,52 @@ int main(int argc, char* argv[])
++
++#ifdef _XREAC_WORKER
++	// Initialize from the actual configuration selected by RMC before starting threads.
++	XreacWorker xreac;
++	const char *xreac_force_field = std::getenv("RMC_XREAC_FFIELD");
++	const bool use_xreac = xreac_force_field != nullptr;
++	bool xreac_failed = false;
++	double xreac_sigma_squared = 0.0;
++	double xreac_energy_accepted = 0.0;
++	double xreac_energy_trial = 0.0;
++	if (use_xreac)
++	{
++		try
++		{
++#ifdef _NO_PERIODIC
++			throw std::runtime_error("ReaxFF requires periodic boundary conditions");
++#endif
++			if (extended_fnc || is_ANN || RunParams::potential != 0)
++				throw std::runtime_error("ReaxFF requires the built-in energy terms to be disabled");
++			if (!RunParams::chem_symbols_standard)
++				throw std::runtime_error("ReaxFF requires CHEMICAL-SYMBOLS in CFG type order");
++			if (!*xreac_force_field)
++				throw std::runtime_error("RMC_XREAC_FFIELD must name a parameter file");
++
++			const double sigma = XreacNumber("RMC_XREAC_SIGMA");
++			xreac_sigma_squared = sigma * sigma;
++			if (sigma <= 0 || xreac_sigma_squared <= 0 || !std::isfinite(xreac_sigma_squared))
++				throw std::runtime_error("RMC_XREAC_SIGMA must have a positive, finite square");
++			const double charge = XreacNumber("RMC_XREAC_TOTAL_CHARGE", "0");
++			const char *python = std::getenv("RMC_XREAC_PYTHON");
++			if (!python)
++				python = "python3";
++
++			std::vector<std::string> symbols;
++			symbols.reserve(SimpleCfg::ntotal);
++			for (int type = 0; type < SimpleCfg::ntypes; ++type)
++				symbols.insert(symbols.end(), SimpleCfg::pnatoms[type],
++				               RunParams::chem_symbols_standard[type]);
++			if (symbols.size() != static_cast<std::size_t>(SimpleCfg::ntotal))
++				throw std::runtime_error("ReaxFF atom labels do not match the configuration");
++
++			xreac.Start(python, xreac_force_field, symbols, SimpleCfg::boxedge, charge);
++			xreac_energy_accepted = xreac.Evaluate(config.positions);
++			cout << "ReaxFF initial total energy [kcal/mol]: " << xreac_energy_accepted << endl;
++		}
++		catch (const std::exception &error)
++		{
++			cerr << "ReaxFF initialization failed: " << error.what() << endl;
++			return EXIT_FAILURE;
++		}
++	}
++#endif
+@@ -2272,0 +2350,20 @@ int main(int argc, char* argv[])
++#ifdef _XREAC_WORKER
++			if (use_xreac)
++			{
++				try
++				{
++					xreac_energy_trial = xreac.Evaluate(config.positions);
++				}
++				catch (const std::exception &error)
++				{
++					cerr << "ReaxFF evaluation failed at trial " << ngenerated
++					     << ": " << error.what() << endl;
++					// No histogram workers have started this trial yet.
++					move.ResetCoord();
++					neighlist.ResetGrid(move.indices);
++					xreac_failed = true;
++					break;
++				}
++			}
++#endif
++
+@@ -2394,0 +2492,13 @@ int main(int argc, char* argv[])
++#ifdef _XREAC_WORKER
++			if (use_xreac)
++			{
++				const double delta_u = xreac_energy_trial - xreac_energy_accepted;
++				const double log_acceptance = -0.5 * (delta_u / xreac_sigma_squared);
++				// Use the same Metropolis exponent and small-probability cutoff
++				// as the built-in potential test, before the data/constraint test.
++				if (log_acceptance < -20 ||
++				    (log_acceptance < 0 && exp(log_acceptance) < Ran1(seed)))
++					acceptable = 0;
++			}
++#endif
++
+@@ -2982,0 +3093,5 @@ int main(int argc, char* argv[])
++
++#ifdef _XREAC_WORKER
++				if (use_xreac)
++					xreac_energy_accepted = xreac_energy_trial;
++#endif
+@@ -3551,0 +3667,11 @@ int main(int argc, char* argv[])
++#ifdef _XREAC_WORKER
++	if (xreac_failed)
++	{
++		// The RMC threads have received the shutdown signal. Keep the last checkpoint.
++		return EXIT_FAILURE;
++	}
++	if (use_xreac)
++		cout << "ReaxFF final accepted total energy [kcal/mol]: "
++		     << xreac_energy_accepted << endl;
++#endif
++
+diff --git a/v2023.1_xreac_server/Source/XreacWorker.cpp b/v2023.1_xreac_server/Source/XreacWorker.cpp
+new file mode 100644
+index 0000000..0301bdb
+--- /dev/null
++++ b/v2023.1_xreac_server/Source/XreacWorker.cpp
+@@ -0,0 +1,211 @@
++#include "XreacWorker.h"
++
++#include <cerrno>
++#include <cmath>
++#include <iomanip>
++#include <limits>
++#include <locale>
++#include <spawn.h>
++#include <sstream>
++#include <stdexcept>
++#include <system_error>
++#include <sys/socket.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++extern char **environ;
++
++namespace
++{
++std::string JsonString(const std::string &value)
++{
++    static const char hex[] = "0123456789abcdef";
++    std::string result = "\"";
++    for (unsigned char c : value)
++    {
++        if (c == '"' || c == '\\')
++        {
++            result += '\\';
++            result += static_cast<char>(c);
++        }
++        else if (c < 0x20)
++        {
++            result += "\\u00";
++            result += hex[c >> 4];
++            result += hex[c & 0x0f];
++        }
++        else
++        {
++            result += static_cast<char>(c);
++        }
++    }
++    result += '"';
++    return result;
++}
++}
++
++XreacWorker::~XreacWorker()
++{
++    // Closing the socket sends EOF to the worker's standard input.
++    if (socket_ != -1)
++        close(socket_);
++    if (child_ > 0)
++    {
++        while (waitpid(child_, nullptr, 0) == -1 && errno == EINTR)
++        {
++        }
++    }
++}
++
++void XreacWorker::Start(const char *python, const char *force_field,
++                        const std::vector<std::string> &symbols, double half_box,
++                        double total_charge)
++{
++    int sockets[2];
++    if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == -1)
++        throw std::system_error(errno, std::generic_category(), "xreac socketpair");
++    socket_ = sockets[0];
++
++#ifdef SO_NOSIGPIPE
++    // Darwin suppresses SIGPIPE per socket. Linux uses MSG_NOSIGNAL in Exchange.
++    const int no_sigpipe = 1;
++    if (setsockopt(socket_, SOL_SOCKET, SO_NOSIGPIPE, &no_sigpipe, sizeof(no_sigpipe)) == -1)
++    {
++        const int error = errno;
++        close(sockets[1]);
++        throw std::system_error(error, std::generic_category(), "xreac SO_NOSIGPIPE");
++    }
++#endif
++
++    posix_spawn_file_actions_t actions;
++    int error = posix_spawn_file_actions_init(&actions);
++    if (error == 0)
++    {
++        // Keep diagnostics on the worker's inherited stderr.
++        error = posix_spawn_file_actions_addclose(&actions, sockets[0]);
++        if (error == 0)
++            error = posix_spawn_file_actions_adddup2(&actions, sockets[1], STDIN_FILENO);
++        if (error == 0)
++            error = posix_spawn_file_actions_adddup2(&actions, sockets[1], STDOUT_FILENO);
++        if (error == 0 && sockets[1] > STDERR_FILENO)
++            error = posix_spawn_file_actions_addclose(&actions, sockets[1]);
++
++        if (error == 0)
++        {
++            char utf8_flag[] = "-X";
++            char utf8_value[] = "utf8";
++            char module_flag[] = "-m";
++            char module_name[] = "rmc_util.runners.reaxff_worker";
++            char *args[] = {
++                const_cast<char *>(python), utf8_flag, utf8_value,
++                module_flag, module_name, nullptr,
++            };
++            pid_t child;
++            error = posix_spawnp(&child, python, &actions, nullptr, args, environ);
++            if (error == 0)
++                child_ = child;
++        }
++        posix_spawn_file_actions_destroy(&actions);
++    }
++    close(sockets[1]);
++    if (error != 0)
++        throw std::system_error(error, std::generic_category(), "starting xreac worker");
++
++    atom_count_ = symbols.size();
++    half_box_ = half_box;
++    const double side = 2.0 * half_box_;
++    std::ostringstream request;
++    request.imbue(std::locale::classic());
++    request << std::setprecision(std::numeric_limits<double>::max_digits10);
++    request << "{\"force_field_path\":" << JsonString(force_field) << ",\"symbols\":[";
++    for (std::size_t atom = 0; atom < atom_count_; ++atom)
++    {
++        if (atom != 0)
++            request << ',';
++        request << JsonString(symbols[atom]);
++    }
++    request << "],\"cell\":[[" << side << ",0,0],[0," << side
++            << ",0],[0,0," << side << "]],\"total_charge\":" << total_charge << "}\n";
++
++    const std::string reply = Exchange(request.str());
++    if (reply != "{\"status\": \"ready\"}")
++        throw std::runtime_error("xreac initialization failed: " + reply);
++}
++
++double XreacWorker::Evaluate(const double *positions) const
++{
++    std::ostringstream request;
++    request.imbue(std::locale::classic());
++    request << std::setprecision(std::numeric_limits<double>::max_digits10);
++    request << "{\"positions\":[";
++    for (std::size_t atom = 0; atom < atom_count_; ++atom)
++    {
++        if (atom != 0)
++            request << ',';
++        // RMC stores coordinates in [-1,1); the worker expects Cartesian Angstroms.
++        const double *reduced = positions + 3 * atom;
++        request << '[' << (reduced[0] + 1.0) * half_box_ << ','
++                << (reduced[1] + 1.0) * half_box_ << ','
++                << (reduced[2] + 1.0) * half_box_ << ']';
++    }
++    request << "]}\n";
++
++    const std::string reply = Exchange(request.str());
++    const std::string prefix = "{\"energy_kcal_mol\":";
++    if (reply.compare(0, prefix.size(), prefix) != 0)
++        throw std::runtime_error("xreac evaluation failed: " + reply);
++    std::istringstream value(reply.substr(prefix.size()));
++    value.imbue(std::locale::classic());
++    double energy;
++    char end;
++    if (!(value >> energy >> end) || end != '}' || !std::isfinite(energy))
++        throw std::runtime_error("invalid energy reply from xreac: " + reply);
++    value >> std::ws;
++    if (!value.eof())
++        throw std::runtime_error("invalid trailing data in xreac reply: " + reply);
++    return energy;
++}
++
++std::string XreacWorker::Exchange(const std::string &request) const
++{
++#ifdef MSG_NOSIGNAL
++    const int send_flags = MSG_NOSIGNAL;
++#else
++    const int send_flags = 0;
++#endif
++    std::size_t sent = 0;
++    while (sent < request.size())
++    {
++        const ssize_t count = send(socket_, request.data() + sent, request.size() - sent, send_flags);
++        if (count > 0)
++            sent += static_cast<std::size_t>(count);
++        else if (count == 0)
++            throw std::runtime_error("xreac worker closed while receiving a request");
++        else if (errno != EINTR)
++            throw std::system_error(errno, std::generic_category(), "sending to xreac worker");
++    }
++
++    std::string reply;
++    char buffer[512];
++    while (true)
++    {
++        const ssize_t count = recv(socket_, buffer, sizeof(buffer), 0);
++        if (count == 0)
++            throw std::runtime_error("xreac worker exited without sending a complete reply");
++        if (count < 0)
++        {
++            if (errno == EINTR)
++                continue;
++            throw std::system_error(errno, std::generic_category(), "reading from xreac worker");
++        }
++        reply.append(buffer, static_cast<std::size_t>(count));
++        const std::size_t newline = reply.find('\n');
++        if (newline != std::string::npos)
++        {
++            if (newline + 1 != reply.size())
++                throw std::runtime_error("unexpected extra output from xreac worker");
++            reply.resize(newline);
++            return reply;
++        }
++    }
++}
+diff --git a/v2023.1_xreac_server/Source/XreacWorker.h b/v2023.1_xreac_server/Source/XreacWorker.h
+new file mode 100644
+index 0000000..dd77c7d
+--- /dev/null
++++ b/v2023.1_xreac_server/Source/XreacWorker.h
+@@ -0,0 +1,32 @@
++#ifndef RMC_XREAC_WORKER_H
++#define RMC_XREAC_WORKER_H
++
++#include <cstddef>
++#include <string>
++#include <vector>
++#include <sys/types.h>
++
++// One persistent Python worker, called synchronously by the RMC main thread.
++class XreacWorker
++{
++public:
++    XreacWorker() = default;
++    ~XreacWorker();
++    XreacWorker(const XreacWorker &) = delete;
++    XreacWorker &operator=(const XreacWorker &) = delete;
++
++    void Start(const char *python, const char *force_field,
++               const std::vector<std::string> &symbols, double half_box,
++               double total_charge);
++    double Evaluate(const double *positions) const;
++
++private:
++    std::string Exchange(const std::string &request) const;
++
++    int socket_ = -1;
++    pid_t child_ = -1;
++    std::size_t atom_count_ = 0;
++    double half_box_ = 0.0;
++};
++
++#endif
