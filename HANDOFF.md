@@ -22,7 +22,10 @@
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
 `set_puremd_qeq_failure()` は通常の DAT 生成経路で QEq 警告時の選択を記録する。
-対象の実行ファイルは RMC_POT 2023.1.2。同梱の Linux 原版復元用差分も同版に対応する。
+対象の機能は RMC_POT v2023.1 向けの PuReMD 連携にある。GitHub の
+Linux 原版復元用差分は、起動時に `VERSION 2023.1` と
+`PuReMD integration patch: 2` を表示するソースに対応する。
+PyPI の v0.2.4 に含まれる復元資料と GitHub 上の訂正版は区別する。
 通常配布の Python 下限は `pyproject.toml`、旧 Python の雛形配置は `setup.py` の
 直接実行がそれぞれ担当する。[両形式の API と設定](docs/ja/puremd.md)
 

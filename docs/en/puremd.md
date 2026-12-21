@@ -11,8 +11,8 @@
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
-`rmc_util` prepares inputs for the PuReMD build of RMC_POT++. The optional
-Linux reconstruction in v0.2.4 produces RMC_POT 2023.1.2.
+`rmc_util` prepares inputs for the PuReMD build of RMC_POT++. The optional Linux reconstruction on GitHub produces RMC_POT
+`2023.1` with PuReMD integration patch `2`.
 The central change is **whole-cell ReaxFF evaluation and trial acceptance inside RMC_POT**. Its C++ code calls the serial PuReMD C API in the same process. `rmc_init.py` generates the free-format DAT. The existing `rmc.py` launcher starts the executable selected by `rmc_bin` in `config.yml`. The v0.2.1 Python/xreac route uses a separate build that exchanges JSON with a persistent Python worker. [Python/xreac implementation](xreac.md)
 
 ## RMC_POT C++ changes
@@ -21,7 +21,7 @@ The central change is **whole-cell ReaxFF evaluation and trial acceptance inside
 
 The PuReMD implementation is in `v2023.1_PuReMD/Source/` in rmcpot.
 The acceptance logic follows commit `5aeba4096d22d703dee1d3198c802a628c41cf73`.
-Version 2023.1.2 adds the selectable response to QEq warnings.
+PuReMD integration patch 2 supports selecting the response to QEq warnings.
 Use the matching `build_rmc_pot.sh` if you already have that source tree.
 An existing executable can be selected with `rmc_bin` in `config.yml`.
 
@@ -68,7 +68,11 @@ and run calculations with `rmc.py`.
 
 {download}`Optional patch for the original Linux release <../../reproduction/puremd/rmc_pot-2023.1.patch>`.
 
-Set `RMC_FILES` to the absolute path of the installed `share/rmc_util` or the source tree. Set `ARCHIVE` to the absolute path of `Source_RMC_POT_lin_2023.1.tar.gz` from the [official RMC_POT distribution](https://www.szfki.hu/~nphys/rmc%2B%2B/). The following commands use a new `$HOME/rmcpot/v2023.1_PuReMD` directory.
+Set `RMC_FILES` to the absolute path of the corrected GitHub source tree.
+Use the patch and checksum manifests from the same revision in the
+[reconstruction directory](https://github.com/ohara-lab-su/rmc_util/tree/main/reproduction/puremd).
+The restored executable reports `VERSION 2023.1` and `PuReMD integration patch: 2` at startup.
+The PyPI v0.2.4 distribution contains the earlier reconstruction files. Set `ARCHIVE` to the absolute path of `Source_RMC_POT_lin_2023.1.tar.gz` from the [official RMC_POT distribution](https://www.szfki.hu/~nphys/rmc%2B%2B/). The following commands use a new `$HOME/rmcpot/v2023.1_PuReMD` directory.
 
 ```bash
 (

@@ -11,8 +11,8 @@
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
-`rmc_util` は PuReMD 対応版 RMC_POT++ の入力を生成する。v0.2.4 に同梱の
-任意の Linux 復元手順で得られる対応ソースは RMC_POT 2023.1.2。
+`rmc_util` は PuReMD 対応版 RMC_POT++ の入力を生成する。GitHub にある任意の
+Linux 復元資料は、RMC_POT `2023.1` 向けの PuReMD 連携パッチ `2` に対応する。
 改修の中心は **RMC_POT 内部での全系 ReaxFF 評価と試行判定**。RMC_POT の C++ が直列 PuReMD の C API を同一プロセス内で呼ぶ。`rmc_init.py` は自由形式 DAT を生成し、従来の `rmc.py` が `config.yml` の `rmc_bin` に指定した実行ファイルを起動する。Python/xreac は v0.2.1 から利用できる別の評価経路で、RMC_POT が常駐 Python worker と JSON をやり取りする。 {download}`PuReMD と xreac の選定・実測記録 <../../README_PuReMD.ja.md>` · [Python/xreac の構成](xreac.md)
 
 ## RMC_POT の C++ 側
@@ -21,7 +21,7 @@
 
 PuReMD 対応の実装は、rmcpot の `v2023.1_PuReMD/Source/` にあります。
 受理処理は `5aeba4096d22d703dee1d3198c802a628c41cf73` に基づきます。
-2023.1.2 では QEq 警告時の動作を選べます。
+PuReMD 連携パッチ 2 では QEq 警告時の動作を選べます。
 既に対応ソースがある場合は、その版の `build_rmc_pot.sh` を使います。
 実行ファイルがある場合は `config.yml` の `rmc_bin` で選びます。
 
@@ -67,7 +67,11 @@ puremd_energy_accepted = puremd_energy_trial;
 
 {download}`Linux 配布原版 v2023.1 用の任意パッチ <../../reproduction/puremd/rmc_pot-2023.1.patch>`。
 
-`RMC_FILES` にインストール先の `share/rmc_util` またはソースツリーの絶対パスを指定する。`ARCHIVE` は [公式の RMC_POT 配布ページ](https://www.szfki.hu/~nphys/rmc%2B%2B/)から入手した Linux 用 `Source_RMC_POT_lin_2023.1.tar.gz` の絶対パス。新規の `$HOME/rmcpot/v2023.1_PuReMD` で実行する。
+`RMC_FILES` に GitHub の訂正済みソースツリーの絶対パスを指定する。
+[復元用ディレクトリ](https://github.com/ohara-lab-su/rmc_util/tree/main/reproduction/puremd)
+の同じ版にある差分とチェックサム一覧を使う。対応する実行ファイルは起動時に
+`VERSION 2023.1` と `PuReMD integration patch: 2` を表示する。
+PyPI の v0.2.4 には訂正前の復元資料が収録されている。`ARCHIVE` は [公式の RMC_POT 配布ページ](https://www.szfki.hu/~nphys/rmc%2B%2B/)から入手した Linux 用 `Source_RMC_POT_lin_2023.1.tar.gz` の絶対パス。新規の `$HOME/rmcpot/v2023.1_PuReMD` で実行する。
 
 ```bash
 (

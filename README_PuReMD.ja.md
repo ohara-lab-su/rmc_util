@@ -19,7 +19,8 @@
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
-`rmc_util` v0.2.4 と RMC_POT 2023.1.2 では QEq の反復上限警告への対応を
+`rmc_util` v0.2.4 と RMC_POT v2023.1 の PuReMD 連携パッチ 2 では、
+QEq の反復上限警告への対応を
 自由形式 DAT で設定できます。[入力と QEq の設定](docs/ja/puremd.md)
 
 ## 1. 目的と選定の経緯

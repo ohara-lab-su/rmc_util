@@ -14,7 +14,8 @@
 ## What this release implements
 
 `rmc_util` prepares inputs for the PuReMD build of RMC_POT++. The optional
-Linux reconstruction in v0.2.4 produces RMC_POT 2023.1.2. The central change is **whole-cell ReaxFF evaluation and trial acceptance inside RMC_POT**. Its C++ code calls the serial PuReMD C API in the same process. `rmc_init.py` generates the free-format DAT. The existing `rmc.py` launcher starts the executable selected by `rmc_bin` in `config.yml`. The v0.2.1 Python/xreac route uses a separate build that exchanges JSON with a persistent Python worker. [Python/xreac implementation](README_xreac.md)
+[Linux reconstruction](docs/en/puremd.md) keeps the original RMC_POT
+version `2023.1` and identifies PuReMD integration patch `2` separately. The central change is **whole-cell ReaxFF evaluation and trial acceptance inside RMC_POT**. Its C++ code calls the serial PuReMD C API in the same process. `rmc_init.py` generates the free-format DAT. The existing `rmc.py` launcher starts the executable selected by `rmc_bin` in `config.yml`. The v0.2.1 Python/xreac route uses a separate build that exchanges JSON with a persistent Python worker. [Python/xreac implementation](README_xreac.md)
 
 ## RMC_POT C++ changes
 

@@ -7,10 +7,17 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## PuReMD reconstruction materials
+
+- The optional GitHub reconstruction keeps the upstream RMC_POT version
+  banner at `2023.1` and reports PuReMD integration patch `2` separately.
+  [Reconstruction and setup](docs/en/puremd.md)
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.4
 
 - Added `RmcPotDat.set_puremd_qeq_failure()` for free-format DAT files. A
-  compatible RMC_POT 2023.1.2 build can continue, retry the same
+  compatible RMC_POT build can continue, retry the same
   configuration once, or stop on a PuReMD QEq iteration-limit warning.
   Fixed-format DAT emits a warning and remains unchanged.
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->

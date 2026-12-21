@@ -7,10 +7,17 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## PuReMD の復元資料
+
+- GitHub の任意復元資料は、本体と同じ `VERSION 2023.1` と
+  `PuReMD integration patch: 2` を別々に表示する対応ソースを用意する。
+  [設定と復元手順](docs/ja/puremd.md)
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.4
 
 - 自由形式 DAT に `RmcPotDat.set_puremd_qeq_failure()` を追加した。
-  対応する RMC_POT 2023.1.2 では、PuReMD の QEq 反復上限警告を受けたときに
+  PuReMD 対応の RMC_POT では、PuReMD の QEq 反復上限警告を受けたときに
   続行・同一配置の一度だけの再評価・停止を選べる。固定形式 DAT は警告を出す。
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 - Linux 配布原版 v2023.1 を対象とする任意のソース復元用差分と SHA-256 一覧を
