@@ -46,6 +46,12 @@
   任意の復元資料。内部の `v2023.1_PuReMD`、構築済み実行ファイル、通常の計算、
   DAT 生成には適用しない。既に対応ソースがある場合はその版の構築手順を使う。
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+- 原版向け差分を更新する際は、`RMC_VERSION` が配布原版の値と一致すること、
+  `PUREMD_PATCH_VERSION` が対応ソースの連携パッチ版と一致することを確認する。
+  RMC_POT の版、連携パッチの版、Python パッケージ `rmc_util` の版を区別する。
+
 ## 古典ポテンシャル
 
 - AENET と古典ポテンシャル（LJ、TABULATED、結合項、ReaxFF など）は同じ計算で併用しない。DAT 入力例と実行ファイルを分ける。PuReMD 版 ReaxFF は `AENET` を指定せず `PUREMD=1 AGC=0` でビルドした周期系の実行ファイルを選び、自由形式 DAT に `USE-PUREMD=1` を設定する。

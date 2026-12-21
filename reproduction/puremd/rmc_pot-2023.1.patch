@@ -408,17 +408,18 @@ index 0000000..2039410
 +
 +#endif
 diff --git a/Source/RMC_POT.cpp b/Source/RMC_POT.cpp
-index 4976e52..f48067b 100644
+index 4976e52..01b7d04 100644
 --- a/Source/RMC_POT.cpp
 +++ b/Source/RMC_POT.cpp
-@@ -6,12 +6,28 @@
- //possibility of ATLAS is included
+@@ -7,11 +7,30 @@
  //possibility of flexibly handling molecules kept together with MD-like bonds, angles and dihedrals
  //virtual sites included
--#define RMC_VERSION "2023.1"
-+// --- BEGIN modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | Patch version ---
-+#define RMC_VERSION "2023.1.2"
-+// --- END modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | Patch version ---
+ #define RMC_VERSION "2023.1"
++// --- BEGIN modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | PuReMD integration patch version ---
++#ifdef _PUREMD
++#define PUREMD_PATCH_VERSION "2"
++#endif
++// --- END modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | PuReMD integration patch version ---
  
  #define _DEF_FILES //not redefine the file names included through global.h
  #define _DEF_INTERACTION_FUNC//not to redefine the pointer to the intercation functions
@@ -441,7 +442,19 @@ index 4976e52..f48067b 100644
  int acceptable;//boolean indicator, whether the move is acceptable
  
  int main(int argc, char* argv[])
-@@ -549,6 +565,15 @@ int main(int argc, char* argv[])
+@@ -146,6 +165,11 @@ int main(int argc, char* argv[])
+ 	cout << "==================================================   VERSION " << J7<< RMC_VERSION << "   ==============================================" << endl;
+ 	cout << "==================================================                     ==============================================" << endl;
+ 	cout << "=====================================================================================================================" << endl;
++// --- BEGIN modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | Display PuReMD integration patch version ---
++#ifdef _PUREMD
++	cout << "PuReMD integration patch: " << PUREMD_PATCH_VERSION << endl;
++#endif
++// --- END modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) | Display PuReMD integration patch version ---
+ 	
+ #ifdef _USE_INT32
+ 	cout << "\n_USE_INT32 option is ON:   " << sizeof(longint) << " byte integers will be used for longint variables!" << endl;
+@@ -549,6 +573,15 @@ int main(int argc, char* argv[])
  
  	RunParams::SetParams(SimpleCfg::ntotal, SimpleCfg::ntypes, SimpleCfg::boxedge, SimpleCfg::pnatoms);
  	RunParams::GetParams();
@@ -457,7 +470,7 @@ index 4976e52..f48067b 100644
  
  #ifdef _TEST_MODE 
  	cout << "NOTE(" << ++note << "): Running in TEST MODE up to ";
-@@ -664,6 +689,58 @@ int main(int argc, char* argv[])
+@@ -664,6 +697,58 @@ int main(int argc, char* argv[])
  
  	extended_fnc = (((RunParams::potential > 0 && RunParams::potential<20)|| RunParams::fnc == 4) ? 1 : 0);//1 if calssical potential or fnc=4 is used
  	//not used for AENET!
@@ -516,7 +529,7 @@ index 4976e52..f48067b 100644
  	if ((RunParams::potential == 1 || RunParams::fnc == 4))//not needed for only tabulated potential
  	{
  		//molecules are defined here, kept together by bond, angle and dihedral potential, read the topology
-@@ -964,7 +1041,9 @@ int main(int argc, char* argv[])
+@@ -964,7 +1049,9 @@ int main(int argc, char* argv[])
  #ifdef _AENET
  	HistoSet histnew(config, rundata, iccnew, avccnew, aenetnew, pfnc, thread_obj);
  #ifdef _ADVANCED_GEOM_CONST
@@ -527,7 +540,7 @@ index 4976e52..f48067b 100644
  #endif
  #else
  	HistoSet histnew(config, rundata, iccnew, avccnew, pfnc, thread_obj);
-@@ -2008,9 +2087,11 @@ int main(int argc, char* argv[])
+@@ -2008,9 +2095,11 @@ int main(int argc, char* argv[])
  	time(&t_start);//initialise the start time value
  	time(&t_lastsave);//initialise the last save time value
  #ifdef _ADVANCED_GEOM_CONST
@@ -541,7 +554,7 @@ index 4976e52..f48067b 100644
  #endif
  
  	rundata.SaveState(chisquare);//save the data for continuation
-@@ -2131,6 +2212,35 @@ int main(int argc, char* argv[])
+@@ -2131,6 +2220,35 @@ int main(int argc, char* argv[])
  #endif
  
  		ngenerated++;//increase the number of generated moves
@@ -577,7 +590,7 @@ index 4976e52..f48067b 100644
  		//logfile << "\n"<<ngenerated << endl;
  
  		if (log_nlr_steps)
-@@ -2236,6 +2346,11 @@ int main(int argc, char* argv[])
+@@ -2236,6 +2354,11 @@ int main(int argc, char* argv[])
  			if (!fnc.CheckFNCChange(move))//Check the FNC among the moved atoms and its neighbours
  			{
  				move.ResetCoord(extended_fnc ? &fnc : 0);//copy back the old coordinates
@@ -589,7 +602,7 @@ index 4976e52..f48067b 100644
  				continue;//the move is not acceptable, starts the main loop again, and makes a new move
  			}
  		}
-@@ -2267,9 +2382,38 @@ int main(int argc, char* argv[])
+@@ -2267,9 +2390,38 @@ int main(int argc, char* argv[])
  				elapsed = time1 - time2;
  				dur1+=elapsed.count();
  #endif
@@ -628,7 +641,7 @@ index 4976e52..f48067b 100644
  #ifdef _AENET
  			//collect the new neighbours of the moved atoms, and calculate the new energy for the moved atoms, is necessary
  			aenetnew.Update(move, 1,thread_obj.thread_arg[nthreads-1]);//this is serial, only the main threads's array segments are used
-@@ -2360,7 +2504,8 @@ int main(int argc, char* argv[])
+@@ -2360,7 +2512,8 @@ int main(int argc, char* argv[])
  				chisquare.CalcPotChiSquared();
  				
  
@@ -638,7 +651,7 @@ index 4976e52..f48067b 100644
  			{			//the Metropolis test must be performed
  #ifdef _NO_POT_CHI2	
  			//the floating point errors of the potential calculation can be slightly different in case of different thread numbers
-@@ -2371,8 +2516,15 @@ int main(int argc, char* argv[])
+@@ -2371,8 +2524,15 @@ int main(int argc, char* argv[])
  					acceptable = 0;
  
  #else
@@ -656,7 +669,7 @@ index 4976e52..f48067b 100644
  				if (chidiff < -20)
  					acceptable = 0;
  				else
-@@ -2382,15 +2534,26 @@ int main(int argc, char* argv[])
+@@ -2382,15 +2542,26 @@ int main(int argc, char* argv[])
  						if (exp(chidiff) < Ran1(seed))
  							acceptable = 0;
  					}
@@ -685,7 +698,7 @@ index 4976e52..f48067b 100644
  
  			/*logfile.precision(15);//GO
  			logfile.setf(ios::scientific, ios::floatfield);
-@@ -2463,10 +2626,17 @@ int main(int argc, char* argv[])
+@@ -2463,10 +2634,17 @@ int main(int argc, char* argv[])
  #endif
  				}
  
@@ -704,7 +717,7 @@ index 4976e52..f48067b 100644
  				npotaccepted++;
  
  #ifdef _NO_PERIODIC
-@@ -2838,13 +3008,27 @@ int main(int argc, char* argv[])
+@@ -2838,13 +3016,27 @@ int main(int argc, char* argv[])
  				chidiff = 0.5 * (old_chitotal - chisquare.total);
  
  				if (chidiff < -20)
@@ -732,7 +745,7 @@ index 4976e52..f48067b 100644
  					}
  				}
  			}
-@@ -2912,6 +3096,11 @@ int main(int argc, char* argv[])
+@@ -2912,6 +3104,11 @@ int main(int argc, char* argv[])
  		else
  		{
  			acceptable = 0;//cannot be accepeted, non-lin regression failure
@@ -744,7 +757,7 @@ index 4976e52..f48067b 100644
  			if (chisquare.failed_nlr == rundata.terminate_nonlin)//the number of successive non-lin reg failures reached the limit, terminate
  				forced_termination = true;
  		}
-@@ -2947,6 +3136,12 @@ int main(int argc, char* argv[])
+@@ -2947,6 +3144,12 @@ int main(int argc, char* argv[])
  		/*logfile << " chitot " << chisquare.total << " old chi " << old_chitotal << endl;
  		for (int ic = 0; ic < chisquare.chisize; ic++)
  			logfile << "chi" << ic << " " << chisquare.chicomp[ic] << endl;*/
@@ -757,7 +770,7 @@ index 4976e52..f48067b 100644
  		if (acceptable)//if the move has been accepted
  		{
  			naccepted++;
-@@ -2980,7 +3175,24 @@ int main(int argc, char* argv[])
+@@ -2980,7 +3183,24 @@ int main(int argc, char* argv[])
  
  				if (Move::swap)
  					nswapacc++;//Increasing the number of accepted swaps
@@ -782,7 +795,7 @@ index 4976e52..f48067b 100644
  			//The move was finally accepted, copying new object to the old
  			old_chitotal=chisquare.total;//copying the new chi total to the old
  			
-@@ -3359,9 +3571,11 @@ int main(int argc, char* argv[])
+@@ -3359,9 +3579,11 @@ int main(int argc, char* argv[])
  			{
  				//time for displaying results
  #ifdef _ADVANCED_GEOM_CONST
@@ -796,7 +809,7 @@ index 4976e52..f48067b 100644
  #endif
  				//update the number of moves since last display
  				last_gen=ngenerated;
-@@ -3549,6 +3763,16 @@ int main(int argc, char* argv[])
+@@ -3549,6 +3771,16 @@ int main(int argc, char* argv[])
  
  	}
  
@@ -813,7 +826,7 @@ index 4976e52..f48067b 100644
  	if (mode)//program will run to given number of ngenerated steps, so the last step might be not acceptable, so the chi2
  	//of the last acceptable steps had to be copied for displaying
  	{
-@@ -3676,9 +3900,11 @@ int main(int argc, char* argv[])
+@@ -3676,9 +3908,11 @@ int main(int argc, char* argv[])
  	}
  #endif
  #ifdef _ADVANCED_GEOM_CONST
@@ -827,7 +840,7 @@ index 4976e52..f48067b 100644
  #endif
  	cout << "\n\n=====================================================================================================================" << endl;
  	cout << "==========================================                               ============================================" << endl;
-@@ -3694,11 +3920,17 @@ int main(int argc, char* argv[])
+@@ -3694,11 +3928,17 @@ int main(int argc, char* argv[])
  		cout << J20 << "SWAP GENERATED" << J20 << "SWAP ACCEPTED";
  	if (RunParams::potential > 0)
  		cout << J20 << "POTENTIAL ACCEPETD";
