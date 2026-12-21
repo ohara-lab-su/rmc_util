@@ -2,18 +2,50 @@
 
 更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.2`。このリリースの差分の基準はローカル `v0.2.1`（`a8d0ca05a88b65deb768b58686850f04d9a83f46`）。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
-## v0.2.3 の公開準備（2026-12-20）
+## PuReMD の通常起動と配布原版からの任意の復元
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+内部配布の対応ソースは rmcpot の `v2023.1_PuReMD/Source/` にある。
+同系列の `build_rmc_pot.sh` で構築し、`rmc_bin` で実行ファイルを指定する。
+`rmc_init.py` は自由形式 DAT を作り、`rmc.py` は実行ファイルを起動する。
+
+`reproduction/puremd/` は Linux 配布原版 v2023.1 から対応ソースを作る場合の
+資料。パッチの適用対象は公式アーカイブを新規展開した原版である。復元する
+受理判定と `PUREMD-DEBUG` の処理は rmcpot `5aeba4096d22d703dee1d3198c802a628c41cf73` に対応する。
+`RmcPotDat.set_puremd_qeq_failure()` は自由形式 DAT に `PUREMD-QEQ-FAILURE`
+を書く。警告への対応は RMC_POT の C++ が行う。任意の復元差分も同じ設定に対応する。
+手順は [PuReMD の設定と任意の復元](docs/ja/puremd.md) を参照。
+
+## v0.2.4 の構成（2026-12-21）
+
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+`set_puremd_qeq_failure()` は通常の DAT 生成経路で QEq 警告時の選択を記録する。
+対象の実行ファイルは RMC_POT 2023.1.2。同梱の Linux 原版復元用差分も同版に対応する。
+通常配布の Python 下限は `pyproject.toml`、旧 Python の雛形配置は `setup.py` の
+直接実行がそれぞれ担当する。[両形式の API と設定](docs/ja/puremd.md)
+
+## v0.2.3 の公開と確認（2026-12-20）
 
 比較基準は GitHub の正式版タグ `v0.2.2`（`f733c9f`）。通常配布と
 Python 3.6 のテンプレート配置用セットアップの版を 0.2.3 に揃えた。
 TOML が参照する復元ファイルと日英 Pages 原稿を Git の公開対象に含める。
-同梱の PuReMD 復元パッチはエネルギー評価に対応する。
-`PUREMD-DEBUG` に対応する RMC_POT 実行ファイルでの確認は別途必要。
+タグ `v0.2.3` の配布時点では、同梱差分はエネルギー評価に対応していた。
+
+PR #70 のマージ `e1310b5c3a7ed067bfdfe13788b8530e7725f4cc` を
+`v0.2.3` として公開した。Pages は英語・日本語の公開ページで版と設定手順を
+確認した。PyPI では wheel と sdist の配信を確認した。
+
+PyPI の JSON と wheel のメタデータは Python 下限を `>=3.6` と表示する。
+タグの通常版設定 `pyproject.toml` は `>=3.10`。この差は解消しておらず、
+GitHub Release に通常配布の利用条件を追記した。次回の配布前に、
+通常ビルドのメタデータと旧 Python 用テンプレート配置の入口を照合する。
 
 ## v0.2.2 の配布と C++ の復元
 
-[日英 Pages](docs/ja/puremd.md) と同梱の `reproduction/puremd/` を使う。RMC_POT Linux 原版
-v2023.1 に C++ とビルド用の一括パッチを適用し、前後のハッシュで確認する。
+v0.2.2 では、Linux 原版 v2023.1 と対応版の差分を `reproduction/puremd/` に収録した。
+当時の原版と復元後のソースは、それぞれの SHA-256 で照合した。
 共有の [README_PuReMD.ja.md](README_PuReMD.ja.md) は開発・実測の経緯と出典を保持する。英語のビルド・検証文書は [README_PuReMD.md](README_PuReMD.md)。両方を通常配布に含める。
 xreac の v0.2.1 用ハッシュは当時の TOML と評価器に対応する。
 

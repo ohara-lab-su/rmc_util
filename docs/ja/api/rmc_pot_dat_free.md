@@ -12,6 +12,13 @@ RMC_POT の自由形式 DAT をセクションとキーの単位で編集しま�
 
 `set_puremd_potential(enabled=True, *, force_field=None, sigma=None, total_charge=0.0, auto_write=None)` は C++ 対応版が読む `[GENERAL]` の PuReMD 設定を書きます。係数は外部ファイルで、総電荷は 0 e、σ² は kcal/mol。 [設定と復元手順](../puremd.md)
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+`set_puremd_qeq_failure(policy, *, auto_write=None)` は `[GENERAL]` に
+`PUREMD-QEQ-FAILURE` を書きます。警告を受けたときの動作は対応する
+実行ファイルが選択値に従って決めます。
+{ref}`QEq 警告時の設定 <puremd-qeq-failure-ja>`
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
 既存の自由形式 DAT を読み込むか、新規作成する。

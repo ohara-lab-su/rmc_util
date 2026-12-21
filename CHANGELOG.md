@@ -7,6 +7,22 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.4
+
+- Added `RmcPotDat.set_puremd_qeq_failure()` for free-format DAT files. A
+  compatible RMC_POT 2023.1.2 build can continue, retry the same
+  configuration once, or stop on a PuReMD QEq iteration-limit warning.
+  Fixed-format DAT emits a warning and remains unchanged.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Updated the optional Linux v2023.1 reconstruction files and SHA-256
+  manifests for the compatible C++ build. These files are for users
+  starting from the original source archive. [PuReMD guide](docs/en/puremd.md)
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- The standard wheel and source distribution use the declared Python
+  requirement of 3.10 or newer. The direct Python 3.6 template installer
+  remains available from the source tree.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.3
 
 - Use `RmcPotDat.set_puremd_debug()` to control per-trial PuReMD output in

@@ -19,7 +19,9 @@ v0.1.27 では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイ
 
 [構造変換](guide/installation.md#structure-conversion) · {ref}`X 線の設定例 <xray-weights>` · [FNC の設定](guide/constraints.md#fnc-dat-api) · [非周期の計算例](guide/input.md#noper-calculation)
 
-**v0.2.3** 自由形式 DAT で PuReMD の試行ごとの詳細出力を設定できます。
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+**v0.2.4** では、PuReMD の QEq 警告を受けたときの動作を自由形式 DAT で選べます。
 [対応する実行ファイルと設定方法](puremd.md)
 
 **v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](xreac.md)

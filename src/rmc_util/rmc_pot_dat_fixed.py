@@ -1697,6 +1697,18 @@ class RmcPotDatFixed:
                 "[rmc_pot_dat_fixed] PUREMD-DEBUG requires free-format DAT."
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_puremd_qeq_failure(
+        self,
+        policy: str,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式では PuReMD の QEq 警告時の設定に警告を出す。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] PUREMD-QEQ-FAILURE requires free-format DAT."
+        )
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

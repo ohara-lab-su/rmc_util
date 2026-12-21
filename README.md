@@ -15,9 +15,10 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 **For generating initial structures, the separately published [`packmol_util`](https://github.com/ohara-lab-su/packmol_util) can also be used.** In addition to generating amorphous structures from composition, density, and atom count, it supports generating FNC files for RMC_POT. Both packages can be used independently.
 
-**v0.2.3** Free-format DAT files can control per-trial PuReMD debug output.
-Reconstruction files for PuReMD and Python/xreac are included.
-[PuReMD reconstruction and setup](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v023)
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+**v0.2.4** Choose how a compatible RMC_POT executable responds to a PuReMD
+QEq warning. [PuReMD setup](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v024)
 
 **v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](README_xreac.md) · [CHANGELOG](CHANGELOG.md#v021)
 
