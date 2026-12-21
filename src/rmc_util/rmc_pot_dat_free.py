@@ -2143,6 +2143,33 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_puremd_qeq_failure(
+        self,
+        policy: str,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """PuReMD の QEq 未収束警告への対応を自由形式 DAT に設定する。
+
+        Args:
+            policy: CONTINUE は続行、RETRY は同一配置を一度再評価し、
+                再度の警告で停止、STOP は最初の警告で停止する。
+                大文字と小文字は区別しない。
+            auto_write: 保存するか。None はインスタンスの既定値。
+
+        Raises:
+            ValueError: 対応する選択肢でない場合。
+        """
+        value = policy.strip().upper()
+        if value not in ("CONTINUE", "RETRY", "STOP"):
+            raise ValueError(
+                "PUREMD-QEQ-FAILURE は CONTINUE、RETRY、STOP のいずれかを指定してください。"
+            )
+        self._set_value("GENERAL", "PUREMD-QEQ-FAILURE", value)
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

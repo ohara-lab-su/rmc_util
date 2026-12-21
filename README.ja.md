@@ -21,9 +21,10 @@ RMC–DFT 全体の目的は、実験データに合う原子構造を RMC で�
 RMC_POT 用 FNC ファイルの生成に対応しています。
 両パッケージは独立して利用できます。
 
-**v0.2.3** 自由形式 DAT で PuReMD の試行ごとの詳細出力を切り替えられます。
-PuReMD と Python/xreac の復元用ファイルも収録しています。
-[PuReMD の復元・設定](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v023)
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+**v0.2.4** PuReMD の QEq 警告を受けたときの動作を、対応する RMC_POT で選べます。
+[PuReMD の設定](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v024)
 
 **v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](README_xreac.ja.md) · [CHANGELOG](CHANGELOG.ja.md#v021)
 

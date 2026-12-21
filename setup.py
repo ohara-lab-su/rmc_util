@@ -55,15 +55,19 @@ class LocalInstall(SetuptoolsInstall):
         self.execute(write_installer, (target,), "installing the rmc_util command")
 
 
+# modified by Kengo NAKADA (kengo.nakada@gmail.com)
 install_commands = {}
+legacy_metadata = {}
 if sys.argv[1:2] == ["install"]:
     install_commands["install"] = LocalInstall
+    if sys.version_info[:2] < (3, 10):
+        legacy_metadata["python_requires"] = ">=3.6"
+# 通常の配布物に記録する Python の下限は pyproject.toml で指定する。
 
 setup(
     name="rmc-util",
-    version="0.2.3",
+    version="0.2.4",
     description="Python toolkit for RMC_POT input preparation, calculation automation, and result analysis.",
-    python_requires=">=3.6",
     package_dir={"": "src"},
     packages=find_packages("src"),
     cmdclass=install_commands,
@@ -98,4 +102,5 @@ setup(
             "scripts/poscar2cfg.py",
         ]),
     ],
+    **legacy_metadata,
 )

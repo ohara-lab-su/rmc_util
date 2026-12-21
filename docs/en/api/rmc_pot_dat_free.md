@@ -16,6 +16,12 @@ See the [build guide](../guide/installation.md#rmc-pot-build-options) for the ex
 
 `set_puremd_potential(enabled=True, *, force_field=None, sigma=None, total_charge=0.0, auto_write=None)` writes the `[GENERAL]` parameters read by the C++ build. Supply the force field in an external file. Total charge is 0 e and σ² is in kcal/mol. [Setup and reconstruction](../puremd.md)
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+`set_puremd_qeq_failure(policy, *, auto_write=None)` writes
+`PUREMD-QEQ-FAILURE` under `[GENERAL]`. The compatible executable applies
+the selected response. {ref}`QEq warning settings <puremd-qeq-failure-en>`
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
 Defined at line 79.

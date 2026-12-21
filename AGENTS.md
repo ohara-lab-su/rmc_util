@@ -35,6 +35,17 @@
 - **型注釈は Python 3.6 で構文解析・評価できることを必須とする。** 型付きコンテナや共用体は `typing.List`、`typing.Dict`、`typing.Tuple`、`typing.Set`、`typing.Union`、`typing.Optional` などで表す。組み込み型を添字で型指定する書き方、`X | Y`、`from __future__ import annotations` は使わない。
 - 作業後、今後も守る規約が増えたときは本ファイルを更新する。分かったこと、検証結果、次の確認事項は [HANDOFF.md](HANDOFF.md) に反映し、古くなった記述も該当箇所で更新する。
 
+## PuReMD 対応版と原版からの復元
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+- 対応済みの RMC_POT は `config.yml` の `rmc_bin` で選び、`rmc_init.py` で
+  自由形式 DAT を生成して `rmc.py` から起動する。`rmc_util install` は
+  スクリプトの配置であり、RMC_POT のソースを作る工程ではない。
+- `reproduction/puremd/` の差分は Linux の配布原版 v2023.1 しかない場合の
+  任意の復元資料。内部の `v2023.1_PuReMD`、構築済み実行ファイル、通常の計算、
+  DAT 生成には適用しない。既に対応ソースがある場合はその版の構築手順を使う。
+
 ## 古典ポテンシャル
 
 - AENET と古典ポテンシャル（LJ、TABULATED、結合項、ReaxFF など）は同じ計算で併用しない。DAT 入力例と実行ファイルを分ける。PuReMD 版 ReaxFF は `AENET` を指定せず `PUREMD=1 AGC=0` でビルドした周期系の実行ファイルを選び、自由形式 DAT に `USE-PUREMD=1` を設定する。

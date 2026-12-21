@@ -28,6 +28,11 @@ if dat.load():
 
 固定形式では `set_puremd_potential()` による有効化で警告し、DAT は変更しません。PuReMD の入力には自由形式を選択します。 [設定と復元手順](../puremd.md)
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+`set_puremd_qeq_failure()` は固定形式 DAT では警告を出します。DAT の内容は
+変更しません。{ref}`QEq 警告時の設定 <puremd-qeq-failure-ja>`
+
 対応する標準固定形式では `set_pair_potential()` がポテンシャル番号 `10` とその参照レコードを処理します。 [対象の書式と設定例](../potentials.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True)`

@@ -28,6 +28,11 @@ The default `auto_write=True` saves changes immediately. With `False`, call `wri
 
 Enabling PuReMD through `set_puremd_potential()` warns and leaves a fixed-format DAT unchanged. Select free format for PuReMD inputs. [Setup and reconstruction](../puremd.md)
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+`set_puremd_qeq_failure()` emits a warning on fixed-format DAT files and
+leaves the file unchanged. {ref}`QEq warning settings <puremd-qeq-failure-en>`
+
 For supported standard fixed-format DATs, `set_pair_potential()` handles potential number `10` and its positional table records. [Supported layouts and examples](../potentials.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`

@@ -7,59 +7,67 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/puremd.html)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-2026-12-13 · `v2023.1_PuReMD` · `rmc_util 0.2.2`
+`v2023.1_PuReMD` · `rmc_util` free-format DAT
 
 [Detailed Japanese build history and logs](README_PuReMD.ja.md)
 
 ## What this release implements
 
-`rmc_util` 0.2.2 supports input preparation and launching for the PuReMD build of RMC_POT++ v2023.1. The central change is **whole-cell ReaxFF evaluation and trial acceptance inside RMC_POT**. Its C++ code calls the serial PuReMD C API in the same process. `rmc_init.py` generates the free-format DAT. The existing `rmc.py` launcher starts the executable selected by `rmc_bin` in `config.yml`. The v0.2.1 Python/xreac route uses a separate build that exchanges JSON with a persistent Python worker. [Python/xreac implementation](README_xreac.md)
+`rmc_util` prepares inputs for the PuReMD build of RMC_POT++. The optional
+Linux reconstruction in v0.2.4 produces RMC_POT 2023.1.2. The central change is **whole-cell ReaxFF evaluation and trial acceptance inside RMC_POT**. Its C++ code calls the serial PuReMD C API in the same process. `rmc_init.py` generates the free-format DAT. The existing `rmc.py` launcher starts the executable selected by `rmc_bin` in `config.yml`. The v0.2.1 Python/xreac route uses a separate build that exchanges JSON with a persistent Python worker. [Python/xreac implementation](README_xreac.md)
 
 ## RMC_POT C++ changes
 
-The full implementation and build changes are in `reproduction/puremd/rmc_pot-2023.1.patch`. Each change block carries the attribution **K.NAKADA (kengo.nakada@mat.shimane-u.ac.jp)**. Line numbers refer to `Source/` after patching.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-[Download the full C++ patch](reproduction/puremd/rmc_pot-2023.1.patch).
+The PuReMD implementation is in `v2023.1_PuReMD/Source/` in rmcpot.
+The acceptance logic follows commit `5aeba4096d22d703dee1d3198c802a628c41cf73`.
+The optional reconstruction also supports selecting the response to QEq warnings.
+Use the matching `build_rmc_pot.sh` if you already have that source tree.
+An existing executable can be selected with `rmc_bin` in `config.yml`.
 
 | File | Change |
 |---|---|
-| `global.cpp:89`, `classes1.h`, `RunParams.cpp:4940,5480,7679` | Declare, read, validate, and save `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` in `[GENERAL]`. PuReMD is off by default. The parser rejects nonzero total charge, invalid sigma, and conflicts with AENET or built-in energy terms. |
-| `RMC_POT.cpp:566,691` | Reject PuReMD selection with an executable built without support. After loading the initial configuration, expand `CHEMICAL-SYMBOLS` using per-type atom counts and compute the initial reference U₀. |
-| `PuReMDPotential.h`, `PuReMDPotential.cpp:75,102` | `Start` maps element symbols to ffield atom-type indices. `Evaluate` converts all coordinates, initializes or reuses the C API handle, obtains potential energy, and checks total charge. |
-| `RMC_POT.cpp:2217,2386,2394,2540,2630,3138,3178,3763` | Evaluate the candidate after the distance checks. Use ΔU in the potential test, log the decision and reason, and commit the candidate U only after final acceptance. An evaluation error restores trial coordinates and the neighbor grid and ends the run with a nonzero status. |
-| `RMC_POT.cpp:1047` | Correct the bond-valence-sum member reference used when compiling AGC with AENET. PuReMD and AENET runs use separate DATs and executables. |
+| `global.cpp:89`, `classes1.h`, `RunParams.cpp:4972,5506,7720` | Declare, read, validate, and save `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, `PUREMD-TOTAL-CHARGE`, and `PUREMD-DEBUG` in `[GENERAL]`. PuReMD is off by default. The parser rejects nonzero total charge, invalid sigma, and conflicts with AENET or built-in energy terms. |
+| `RMC_POT.cpp:568,693` | Reject PuReMD selection with an executable built without support. After loading the initial configuration, expand `CHEMICAL-SYMBOLS` using per-type atom counts and compute the initial reference U₀. |
+| `PuReMDPotential.h`, `PuReMDPotential.cpp` | `Start` maps element symbols to ffield atom-type indices. `Evaluate` converts all coordinates, initializes or reuses the C API handle, and obtains the finite whole-cell potential energy. |
+| `RMC_POT.cpp:2215,2384,2396,2505,2628,3140,3181,3763` | Evaluate the candidate after the distance checks. Use ΔU in the potential test, log the decision and reason, and commit the candidate U only after final acceptance. An evaluation error restores trial coordinates and the neighbor grid and ends the run with a nonzero status. |
+| `RMC_POT.cpp:1042` | Correct the bond-valence-sum member reference used when compiling AGC with AENET. PuReMD and AENET runs use separate DATs and executables. |
 | `Makefile_puremd`, `build_rmc_pot.sh` | Include the original `Makefile` and add `_PUREMD`, the adapter, and version-specific dynamic linking. Pass `AGC=0` and leave `AENET`, `I32`, and `NOPER` unset. Install the executable as `rmcp_puremd_agc.exe` after checking the link. |
 
 ### Coordinates, charge, and the reference energy
 
-The adapter supports a neutral periodic cubic cell with a fixed atom count and type order. For centered, reduced RMC coordinates x and half-side h [Å], it sends (x+1)h with a cell of side 2h and angles of 90°. It calls `setup2` once and reuses the handle with `reset2` for later evaluations. With `nsteps=0`, `simulate` evaluates step zero. `get_system_info` returns the whole-cell potential energy [kcal/mol]. For configurations containing H, the adapter sets `hbond_cutoff=7.5` Å. It reads charges using `get_atom_charges` and checks that the absolute sum is at most 10⁻⁸ e.
+The adapter supports a neutral periodic cubic cell with a fixed atom count and type order. For centered, reduced RMC coordinates x and half-side h [Å], it sends (x+1)h with a cell of side 2h and angles of 90°. It calls `setup2` once and reuses the handle with `reset2` for later evaluations. With `nsteps=0`, `simulate` evaluates step zero. `get_system_info` returns the whole-cell potential energy [kcal/mol]. For configurations containing H, the adapter sets `hbond_cutoff=7.5` Å. The adapter checks that the returned potential energy is finite.
 
-QEq solves the stationarity condition of E(q)=χᵀq+qᵀHq/2 subject to fixed total charge. The pinned PuReMD build solves two linear systems iteratively by default. `reset2` reuses working arrays for an unchanged atom count. The adapter sets `cm_init_guess_extrap1=5` and `cm_init_guess_extrap2=5` to start both solves from zero, so trial history in those arrays does not seed a later evaluation. The total-charge check is separate from the solver convergence tolerance. [Pinned reset2 implementation](https://github.com/msu-sparta/PuReMD/blob/7276c1545a029ae438f0a6bbc2f4a2147822695c/src/shared_mem/puremd.c#L627-L740) · [QEq initial guesses](https://github.com/msu-sparta/PuReMD/blob/7276c1545a029ae438f0a6bbc2f4a2147822695c/src/shared_mem/charges.c#L336-L415)
+QEq solves the stationarity condition of E(q)=χᵀq+qᵀHq/2 subject to fixed total charge. The pinned PuReMD build solves two linear systems iteratively by default. `reset2` reuses working arrays for an unchanged atom count. The adapter sets `cm_init_guess_extrap1=5` and `cm_init_guess_extrap2=5` to start both solves from zero, so trial history in those arrays does not seed a later evaluation. PuReMD manages the charge solve and its stopping rule. [Pinned reset2 implementation](https://github.com/msu-sparta/PuReMD/blob/7276c1545a029ae438f0a6bbc2f4a2147822695c/src/shared_mem/puremd.c#L627-L740) · [QEq initial guesses](https://github.com/msu-sparta/PuReMD/blob/7276c1545a029ae438f0a6bbc2f4a2147822695c/src/shared_mem/charges.c#L336-L415)
 
 The following excerpts come from three points in the trial loop.
 
 ```cpp
-// RMC_POT.cpp:2394  Configuration after the distance checks
+// RMC_POT.cpp:2396  Configuration after the distance checks
 puremd_energy_trial = puremd.Evaluate(config.positions);
 
-// RMC_POT.cpp:2540  Potential test
+// RMC_POT.cpp:2517  Exponent for the shared potential test
 const double delta_u = puremd_energy_trial - puremd_energy_accepted;
-const double log_acceptance = -0.5 * (delta_u / puremd_sigma_squared);
-if (log_acceptance < -20 ||
-    (log_acceptance < 0 && exp(log_acceptance) < Ran1(seed)))
-{
-    acceptable = 0;
-    puremd_rejection_reason = log_acceptance < -20
-        ? "energy_probability_cutoff" : "energy_metropolis";
-}
+chidiff = -0.5 * (delta_u / puremd_sigma_squared);
 
-// RMC_POT.cpp:3178  Final acceptance of an atomic move
+// RMC_POT.cpp:3181  Final acceptance of an atomic move
 puremd_energy_accepted = puremd_energy_trial;
 ```
 
 Ordinary trials proceed from the potential test to the existing data and constraint test. A data-only move leaves U unchanged. The unit of σ² is kcal/mol and energies apply to the whole cell. `PUREMD_TRIAL` records `U_before`, `U_trial`, `delta_U`, `U_after`, `reason`, and `updated`. A cutoff rejection before evaluation shows `NA` for the trial energy and ΔU. Energy and data rejections leave `U_after=U_before` and `updated=0`.
 
-## Reconstruct and build on Linux
+## Optional source reconstruction from the original Linux v2023.1
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+Use this procedure if you have the original Linux distribution and need to
+create a PuReMD-enabled source tree. The internally distributed
+`v2023.1_PuReMD` already includes the integration. Apply the patch only to
+a fresh copy of the original distribution. Generate inputs with `rmc_init.py`
+and run calculations with `rmc.py`.
+
+[Optional patch for the original Linux release](reproduction/puremd/rmc_pot-2023.1.patch).
 
 Set `RMC_FILES` to the absolute path of the installed `share/rmc_util` or the source tree. Set `ARCHIVE` to the absolute path of `Source_RMC_POT_lin_2023.1.tar.gz` from the [official RMC_POT distribution](https://www.szfki.hu/~nphys/rmc%2B%2B/). The following commands use a new `$HOME/rmcpot/v2023.1_PuReMD` directory.
 
@@ -75,8 +83,8 @@ Set `RMC_FILES` to the absolute path of the installed `share/rmc_util` or the so
     cd "$dest"
     export GIT_CEILING_DIRECTORIES="$(cd .. && pwd -P)"
     sha256sum -c "$rec/original.sha256"
-    git apply --check --unidiff-zero "$rec/rmc_pot-2023.1.patch"
-    git apply --unidiff-zero "$rec/rmc_pot-2023.1.patch"
+    git apply --check "$rec/rmc_pot-2023.1.patch"
+    git apply "$rec/rmc_pot-2023.1.patch"
     sha256sum -c "$rec/compatible.sha256"
 )
 ```
@@ -159,10 +167,32 @@ PuReMD version selection was based on the C API. The public `v1.0-rc1` tag point
 
 The source checksum after fresh extraction of the pinned PuReMD ZIP covers 338 files. The manifest's SHA-256 is `f76a1e856cdecbb57c6e1daacd2cef2f58020e574f1a28ba54a7384614e018b3`. The recorded `libpuremd.so.1.0.0` SHA-256 is `10220320c66e0533bea63263460df099342aab890fd85d3233d08144265e062b`. Paths, compiler, and libraries can affect binary hashes. The source manifests packaged with this release verify the RMC_POT archive and the patched tree independently of binary hashes.
 
+### When QEq reaches the iteration limit
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+PuReMD can issue a GMRES convergence warning and return finite potential
+energy. Set `PUREMD-QEQ-FAILURE` in a free-format DAT to select the response.
+The default `CONTINUE` shows the warning and uses a finite energy returned on
+C API success. `RETRY` evaluates the same configuration once with a fresh
+PuReMD handle, then stops if the warning recurs. `STOP` stops on the first
+warning. To configure this in Python, initialize a free-format DAT in
+`rmc_init.py` and call:
+
+~~~python
+rmc_dat.set_puremd_qeq_failure("STOP")
+~~~
+
+The retry and stop modes apply to the recognized GMRES iteration-limit
+warning in the compatible Linux and macOS builds. The C API has no
+per-solve convergence result. A fatal library error that exits the process
+cannot be retried in that process. The force-field parameters, solver
+tolerance and RMC acceptance rule are the same for each choice.
+
 ## Primary sources
 
 - van Duin, Dasgupta, Lorant, and Goddard III, *ReaxFF: A Reactive Force Field for Hydrocarbons*, J. Phys. Chem. A 105, 9396–9409 (2001). Eqs. (1)–(5) cover the energy terms, bond order and corrections, and bond energy. [Paper](https://doi.org/10.1021/jp004368u)
 - Rappé and Goddard III, *Charge Equilibration for Molecular Dynamics Simulations*, J. Phys. Chem. 95, 3358–3363 (1991). Charge equilibration subject to the total-charge constraint. [Paper](https://doi.org/10.1021/j100161a070)
 - Aktulga, Pandit, van Duin, and Grama, *Reactive Molecular Dynamics: Numerical Methods and Algorithmic Techniques*, SIAM J. Sci. Comput. 34, C1–C23 (2012). ReaxFF and QEq numerical methods. [Paper](https://doi.org/10.1137/100808599)
 - Zhang, Liu, van Duin, Lu, and Meijer, *Development and validation of a general-purpose ReaxFF reactive force field for earth material modeling*, J. Chem. Phys. 160, 094103 (2024). Eq. (1) and Supplement S3 document the energy terms and coefficients used in the comparison. [Paper and supplement](https://doi.org/10.1063/5.0194486)
-- Gereben and Pusztai, *RMC_POT*, J. Comput. Chem. 33, 2285–2291 (2012). RMC_POT potential selection and input conventions. The PuReMD coupling is implemented by the C++ patch described here. [Paper](https://doi.org/10.1002/jcc.23058) · [Official manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+- Gereben and Pusztai, *RMC_POT*, J. Comput. Chem. 33, 2285–2291 (2012). RMC_POT potential selection and input conventions. The PuReMD coupling is implemented in the compatible C++ source tree. [Paper](https://doi.org/10.1002/jcc.23058) · [Official manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
