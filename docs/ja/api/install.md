@@ -19,4 +19,9 @@ copied, skipped = install_scripts(Path.cwd(), force=False)
 
 ## `main() -> None`
 
-CLI のエントリーポイントです。`rmc_util list` でファイル名と用途を表示します。`rmc_util install [all|script|ファイル名] [--force]` で配置し、コピー・スキップ件数を表示します。不正な引数や未知のファイル名は終了コード 2 です。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` は各ファイルの配置コマンドと用途を表示します。
+`rmc_util list` も同じ一覧を表示します。
+`rmc_util install [all|script|ファイル名] [--force]` は配置し、コピー・スキップ件数を表示します。
+不正な引数や未知のファイル名は終了コード 2 です。

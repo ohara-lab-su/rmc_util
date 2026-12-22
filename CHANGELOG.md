@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.5
+
+- `rmc_util install list` shows a deployment command and purpose for each
+  bundled file. The existing `rmc_util list` displays the same table.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- `RmcPotFit` reads each .fit dataset with its column headings and exposes
+  columns through `get_column()`. `plot_fit.py` defaults to the first
+  dataset’s second column. Use `--column` and `--dataset` to select data.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## PuReMD reconstruction materials
 
 - The optional GitHub reconstruction keeps the upstream RMC_POT version

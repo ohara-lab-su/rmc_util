@@ -23,6 +23,11 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+**v0.2.5** `rmc_util install list` で配布ファイルの配置コマンドを確認でき、
+`plot_fit.py` でデータセットと列を選択できます。[変更履歴](CHANGELOG.ja.md#v025)
+
 **v0.2.4** PuReMD の QEq 警告を受けたときの動作を、対応する RMC_POT で選べます。
 [PuReMD の設定](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v024)
 
@@ -94,13 +99,17 @@ rmc_bin: "/path/to/Source/rmcp_nop.exe"  # 非周期
 
 ```bash
 rmc_util install
-rmc_util list
+rmc_util install list
 rmc_util install plot_fit.py
 rmc_util install cif2poscar
 rmc_util install config
 ```
 
-`rmc_util list` は配置可能なファイル名と用途を表示します。個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` はファイルごとの配置コマンドと用途を表示します。
+従来の `rmc_util list` でも同じ一覧を表示します。
+個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
 
 POSIX 環境では、配置した `.py` に実行権限を付けます。既存の同名ファイルは上書きせず、スキップします。明示的に上書きする場合は次を実行します。
 

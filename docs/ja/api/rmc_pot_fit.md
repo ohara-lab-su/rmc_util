@@ -1,115 +1,31 @@
 # `rmc_util.rmc_pot_fit`
 
-ソース: `src/rmc_util/rmc_pot_fit.py`
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+ソース `src/rmc_util/rmc_pot_fit.py`
 
 ## クラス `RmcPotFit`
 
-RMC_POT の .fit ファイルを読み取って、
-Q, F(Q)、renormalized F(Q)_exp などを保持するクラス。
+RMC_POT の `.fit` を読み込み、各表をファイル順に保持します。
+`datasets[データセット名][列見出し]` で元の数値列を参照できます。
 
-### `__init__(self, *, fit_name: Optional[str]=None, cfg_name: Optional[str]=None, config: Optional[Config]=None, logger: Optional[XLogger]=None)`
+### `__init__(self, *, fit_name: Optional[str] = None, cfg_name: Optional[str] = None, config: Optional[Config] = None, logger: Optional[Any] = None)`
 
-Args:
-    fit_name (str): aaa.fit まで含めた名前
-    cfg_name (str): cfg_name.fit (.fitを含むフルのファイル名)
-    config (Config):
-    logger (XLogger):
+`fit_name` は拡張子付きのファイル名、`cfg_name` は計算名です。
+`config` は計算名の既定値、`logger` は出力先を指定します。
 
-### `read_fit(self, filename: Optional[str]=None)`
+### `read_fit(self, filename: Optional[str] = None) -> bool`
 
-.fit ファイルを読み取り、主要データ列を格納する。
-self.filename: fullname
+全データセットを読み取り、成功時は `True` を返します。ファイル名を
+省略すると初期化時のファイル名を使います。
 
-Args:
-    filename:
+### `get_column(self, column: Union[str, int] = 2, *, dataset: Optional[str] = None) -> List[float]`
 
-Returns:
+列見出しまたは1から始まる列番号で取り出します。既定は最初の表の第2列です。
+`dataset` は `datasets` のキーで指定します。
 
-### `get_S_calc(self)`
+### `get_S_calc()` / `get_S_exp()` / `get_S_exp_original()` / `as_dict()`
 
-S_calc(Q) = F_calc + 1
-RMC_POT の F(Q) はこちらの形
-
-### `get_S_exp(self)`
-
-S_exp(Q) = renormalized F_exp + 1
-
-### `get_S_exp_original(self)`
-
-S_exp_original(Q) = original F_exp + 1
-
-### `as_dict(self)`
-
-辞書形式で返したい場合に使用
-
-
-## 実装に基づく API 一覧
-
-
-### `RmcPotFit` のメソッド
-
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
-|---|---:|---|
-| `__init__()` | 20 | Args: |
-| `read_fit()` | 59 | .fit ファイルを読み取り、主要データ列を格納する。 |
-| `get_S_calc()` | 114 | S_calc(Q) = F_calc + 1 |
-| `get_S_exp()` | 136 | S_exp(Q) = renormalized F_exp + 1 |
-| `get_S_exp_original()` | 140 | S_exp_original(Q) = original F_exp + 1 |
-| `as_dict()` | 144 | 辞書形式で返したい場合に使用 |
-
-## ソースコードに基づく引数・戻り値一覧
-
-
-### `RmcPotFit.__init__`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `fit_name` | `Optional[str]` |
-| `cfg_name` | `Optional[str]` |
-| `config` | `Optional[Config]` |
-| `logger` | `Optional[XLogger]` |
-
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot_fit(7).py:20`。
-
-### `RmcPotFit.read_fit`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `filename` | `Optional[str]` |
-
-戻り値の型注釈: `Optional[bool]`。定義位置: `rmc_pot_fit(7).py:59`。
-
-### `RmcPotFit.get_S_calc`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_fit(7).py:114`。
-
-### `RmcPotFit.get_S_exp`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_fit(7).py:136`。
-
-### `RmcPotFit.get_S_exp_original`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_fit(7).py:140`。
-
-### `RmcPotFit.as_dict`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `Dict[str, List[float]]`。定義位置: `rmc_pot_fit(7).py:144`。
-
+最初の F(Q) 表から従来どおり F(Q) + 1 を返します。F(Q) 表がない場合は
+最初の S(Q) 表の対応する計算・実験列を返します。`as_dict()` は
+従来のキーで散乱データを返します。

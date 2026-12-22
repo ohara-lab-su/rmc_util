@@ -22,7 +22,8 @@ _SCRIPT_DESCRIPTIONS = {
     "cfg2poscar.py": "RMC_POT の CFG を VASP POSCAR 形式へ変換",
     "cif2poscar.py": "CIF を VASP POSCAR 形式へ変換",
     "config.yml": "RMC_POT の実行設定テンプレート",
-    "plot_fit.py": ".fit の計算値と実験値の S(Q) を比較",
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    "plot_fit.py": ".fit の指定列を描画（既定は第2列）",
     "plot_hst.py": ".hst の χ² の推移を表示",
     "plot_ppcf.py": ".ppcf の原子種ペア別の g(r) を重ねて表示",
     "plot_ppcf2.py": ".ppcf の原子種ペア別の g(r) を個別のパネルに表示",
@@ -123,25 +124,36 @@ def install_scripts(
     return copied, skipped
 
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """利用可能なファイルを一覧表示するか、作業ディレクトリに配置する。"""
     parser = argparse.ArgumentParser(prog="rmc_util")
     commands = parser.add_subparsers(dest="command")
     commands.required = True
-    installer = commands.add_parser("install", help="作業ディレクトリにファイルを配置")
-    installer.add_argument("target", nargs="?", default="all", metavar="all|script|NAME")
+    installer = commands.add_parser(
+        "install",
+        help="作業ディレクトリにファイルを配置、または配置できるファイルを表示",
+    )
+    installer.add_argument(
+        "target",
+        nargs="?",
+        default="all",
+        metavar="all|script|list|NAME",
+        help="ファイル名で個別配置、list で一覧、all または script で一括配置",
+    )
     installer.add_argument("--force", action="store_true", help="既存ファイルを上書き")
     commands.add_parser("list", help="配置できるファイルと用途を表示")
     args = parser.parse_args()
 
-    if args.command == "list":
+    if args.command == "list" or args.target == "list":
         names = [source.name for source in find_installed_scripts()]
-        header = "NAME"
-        width = max(map(len, [header, *names]))
-        print(f"{header:<{width}}  DESCRIPTION")
+        command_prefix = f"{parser.prog} install "
+        command_lengths = [len(command_prefix + name) for name in names]
+        width = max([len("COMMAND"), *command_lengths])
+        print(f"{'COMMAND':<{width}}  DESCRIPTION")
         for name in names:
             description = _SCRIPT_DESCRIPTIONS.get(name, "作業ディレクトリ用の配布ファイル")
-            print(f"{name:<{width}}  {description}")
+            print(f"{command_prefix + name:<{width}}  {description}")
         return
 
     script_name = args.target
@@ -154,7 +166,7 @@ def main() -> None:
             script_name=script_name,
         )
     except ValueError as error:
-        installer.error(f"{error}。rmc_util list で一覧を確認してください。")
+        installer.error(f"{error}。rmc_util install list で一覧を確認してください。")
     print(f"完了: コピー {copied} 件、スキップ {skipped} 件")
 
 

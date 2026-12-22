@@ -396,14 +396,48 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 
 ## 入口から結果まで
 
-1. **配布と作業ディレクトリ** — [pyproject.toml](pyproject.toml) の console entry point は `rmc_util.install:main`。配布ファイルの配置元は `share/rmc_util/scripts`。[install.py](src/rmc_util/install.py) はインストール先と配布物の記録から探索し、同名を重複させず名前順で扱う。現作業ツリーの `install`、`install all`、`install script` は一括配置、`install <名前>` は1件、`list` は名前と用途を列表示する。`.py`、`.yml` は個別指定時に省略できる。通常は同名ファイルをスキップし、`--force` で上書きする。POSIX では通常版と `setup.py` の埋め込み版の両方で、コピーした全 `.py` に実行権限を付ける。既存ファイルはスキップ時に権限も保持し、`--force` でコピーした際に権限を付ける。
+1. **配布と作業ディレクトリ** — [pyproject.toml](pyproject.toml) の console entry point は `rmc_util.install:main`。配布ファイルの配置元は `share/rmc_util/scripts`。[install.py](src/rmc_util/install.py) はインストール先と配布物の記録から探索し、同名を重複させず名前順で扱う。現作業ツリーの `install`、`install all`、`install script` は一括配置、
+   `install <名前>` は1件を配置する。`install list` と従来の `list` は
+   ファイルごとの配置コマンドと用途を表示する。
+   `.py`、`.yml` は個別指定時に省略できる。通常は同名ファイルをスキップし、`--force` で上書きする。POSIX では通常版と `setup.py` の埋め込み版の両方で、コピーした全 `.py` に実行権限を付ける。既存ファイルはスキップ時に権限も保持し、`--force` でコピーした際に権限を付ける。
 2. **単独 RMC の起動** — [rmc.py](scripts/rmc.py) がカレントディレクトリの `config.yml` を [Config](src/rmc_util/config.py) で読み、`RmcPotLog` と `RmcPotDat` を生成する。[rmc_init.py](scripts/rmc_init.py) の `run_rmc_init()` で計算条件を適用し、[run_rmc()](src/rmc_util/runners/run_rmc.py) に渡す。`Config` はインスタンスの YAML 読込とクラス側の `load_yaml()` を持つ。設定の更新範囲を変える場合は両経路を見る。
 3. **入力と制約** — [RmcPotDat](src/rmc_util/rmc_pot_dat.py) は固定・自由形式の共通窓口。`init(prefer_existing=True)` は既存の `.dat` を優先し、先頭の `#002`・`#003` を自由形式として識別する。新規なら `use_free_format` を使い、`prefer_existing=False` で既存を再作成する際は `.bak_init` に退避する。固定形式は物理行、自由形式はセクションとキーが基準。FNC、topology、SNC はそれぞれ `rmc_pot_dat_fnc.py`、`rmc_pot_dat_top.py`、`rmc_pot_snc.py` を参照する。
 4. **RMC の実行・後処理** — `run_rmc()` は呼び出し側から `config` と `rmc_dat` を受け取る。`RmcPot` の入力検査、FNC と cutoff の整合確認、外部実行を順に呼ぶ。後処理有効時は `finally` で結果整理・バックアップを行う。連成時の `<cfg_name>.vasp` への変換は `rmc_dft` が受け持つ。収束の判定と反復は `auto_converge` を指定した場合に行う。[RmcPot](src/rmc_util/rmc_pot.py) の前処理には既存 CFG が必要。初期構造を変換する場合は明示的に [変換ユーティリティ](src/rmc_util/util/) を呼ぶ。
 5. **統合 RMC–DFT** — 添付 `rmc_dft` の通常 runner と sequence runner は `rmc_util.runners.run_rmc` と `vasp_util.runners.run_vasp` を呼び出す。通常は RMC 後の `<cfg_name>.vasp` を `POSCAR` に渡し、VASP 後の CFG を次の RMC に使う。通常 init は `rmc_init.py` と `rmc_vasp_init.py`。番号付き init と `CONTINUE_NUMBERED_INIT`、`restart`、手動シーケンスの処理は統合側を確認する。`RmcDft` クラスにも交互実行の API があるため、runner との呼び分けに注意する。
-6. **結果の読取と作図** — `RmcPotLog` は実行ログと結果の収集、`RmcPotHst` は反復履歴と収束、`RmcPotFit` はフィット、`RmcPotPpcf` は部分二体分布を担当する。`plot_fit.py` は計算と実験の S(Q)、`plot_hst.py` は χ² の推移、`plot_ppcf.py` は原子種ペアの重ね描き、`plot_ppcf2.py` はペアごとのパネル表示。現作業ツリーの plot は読取クラスを `rmc_util` から import し、Matplotlib で描画する。
+6. **結果の読取と作図** — `RmcPotLog` は実行ログと結果の収集、`RmcPotHst` は反復履歴と収束、`RmcPotFit` はフィット、`RmcPotPpcf` は部分二体分布を担当する。`plot_fit.py` は指定したフィット列、`plot_hst.py` は χ² の推移、`plot_ppcf.py` は原子種ペアの重ね描き、`plot_ppcf2.py` はペアごとのパネル表示。現作業ツリーの plot は読取クラスを `rmc_util` から import し、Matplotlib で描画する。
 
 仕様調査は [日英 README の日本語版](README.ja.md)、[Pages の作業別案内](docs/ja/guide/task_map.md)、[入力・出力の詳説](docs/ja/reference/index.md)、[API](docs/ja/api/index.md) から始め、対象ファイルと実装に戻って確認する。統合側の移行経緯は添付 `rmc_dft/README.ja.md` と `CHANGELOG.ja.md`、VASP 単独実行は添付 `vasp_util/README.ja.md` と `CHANGELOG.ja.md` が入口。
+
+### 配布ファイルの配置 CLI（2026-12-22）
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+導入済みの v0.2.3 では `install plot_fit.py` は1件を配置し、
+`list` はファイル名と用途を表示する。`install list` は未知のファイル名
+として終了コード 2 を返す。作業ツリーの CLI では
+`install list` と `list` が同じ一覧を表示する。
+
+Python 3.12.11 で作業ツリーの `install.py` を直接実行し、
+導入済みの配布ファイルを使って全10件の一覧と配布設定の一致、
+一覧表示時の書き込みなし、個別配置、既存ファイルのスキップ、
+`--force` での上書き、一括配置、未知のファイル名の終了コードを確認した。
+Python 3.6 の文法でも解析できた。改修後の配布物の導入と Python 3.6
+での実行は未確認。
+
+### .fit の読取りと作図
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+RMC_POT ユーザーガイド p.41 は、.fit に計算値と規格化実験値が出力される
+ことを示す。v2023.1 の `CalcData.cpp` ではデータ種別と計算設定に応じて列見出しと
+列数が変わる。`RmcPotFit.read_fit()` は各表を `datasets[データセット名][列見出し]`
+に保持する。`get_column()` と `plot_fit.py` の既定は、ファイルの最初のデータセット
+の第2列。作図の横軸は第1列で、縦軸は `--column` で列番号または列見出しを、
+対象表は `--dataset` でデータセット見出しを指定できる。
+
+PuReMD 対応版の既存 S(Q) 出力7件の読み取りを確認した。test5 の Ar_pot.fit
+では、第2列、列番号で指定した第3列、見出しで指定した第4列で、各60点の描画値
+が元の列と一致した。F(Q) を含む表と複数データセットの実出力は未検証。
 
 ## Na–Si–Al–O の SHIK 入力
 
@@ -511,7 +545,7 @@ v0.1.21 の最終照合では、配布 `rmc_init.py` のコメント例を含む
 | 実験データなしのランチャー経路 | [preprocess()](src/rmc_util/rmc_pot.py) の実験ファイル検査から確認する。対応を追加する場合は後処理と HST を含めた成功・中断の動作も確認する。 |
 | 配布テンプレートでの初回計算 | [配布設定](scripts/config.yml) と [配布 init](scripts/rmc_init.py) は Si・Al・O・Na の固定形式 X 線1件に揃えた。メモリ上で固定・自由の選択と Ni₃Fe₁ の外部・内部係数の DAT 生成を確認した。実験データと `rmcp.exe` を揃えた本体の起動は未確認。 |
 | ランチャーの成功・失敗・収束 | [起動スクリプト](scripts/rmc.py) は `run_rmc()` の `False` を終了コードに反映しない。[runner](src/rmc_util/runners/run_rmc.py) は `auto_converge=False` の成功時にも収束の文言を記録する。変更時は入力不備、本体失敗、正常終了、収束判定あり、中断時の結果退避を確認する。 |
-| 複数実験の結果解析 | [FIT の読取り](src/rmc_util/rmc_pot_fit.py) は `Total F(Q)` を起点とし、データセットごとに取得する I/F がない。[ログの退避](src/rmc_util/rmc_pot_log.py) は `.pfq` を保存する。解析を拡張する場合は、複数の `.fit` ブロックと `.pfq` の原子対順を本体出力と照合する。 |
+| 複数実験の結果解析 | 複数データセットを含む本体出力で、各表の列と描画の選択を照合する。部分散乱の確認には `.pfq` を用い、原子対順を本体出力と照合する。 |
 | 統合、力場、公開環境 | 統合側の実行・再開は対象版を揃えて検証する。Thomas の実計算と文献値の比較、HPC インストール、PyPI と Pages の実際の公開状況はローカルの検証から独立して確認する。 |
 
 2026-12-09 の引継書更新は `AGENTS.md` と `HANDOFF.md` を対象とし、`7a063f0` の実装、配布設定、履歴、日英文書と照合した。ローカル参照54件と、記載した Python 例の 3.10 構文・固定／自由の API 名と引数を静的に確認した。計算・ビルド結果は上記の実施時点に対応する。

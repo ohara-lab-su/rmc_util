@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.5
+
+- `rmc_util install list` で同梱ファイルごとの配置コマンドと用途を表示する。
+  従来の `rmc_util list` でも同じ一覧を表示する。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- `RmcPotFit` が .fit の各データセットを見出し付きで読み取り、
+  `get_column()` で列を取得できる。`plot_fit.py` は最初の表の第2列を
+  既定で描画する。`--column` と `--dataset` で列と表を選べる。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## PuReMD の復元資料
 
 - GitHub の任意復元資料は、本体と同じ `VERSION 2023.1` と
