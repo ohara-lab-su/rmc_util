@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """AO40 モデル1の 08_shik と同じ重み・拘束で PuReMD を使う。
 
 このファイルを作業ディレクトリに rmc_init.py として置き、配布版 rmc.py

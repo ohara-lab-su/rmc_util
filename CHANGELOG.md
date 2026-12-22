@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.10 (2026-12-22)
+
+- Launch distributed Python scripts, including `cfg2poscar.py`, with
+  the Python selected by `python`.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Convert a CFG basename or filename with `cfg2poscar.py`, with an optional
+  element order. Passing one `.vasp` file to `poscar2cfg.py` writes a `.cfg`
+  with the same basename.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.9 (2026-12-22)
 
 - Exposed the installed distribution version through the package

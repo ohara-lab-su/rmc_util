@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 """RMC_POT の自由形式 DAT を読み書きする。
 
 K.NAKADA, kengo.nakada@gmail.com

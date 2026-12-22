@@ -77,7 +77,21 @@ Run the conversion scripts in the directory containing the input files. The exam
 | `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
 | `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
 
-`cfg2poscar.py` accepts either a CFG basename and element order or a single YAML configuration file. For `cif2poscar.py`, the arguments are the input name, output name, and element information. The `.cif` and `.vasp` extensions are optional, and the output basename defaults to the input basename. Element information can be a comma-separated list or a file containing the element order. With one argument, `poscar2cfg.py` reads `POSCAR` and uses the argument as the output basename. With no arguments, it writes `POSCAR.cfg`.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`cfg2poscar.py` accepts a CFG basename or a filename ending in `.cfg`.
+Omit the element order to write a POSCAR without an element-symbol line.
+With a YAML configuration file, it uses the configured CFG name and element
+order.
+
+For `cif2poscar.py`, the arguments are the input name, output name, and element
+information. The `.cif` and `.vasp` extensions are optional, and the output
+basename defaults to the input basename. Element information can be a
+comma-separated list or a file containing the element order.
+
+With one `.vasp` argument, `poscar2cfg.py` converts that file to a `.cfg` with
+the same basename. With a basename alone, it reads `POSCAR` and uses that
+basename for the `.cfg` output. With no arguments, it writes `POSCAR.cfg`.
 
 By default, elements are ordered by their first appearance in the CIF atom sites. Run `python cif2poscar.py --sort crystal.cif aaa.vasp` for the previous alphabetical order by element symbol. The `--sort` option and an explicit element order are mutually exclusive. Atom counts and coordinates come from the unit cell expanded using the symmetry operations. If the order cannot be determined unambiguously, specify the order of all elements or use `--sort`. `cif2poscar.py` identifies the affected site and stops if an atom site has an occupancy other than 1 or multiple atom sites share the same position. On successful validation, it logs the numbers of sites with occupancy explicitly set to 1 and with occupancy omitted, followed by the atom count for each element in output order.
 

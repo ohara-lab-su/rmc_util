@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.10 (2026-12-22)
+
+- `cfg2poscar.py` などの配布スクリプトを直接実行するときに、
+  `python` で選ばれた Python を使うようにした。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- `cfg2poscar.py` は CFG の基底名またはファイル名を受け付け、
+  元素順なしでも変換できる。単一の `.vasp` を `poscar2cfg.py` に渡すと、
+  同じ基底名の `.cfg` を生成する。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.9 (2026-12-22)
 
 - パッケージの `__version__` と `version.py` の `version()` で、

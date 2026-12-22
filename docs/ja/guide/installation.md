@@ -76,7 +76,20 @@ rmc_util install config
 | `python cif2poscar.py crystal aaa Si,O` | `crystal.cif` → `aaa.vasp` |
 | `python poscar2cfg.py input.vasp model` | `input.vasp` → `model.cfg` |
 
-`cfg2poscar.py` は基底名と元素順の2引数、または YAML 設定ファイルの1引数を受け付けます。`cif2poscar.py` の引数は入力名、出力名、元素情報の順です。入出力名の `.cif` と `.vasp` は省略でき、出力名を省略すると入力と同じ基底名になります。元素情報にはカンマ区切りの元素名か、元素順を記したファイル名を指定できます。`poscar2cfg.py` は引数が1つなら `POSCAR` を読み、その引数を出力基底名に使います。引数なしなら `POSCAR.cfg` に出力します。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`cfg2poscar.py` には CFG の基底名または `.cfg` 付きのファイル名を
+指定できます。元素順を省略すると元素記号行のない POSCAR を出力します。
+YAML 設定ファイルを渡した場合は、設定内の CFG 名と元素順を使います。
+
+`cif2poscar.py` の引数は入力名、出力名、元素情報の順です。
+入出力名の `.cif` と `.vasp` は省略でき、出力名を省略すると入力と同じ
+基底名になります。元素情報にはカンマ区切りの元素名か、元素順を記した
+ファイル名を指定できます。
+
+`poscar2cfg.py` に `.vasp` ファイルを1つ渡すと、そのファイルを同じ基底名の
+`.cfg` に変換します。基底名だけを渡すと `POSCAR` を読み、その基底名で
+`.cfg` を出力します。引数なしなら `POSCAR.cfg` に出力します。
 
 元素順を省略すると、CIF の原子サイトで各元素が最初に現れる順を使います。従来の元素記号の英字順で出力するには、`python cif2poscar.py --sort crystal.cif aaa.vasp` とします。`--sort` と元素順の明示指定は併用できません。原子数と座標は、対称操作を適用して展開した単位胞から得ます。元素順を一意に決められない場合は、全元素の順または `--sort` を指定してください。CIF の原子サイトの占有率が 1 でない場合、または同じ位置に複数の原子サイトがある場合、`cif2poscar.py` は該当サイトを示して変換を中止します。変換できる場合は、占有率が 1 と明記されたサイト数、省略されたサイト数、出力順の元素別原子数をログに表示します。
 

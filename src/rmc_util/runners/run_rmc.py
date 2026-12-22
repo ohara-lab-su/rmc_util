@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_POT の実行処理。計算条件の生成・初期化は呼び出し側が担当する。"""
 
 from typing import Any, Optional
