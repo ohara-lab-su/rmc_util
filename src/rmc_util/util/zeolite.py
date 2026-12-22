@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """ゼオライト型 Si/Al/O フレームワークの構造解析ユーティリティ。
 
 RMC の回折プロファイル適合度とは独立に、原子座標から

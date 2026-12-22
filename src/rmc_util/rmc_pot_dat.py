@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 """
 K.NAKADA, kengo.nakada@gmail.com
 RMC_POT *.dat の固定形式 / 自由形式 自動切替ラッパークラス。

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 """CIF を VASP POSCAR 形式に変換する。
 
 Usage:
@@ -16,11 +16,17 @@ from x_logger import XLogger
 from rmc_util.util.cif2vasp import cif2vasp
 
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """入力と出力の基底名を受け取り、必要に応じて元素順を指定する。"""
     parser = argparse.ArgumentParser(description="CIF を VASP POSCAR 形式に変換します。")
     parser.add_argument("cif_name", metavar="input[.cif]")
-    parser.add_argument("vasp_name", nargs="?", metavar="output[.vasp]")
+    parser.add_argument(
+        "vasp_name",
+        nargs="?",
+        metavar="output[.vasp]",
+        help="出力名。省略時は入力と同じ基底名の .vasp",
+    )
     parser.add_argument(
         "element_info",
         nargs="?",
@@ -42,7 +48,7 @@ def main() -> None:
             logger=logger,
             sort_elements=args.sort,
         )
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         raise SystemExit(str(error)) from None
     if not converted:
         raise SystemExit(1)

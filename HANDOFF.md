@@ -311,7 +311,26 @@ Mac の現行作業ツリーでは、POSCAR の読み込み、倍率処理、分
 
 `pyproject.toml` は Python `>=3.10`、配布名 `rmc-util`、CLI と import 名 `rmc_util`、計算用の雛形10件と、0.2.1 以降の日英文書・試験例・復元資材を定義する。構造変換用の `cfg2poscar.py`、`cif2poscar.py`、`poscar2cfg.py` は `setup.py` の配布設定にも追加し、CLI の実装と一覧説明は `src/rmc_util/install.py` に置く。v0.1.22 の `0d42eab` で `setup.py` に追加された CLI ソースの複製をやめ、直接セットアップでは同じソースを UTF-8 で読み、インストールに使った Python の shebang を付けて独立コマンドを生成する。`docs/build.sh` は Sphinx/MyST で日英の API と HTML を生成し、英語を公開ルートにも置く。生成物を伴う検証は許可された隔離先で実施する。公開ワークフローは下の検証状況にリンクしている。
 
-`scripts/cfg2poscar.py` と `scripts/poscar2cfg.py` の引数は `rmc_dft` の `scripts/run/conv_*.py` に従う。CFG→POSCAR の配布コマンドは `rmc_util.util.cfg2poscar.cfg2poscar()` で名前付き `.vasp` を作り、変換に成功した場合は CLI が `POSCAR` に配置する。他の変換コマンドは対応する変換関数を使う。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+配布スクリプトの直接起動には、PATH 上で `python` として選ばれる
+Python と、その環境に導入済みの実行時依存を使う。
+
+`cfg2poscar.py aaa` と `cfg2poscar.py aaa.cfg` は、`aaa.cfg` から
+元素記号行のない `aaa.vasp` を作る。元素順は第2引数で指定できる。
+`.yml` または `.yaml` を渡すと、設定の CFG 名と元素順で変換する。
+いずれも成功後に作業ディレクトリの `POSCAR` にコピーする。
+
+`poscar2cfg.py xxx.vasp` は `xxx.vasp` から `xxx.cfg` を作り、
+`poscar2cfg.py xxx` は `POSCAR` から `xxx.cfg` を作る。引数が2つなら
+第1引数が入力ファイル名、第2引数が出力名。変換は
+`rmc_util.util.poscar2cfg.poscar2cfg()` を経由して `rmc_dft` が行う。
+
+3本のヘルプと Python 3.6 の文法を確認した。存在しない CFG を基底名と
+`.cfg` 付きの両方で指定し、同じ CFG の未検出で終了することを確認した。
+存在しない CIF のエラーには入力パスが表示される。手元の Python 3.12.11
+では `rmc-dft` 0.7.12 が `vasp-util` 0.1.1 の
+`convert_to_cfg` を import できず、POSCAR→CFG の生成結果は未確認。
 
 構造変換スクリプトの追加では、両配布設定の10ファイルが一致することを確認した。通常 CLI と埋め込み CLI で、ファイル操作を模擬して一覧、一括配置、変換3本の拡張子あり・なしでの個別配置を検証した。配布物のビルド、実環境へのインストール、構造変換の実行は未確認。
 
