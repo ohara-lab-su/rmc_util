@@ -4,6 +4,7 @@ K.KOBAYASHI (2nd version)
 """
 
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from pathlib import Path
 import yaml
 import os
 
@@ -84,6 +85,49 @@ class Config:
 
     # 自動セーブ
     auto_write: bool = True
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    @classmethod
+    def resolve_plot_cfg_name(cls, result_suffix: str) -> str:
+        """現在の計算フォルダーで作図対象の計算名を選ぶ。
+
+        必要な拡張子の aaa の出力があれば最優先する。なければ、
+        config.yml の cfg_name に対応する出力、一つだけの出力、
+        同名 DAT がある一つだけの出力の順に選ぶ。
+        """
+        directory = Path.cwd()
+        # 名前を省略したときの従来の対象を、出力がある限り使う。
+        if (directory / f"aaa{result_suffix}").is_file():
+            return "aaa"
+
+        config_path = directory / "config.yml"
+        if config_path.is_file():
+            config = cls(str(config_path))
+            cfg_name = vars(config).get("cfg_name")
+            if isinstance(cfg_name, str) and cfg_name:
+                if (directory / f"{cfg_name}{result_suffix}").is_file():
+                    return cfg_name
+
+        results = sorted(
+            path.stem
+            for path in directory.glob(f"*{result_suffix}")
+            if path.is_file()
+        )
+        if not results:
+            raise FileNotFoundError(f"{directory} に *{result_suffix} がありません")
+        if len(results) == 1:
+            return results[0]
+
+        dat_matches = [
+            name for name in results if (directory / f"{name}.dat").is_file()
+        ]
+        if len(dat_matches) == 1:
+            return dat_matches[0]
+
+        candidates = ", ".join(results)
+        raise ValueError(
+            f"作図する計算名を指定してください。*{result_suffix} の候補: {candidates}"
+        )
 
     def __init__(
         self,

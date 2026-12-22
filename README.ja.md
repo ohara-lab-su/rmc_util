@@ -25,6 +25,11 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+**v0.2.6（バグフィックス）** `plot_fit.py` の通常起動で計算 S(Q) と
+規格化実験 S(Q) を重ねて比較できるように戻しました。[変更履歴](CHANGELOG.ja.md#v026)
+
 **v0.2.5** `rmc_util install list` で配布ファイルの配置コマンドを確認でき、
 `plot_fit.py` でデータセットと列を選択できます。[変更履歴](CHANGELOG.ja.md#v025)
 

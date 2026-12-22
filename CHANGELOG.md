@@ -7,6 +7,19 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.6
+
+- Fixed a regression in v0.2.5 that made `plot_fit.py` plot only the second
+  column by default. Restored the overlay of calculated and normalized
+  experimental S(Q), its legend, and saving to `<calculation>_sq.png`.
+  Explicit column and dataset selection remains available.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Preserved the `aaa` preference when a plotting script is run without a
+  calculation name. When the required `aaa.*` file is missing, the script
+  looks for a match in the configuration and existing outputs. An explicit
+  name selects its own output.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.5
 
 - `rmc_util install list` shows a deployment command and purpose for each

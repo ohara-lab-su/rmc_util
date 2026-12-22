@@ -23,7 +23,7 @@ _SCRIPT_DESCRIPTIONS = {
     "cif2poscar.py": "CIF を VASP POSCAR 形式へ変換",
     "config.yml": "RMC_POT の実行設定テンプレート",
     # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-    "plot_fit.py": ".fit の指定列を描画（既定は第2列）",
+    "plot_fit.py": ".fit の計算値と実験値を比較、または指定列を描画",
     "plot_hst.py": ".hst の χ² の推移を表示",
     "plot_ppcf.py": ".ppcf の原子種ペア別の g(r) を重ねて表示",
     "plot_ppcf2.py": ".ppcf の原子種ペア別の g(r) を個別のパネルに表示",

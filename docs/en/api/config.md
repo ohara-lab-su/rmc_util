@@ -17,6 +17,14 @@ Args:
 No docstring is defined for this method.
 
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+### `resolve_plot_cfg_name(cls, result_suffix: str) -> str`
+
+Looks for the required output in the current working directory and returns
+the calculation name. It prefers the matching `aaa.*` output. See the
+[installation guide](../guide/installation.md) for the full selection order.
+
 ## Methods
 
 
@@ -24,8 +32,9 @@ No docstring is defined for this method.
 
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
-| `__init__()` | 88 | Args: |
-| `load_yaml()` | 107 | No description in source |
+| `resolve_plot_cfg_name()` | 91 | Selects the calculation name for plotting. |
+| `__init__()` | 132 | Args: |
+| `load_yaml()` | 151 | No description in source |
 
 ## Arguments and Return Values
 
@@ -39,7 +48,7 @@ Arguments and return values without type annotations are marked “Not specified
 | `yaml_path` | `Optional[str]` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `Not specified`. Definition location: `config.py:88`.
+Return type annotation: `Not specified`. Definition location: `config.py:132`.
 
 ### `Config.load_yaml`
 
@@ -48,4 +57,4 @@ Return type annotation: `Not specified`. Definition location: `config.py:88`.
 | `cls` | `Not specified` |
 | `yaml_path` | `Not specified` |
 
-Return type annotation: `Not specified`. Definition location: `config.py:107`.
+Return type annotation: `Not specified`. Definition location: `config.py:151`.

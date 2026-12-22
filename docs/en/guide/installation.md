@@ -85,10 +85,19 @@ Change the POSCAR element order during conversion so that symbols, counts, and c
 
 Older pymatgen versions may round fractional coordinates using their default tolerance. Versions that support the rounding option read the CIF with rounding disabled.
 
-To plot a result, run a command such as `python plot_fit.py aaa` in the directory containing the result file. The argument `aaa` is the result file basename. The first column is the
-x-axis. The y-axis defaults to the first dataset’s second column.
-Use `--column 3` or a column heading to select the y-axis, and pass
-a dataset heading to `--dataset` to select a table.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`python plot_fit.py aaa` reads `aaa.fit`, overlays calculated and normalized
+experimental S(Q), and saves `aaa_sq.png`. This restores the default comparison
+plot after v0.2.5 displayed only the second column.
+Use `--column 3` or a column heading to plot an individual column, and
+`--dataset` to select the table.
+
+When the calculation name is omitted, `plot_*.py` scripts prefer the required
+`aaa.*` output. If it is missing, they look for an output matching `cfg_name`
+in `config.yml`, a single output, or a single output with a matching DAT file,
+in that order. Specify the calculation name when several candidates remain.
+For example, `python plot_fit.py Ar_pot` reads `Ar_pot.fit`.
 
 Before launching a calculation, set the RMC_POT executable, experimental data, and input file basename in `config.yml`, and edit calculation parameters in `rmc_init.py`.
 

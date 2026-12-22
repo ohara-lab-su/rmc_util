@@ -8,7 +8,8 @@ from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 import os
 import matplotlib.pyplot as plt
 
-from rmc_util import RmcPotHst
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+from rmc_util import Config, RmcPotHst
 
 
 def plot_chi(
@@ -49,8 +50,10 @@ if __name__ == "__main__":
     import sys
 
     if len(sys.argv) == 1:
-        # 引数省略時は "aaa" を指定した場合と同じ動作
-        cfg_name_: str = "aaa"
+        try:
+            cfg_name_ = Config.resolve_plot_cfg_name(".hst")
+        except (FileNotFoundError, ValueError) as exc:
+            sys.exit(str(exc))
         plot_chi(cfg_name_, target_dir=None)
 
     elif len(sys.argv) == 2:
