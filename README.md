@@ -21,6 +21,11 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+**v0.2.8** Set a generated-move limit in either DAT format with
+`RmcPotDat.set_last_gen()`. [Changelog](CHANGELOG.md#v028)
+
 **v0.2.7 bug fix** Argument-free plotting can match a DAT file to its output
 when the `aaa` output is absent and `config.yml` is empty.
 [Changelog](CHANGELOG.md#v027)

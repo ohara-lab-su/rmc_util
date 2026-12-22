@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.8
+
+- `RmcPotDat.set_last_gen()` sets the generated-move limit in fixed and free
+  DAT formats. `set_time_and_save()` accepts negative limits as generated
+  move counts in both formats. The last stopping condition set takes effect.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.7
 
 - Fixed argument-free plotting so it keeps looking for the calculation

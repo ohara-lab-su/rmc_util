@@ -408,6 +408,17 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 
 仕様調査は [日英 README の日本語版](README.ja.md)、[Pages の作業別案内](docs/ja/guide/task_map.md)、[入力・出力の詳説](docs/ja/reference/index.md)、[API](docs/ja/api/index.md) から始め、対象ファイルと実装に戻って確認する。統合側の移行経緯は添付 `rmc_dft/README.ja.md` と `CHANGELOG.ja.md`、VASP 単独実行は添付 `vasp_util/README.ja.md` と `CHANGELOG.ja.md` が入口。
 
+### RMC 計算の停止条件
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+RmcPotDat.set_last_gen() は候補生成回数を設定する。自由形式では LAST-GEN、
+固定形式では第9行の負値で表す。set_time_and_save() は両形式とも正値を時間
+（分）、負値の絶対値を生成回数として扱い、最後に指定した停止条件を適用する。
+公式ユーザーガイド p.47、p.61 と配布原版の AsSeI.dat を参照。
+Python 3.12 で、両形式の時間指定と生成回数指定の切替をメモリ上で確認した。
+配布例 AsSeI.dat は読取りのみ。更新した API を用いた本計算は未実行。
+
 ### 配布ファイルの配置 CLI（2026-12-22）
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->

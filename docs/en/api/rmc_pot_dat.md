@@ -79,6 +79,19 @@ Call `write()` after edits deferred with `auto_write=False` or free-format edits
 | Set element order for a tabulated potential | Establish the CFG type order before registration. To change it after registration, call `clear_pair_potential()` and register the tables again. |
 | Set non-periodic radius and density | `set_sphere_radius()` sets both radius and density. If supplying the density separately, call `set_density()` afterward. |
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+### `set_last_gen(last_gen, *, save_time=None, auto_write=None)`
+
+Stop after a specified number of generated moves, including moves rejected
+by distance or other checks. Free-format DAT uses `LAST-GEN`. Fixed-format
+DAT uses a negative value on line 9. `save_time` is the save interval in
+minutes. Omit it to retain the current interval.
+
+In either format, `set_time_and_save(-1000, 0.05)` stops after 1,000
+generated moves, and `set_time_and_save(2, 0.05)` stops after two minutes.
+The last stopping condition set takes effect.
+
 ### `set_exp_filename(path, *, columns=None, point_range=None, exp_index=0, auto_write=None)`
 
 `columns` lists one-based column numbers in output order. Omitting `columns` preserves the original columns. Use `set_exp_range(first, last)` for the one-based, inclusive point range. Column changes are written to a separate file. The legacy `point_range` argument remains available. Use `set_exp_range()` for routine point-range settings.

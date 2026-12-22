@@ -78,6 +78,18 @@ dat.set_time_and_save(15, 1)
 | 表ポテンシャルと元素順 | CFG の型順を確定してから登録します。登録後に元素順を変える場合は、`clear_pair_potential()` で参照を解除してから表を登録し直します。 |
 | 非周期の半径と数密度 | `set_sphere_radius()` は半径と密度を揃えて設定します。密度を別に明示する場合は、その後で `set_density()` を呼びます。 |
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+### `set_last_gen(last_gen, *, save_time=None, auto_write=None)`
+
+候補の生成回数で停止します。距離検査などで棄却された候補も数えます。
+自由形式は `LAST-GEN`、固定形式は第9行の負値で指定します。
+`save_time` は途中保存の間隔（分）です。省略すると現在の値を維持します。
+
+両形式とも `set_time_and_save(-1000, 0.05)` は候補1,000回で停止し、
+`set_time_and_save(2, 0.05)` は2分で停止します。
+最後に呼んだメソッドで指定した停止条件が有効です。
+
 ### `set_exp_filename(path, *, columns=None, point_range=None, exp_index=0, auto_write=None)`
 
 `columns` は元のファイルの列を1から数え、出力順に指定します。省略時は列順を維持します。使用点は `set_exp_range(first, last)` で設定します。点番号は1始まりで両端を含みます。列を変更したデータは別ファイルに保存します。`point_range` は互換引数です。通常の範囲指定には `set_exp_range()` を使います。
