@@ -9,7 +9,7 @@ Returns:
 
 from hashlib import sha256
 from itertools import combinations_with_replacement
-from math import isfinite
+from math import floor, isfinite
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -1205,13 +1205,17 @@ class RmcPotDatFree:
         """実行時間と途中保存の間隔を取得する。
 
         Returns:
-            ``(実行時間, 保存間隔)``。いずれも分単位で、未設定の値は 0。
+            ``(実行時間, 保存間隔)``。時間・保存間隔は分単位。生成回数指定では第1要素が負値。未設定は 0。
             実行時間は float、保存間隔は int で返す。
         """
-        run_time = self._single_value("GENERAL", "RUN-TIME", "0")
+        run_time = self._single_value("GENERAL", "RUN-TIME")
+        if not run_time:
+            last_gen = self._single_value("GENERAL", "LAST-GEN", "0")
+            run_time = -float(last_gen)
         save_time = self._single_value("GENERAL", "SAVE-TIME", "0")
         return float(run_time), int(float(save_time))
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_time_and_save(
         self,
         time_limit_min: float,
@@ -1219,10 +1223,10 @@ class RmcPotDatFree:
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """実行時間 ``RUN-TIME`` と保存間隔 ``SAVE-TIME`` を設定する。
+        """停止条件と保存間隔 ``SAVE-TIME`` を設定する。
 
         Args:
-            time_limit_min: 実行時間の上限 [分]。
+            time_limit_min: 0 以上は実行時間（分）、負値の絶対値は候補生成回数。
             save_interval_step: 途中保存の間隔 [分]。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
@@ -1230,8 +1234,33 @@ class RmcPotDatFree:
             float(time_limit_min),
             int(save_interval_step),
         )
+        if time_limit_min < 0:
+            self._set_last_gen(
+                floor(-time_limit_min + 0.5),
+                save_time=save_interval_step,
+                auto_write=auto_write,
+            )
+            return
+
+        self.remove("GENERAL", "LAST-GEN")
+        self.remove("GENERAL", "LAST-ACC")
         self._set_value("GENERAL", "RUN-TIME", self._fmt_number(time_limit_min))
         self._set_value("GENERAL", "SAVE-TIME", self._fmt_number(save_interval_step))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
+    def _set_last_gen(
+        self,
+        last_gen: int,
+        *,
+        save_time: Optional[float],
+        auto_write: Optional[bool],
+    ) -> None:
+        self.remove("GENERAL", "RUN-TIME")
+        self.remove("GENERAL", "LAST-ACC")
+        self._set_value("GENERAL", "LAST-GEN", str(last_gen))
+        if save_time is not None:
+            self._set_value("GENERAL", "SAVE-TIME", self._fmt_number(save_time))
         if self._resolve_auto_write(auto_write):
             self.write()
 

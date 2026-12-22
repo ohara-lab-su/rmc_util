@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.8
+
+- `RmcPotDat.set_last_gen()` で固定・自由形式の候補生成回数を設定できる。
+  `set_time_and_save()` は両形式で負値を候補生成回数として扱い、
+  時間と生成回数は最後に指定した停止条件が有効になる。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.7
 
 - 作図スクリプトを引数なしで起動するとき、`aaa` の出力がなく

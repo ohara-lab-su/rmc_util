@@ -186,6 +186,31 @@ class RmcPotDat:
                 _create_new=not prefer_existing,
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_last_gen(
+        self,
+        last_gen: int,
+        *,
+        save_time: Optional[float] = None,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """候補の生成回数で停止条件を設定する。
+
+        Args:
+            last_gen: 生成する候補の回数。後で棄却された候補も含む。
+            save_time: 途中保存の間隔（分）。省略時は現在の値を維持する。
+            auto_write: 即時保存の指定。省略時はインスタンス設定に従う。
+        """
+        if type(last_gen) is not int or last_gen <= 0:
+            raise ValueError("last_gen は正の整数を指定してください。")
+        if save_time is not None and (not isfinite(save_time) or save_time < 0):
+            raise ValueError("save_time は 0 以上の有限な値を指定してください。")
+        self._ensure_initialized()._set_last_gen(
+            last_gen,
+            save_time=save_time,
+            auto_write=auto_write,
+        )
+
     def set_exp_filename(
         self,
         path: Union[str, Path],

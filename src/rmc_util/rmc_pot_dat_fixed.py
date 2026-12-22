@@ -973,6 +973,7 @@ class RmcPotDatFixed:
         except ValueError as exc:
             raise ValueError(f"9 行目に数値以外の値があります: {toks!r}") from exc
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_time_and_save(
         self,
         time_limit_min: float,
@@ -986,24 +987,21 @@ class RmcPotDatFixed:
         Notes:
             内容:
                 - time limit:
-                    計算の最大実行時間（分単位, float）。
-                    0 の場合は時間制限なし。
+                    0 以上は実行時間（分）、負値の絶対値は候補生成回数。
                 - step for saving:
                     結果ファイルを保存する時間間隔（分）。
 
             例:
                 (60, 5)
                 → 最大 60 分で停止、5 分ごとに結果保存。
+                (-1000, 5)
+                → 候補生成1000回で停止、5 分ごとに結果保存。
 
         Args:
             time_limit_min (float): 最大実行時間（単位: 分）
             save_interval_step (float): 保存間隔（分）。互換性のため引数名は維持。
             auto_write (bool | None): True で即時保存。None は既定に従う。
         """
-        if time_limit_min < 0:
-            raise ValueError(
-                f"time_limit_min は 0 以上を指定してください: {time_limit_min}"
-            )
         if save_interval_step < 0:
             raise ValueError(
                 f"save_interval_step は 0 以上を指定してください: {save_interval_step}"
@@ -1015,6 +1013,20 @@ class RmcPotDatFixed:
             int(save_interval_step),
         )
         self._set_line(9, values, auto_write=auto_write)
+
+    def _set_last_gen(
+        self,
+        last_gen: int,
+        *,
+        save_time: Optional[float],
+        auto_write: Optional[bool],
+    ) -> None:
+        if save_time is not None:
+            self.set_time_and_save(-last_gen, save_time, auto_write=auto_write)
+            return
+
+        values = self.get_line(9).split()
+        self._set_line(9, [str(-last_gen), *values[1:]], auto_write=auto_write)
 
     def get_data_flags(self) -> Tuple[int, int, int, int]:
         """

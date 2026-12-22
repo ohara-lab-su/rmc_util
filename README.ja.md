@@ -27,6 +27,11 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
+**v0.2.8** `RmcPotDat.set_last_gen()` で固定・自由形式の候補生成回数を
+指定できます。[変更履歴](CHANGELOG.ja.md#v028)
+
 **v0.2.7（バグフィックス）** 計算名を省略した作図で、`aaa` の出力がなく
 `config.yml` が空でも、対応する DAT と出力を照合します。
 [変更履歴](CHANGELOG.ja.md#v027)
