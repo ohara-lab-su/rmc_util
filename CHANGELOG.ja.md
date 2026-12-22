@@ -7,6 +7,17 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.6
+
+- `plot_fit.py` の通常起動で、v0.2.5 から .fit の第2列しか描画されない
+  回帰を修正した。計算 S(Q) と規格化実験 S(Q) の重ね描き、凡例、
+  `<計算名>_sq.png` への保存を復元した。列と表の明示指定も引き続き利用できる。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- 作図スクリプトで計算名を省略したときは、従来どおり `aaa` の出力を
+  優先する。対応する `aaa.*` がない場合は、設定と既存出力から候補を探す。
+  計算名を明示した場合は指定した出力を使う。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.5
 
 - `rmc_util install list` で同梱ファイルごとの配置コマンドと用途を表示する。

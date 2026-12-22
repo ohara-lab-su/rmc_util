@@ -19,6 +19,11 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+**v0.2.6 bug fix** Restores the default overlay of calculated and normalized
+experimental S(Q) in `plot_fit.py`. [Changelog](CHANGELOG.md#v026)
+
 **v0.2.5** `rmc_util install list` shows deployment commands, and
 `plot_fit.py` lets you select a dataset and column. [Changelog](CHANGELOG.md#v025)
 

@@ -404,7 +404,7 @@ v0.1.24 の準備では、v0.1.23 からの作業ツリー差分を照合し、�
 3. **入力と制約** — [RmcPotDat](src/rmc_util/rmc_pot_dat.py) は固定・自由形式の共通窓口。`init(prefer_existing=True)` は既存の `.dat` を優先し、先頭の `#002`・`#003` を自由形式として識別する。新規なら `use_free_format` を使い、`prefer_existing=False` で既存を再作成する際は `.bak_init` に退避する。固定形式は物理行、自由形式はセクションとキーが基準。FNC、topology、SNC はそれぞれ `rmc_pot_dat_fnc.py`、`rmc_pot_dat_top.py`、`rmc_pot_snc.py` を参照する。
 4. **RMC の実行・後処理** — `run_rmc()` は呼び出し側から `config` と `rmc_dat` を受け取る。`RmcPot` の入力検査、FNC と cutoff の整合確認、外部実行を順に呼ぶ。後処理有効時は `finally` で結果整理・バックアップを行う。連成時の `<cfg_name>.vasp` への変換は `rmc_dft` が受け持つ。収束の判定と反復は `auto_converge` を指定した場合に行う。[RmcPot](src/rmc_util/rmc_pot.py) の前処理には既存 CFG が必要。初期構造を変換する場合は明示的に [変換ユーティリティ](src/rmc_util/util/) を呼ぶ。
 5. **統合 RMC–DFT** — 添付 `rmc_dft` の通常 runner と sequence runner は `rmc_util.runners.run_rmc` と `vasp_util.runners.run_vasp` を呼び出す。通常は RMC 後の `<cfg_name>.vasp` を `POSCAR` に渡し、VASP 後の CFG を次の RMC に使う。通常 init は `rmc_init.py` と `rmc_vasp_init.py`。番号付き init と `CONTINUE_NUMBERED_INIT`、`restart`、手動シーケンスの処理は統合側を確認する。`RmcDft` クラスにも交互実行の API があるため、runner との呼び分けに注意する。
-6. **結果の読取と作図** — `RmcPotLog` は実行ログと結果の収集、`RmcPotHst` は反復履歴と収束、`RmcPotFit` はフィット、`RmcPotPpcf` は部分二体分布を担当する。`plot_fit.py` は指定したフィット列、`plot_hst.py` は χ² の推移、`plot_ppcf.py` は原子種ペアの重ね描き、`plot_ppcf2.py` はペアごとのパネル表示。現作業ツリーの plot は読取クラスを `rmc_util` から import し、Matplotlib で描画する。
+6. **結果の読取と作図** — `RmcPotLog` は実行ログと結果の収集、`RmcPotHst` は反復履歴と収束、`RmcPotFit` はフィット、`RmcPotPpcf` は部分二体分布を担当する。`plot_fit.py` は計算と規格化実験の S(Q) の重ね描き、または指定列の表示に使う。`plot_hst.py` は χ² の推移、`plot_ppcf.py` は原子種ペアの重ね描き、`plot_ppcf2.py` はペアごとのパネル表示。現作業ツリーの plot は読取クラスを `rmc_util` から import し、Matplotlib で描画する。
 
 仕様調査は [日英 README の日本語版](README.ja.md)、[Pages の作業別案内](docs/ja/guide/task_map.md)、[入力・出力の詳説](docs/ja/reference/index.md)、[API](docs/ja/api/index.md) から始め、対象ファイルと実装に戻って確認する。統合側の移行経緯は添付 `rmc_dft/README.ja.md` と `CHANGELOG.ja.md`、VASP 単独実行は添付 `vasp_util/README.ja.md` と `CHANGELOG.ja.md` が入口。
 
@@ -428,12 +428,24 @@ Python 3.6 の文法でも解析できた。改修後の配布物の導入と Py
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+配布の `plot_fit.py`、`plot_hst.py`、`plot_ppcf.py`、`plot_ppcf2.py` は、
+起動時に計算名を省略すると現在のフォルダーで必要な出力を探す。
+必要な拡張子の `aaa.*` があれば最優先で選ぶ。なければ、
+`config.yml` の `cfg_name` と同名の出力、一つだけある出力、
+同名 DAT がある一つだけの出力の順に探す。決められなければ候補を表示する。
+計算名を明示した場合は自動選択せず、たとえば `plot_ppcf.py Ar_pot` では
+`Ar_pot.ppcf` を、`plot_ppcf.py aaa` では `aaa.ppcf` を使う。
+
 RMC_POT ユーザーガイド p.41 は、.fit に計算値と規格化実験値が出力される
 ことを示す。v2023.1 の `CalcData.cpp` ではデータ種別と計算設定に応じて列見出しと
 列数が変わる。`RmcPotFit.read_fit()` は各表を `datasets[データセット名][列見出し]`
-に保持する。`get_column()` と `plot_fit.py` の既定は、ファイルの最初のデータセット
-の第2列。作図の横軸は第1列で、縦軸は `--column` で列番号または列見出しを、
-対象表は `--dataset` でデータセット見出しを指定できる。
+に保持する。`get_column()` の既定は、ファイルの最初のデータセットの第2列。
+v0.2.5 の `plot_fit.py` で第2列だけを描いていた回帰を v0.2.6 で修正した。
+`--column` と `--dataset` の省略時は、計算値と規格化実験値の S(Q) を
+従来どおり凡例付きで重ね、
+`<計算名>_sq.png` に保存する。F(Q) の表では既存 API が F(Q) + 1 を返す。
+`--column` で列番号または列見出し、`--dataset` で対象表を指定すると、
+横軸を第1列として1列を描く。表だけを指定した場合は第2列を描く。
 
 PuReMD 対応版の既存 S(Q) 出力7件の読み取りを確認した。test5 の Ar_pot.fit
 では、第2列、列番号で指定した第3列、見出しで指定した第4列で、各60点の描画値

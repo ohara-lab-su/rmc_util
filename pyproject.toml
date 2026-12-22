@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rmc-util"
 # modified by Kengo NAKADA (kengo.nakada@gmail.com)
-version = "0.2.5"
+version = "0.2.6"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
