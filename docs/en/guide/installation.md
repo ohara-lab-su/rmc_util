@@ -53,13 +53,17 @@ In the supplied Makefile, passing an option with `=0` enables the feature. When 
 
 ```bash
 rmc_util install
-rmc_util list
+rmc_util install list
 rmc_util install plot_fit.py
 rmc_util install cif2poscar
 rmc_util install config
 ```
 
-`rmc_util list` shows the available filenames and their purpose. For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` shows each file’s deployment command and purpose.
+The existing `rmc_util list` shows the same table.
+For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
 
 <a id="structure-conversion"></a>
 
@@ -81,7 +85,10 @@ Change the POSCAR element order during conversion so that symbols, counts, and c
 
 Older pymatgen versions may round fractional coordinates using their default tolerance. Versions that support the rounding option read the CIF with rounding disabled.
 
-To plot a result, run a command such as `python plot_fit.py aaa` in the directory containing the result file. The argument `aaa` is the result file basename.
+To plot a result, run a command such as `python plot_fit.py aaa` in the directory containing the result file. The argument `aaa` is the result file basename. The first column is the
+x-axis. The y-axis defaults to the first dataset’s second column.
+Use `--column 3` or a column heading to select the y-axis, and pass
+a dataset heading to `--dataset` to select a table.
 
 Before launching a calculation, set the RMC_POT executable, experimental data, and input file basename in `config.yml`, and edit calculation parameters in `rmc_init.py`.
 

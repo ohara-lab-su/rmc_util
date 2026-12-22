@@ -356,14 +356,16 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
 
 ## [`rmc_pot_fit`](rmc_pot_fit.md)
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-- クラス `RmcPotFit`（定義行 14）
-  - `__init__()`（定義行 20）
-  - `read_fit()`（定義行 59）
-  - `get_S_calc()`（定義行 114）
-  - `get_S_exp()`（定義行 136）
-  - `get_S_exp_original()`（定義行 140）
-  - `as_dict()`（定義行 144）
+- クラス `RmcPotFit`（定義行 15）
+  - `__init__()`（定義行 18）
+  - `read_fit()`（定義行 55）
+  - `get_column()`（定義行 140）
+  - `get_S_calc()`（定義行 163）
+  - `get_S_exp()`（定義行 169）
+  - `get_S_exp_original()`（定義行 178）
+  - `as_dict()`（定義行 184）
 
 ## [`rmc_pot_hst`](rmc_pot_hst.md)
 

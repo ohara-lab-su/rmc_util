@@ -19,4 +19,9 @@ copied, skipped = install_scripts(Path.cwd(), force=False)
 
 ## `main() -> None`
 
-The CLI entry point. `rmc_util list` shows filenames and descriptions. `rmc_util install [all|script|filename] [--force]` deploys files and reports the copied and skipped counts. Invalid arguments and unknown filenames exit with status 2.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` shows the deployment command and purpose of each file.
+`rmc_util list` shows the same table.
+`rmc_util install [all|script|filename] [--force]` deploys files and reports counts.
+Invalid arguments and unknown filenames exit with status 2.

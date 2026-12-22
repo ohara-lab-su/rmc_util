@@ -1,113 +1,31 @@
 # `rmc_util.rmc_pot_fit`
 
-Source: `src/rmc_util/rmc_pot_fit.py`
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+Source `src/rmc_util/rmc_pot_fit.py`
 
 ## Class `RmcPotFit`
 
-A class that reads RMC_POT .fit files and stores Q, F(Q), renormalized F(Q)_exp, and related data.
+Reads RMC_POT `.fit` tables in file order. Access the original numeric
+columns through `datasets[dataset_name][column_heading]`.
 
-### `__init__(self, *, fit_name: Optional[str]=None, cfg_name: Optional[str]=None, config: Optional[Config]=None, logger: Optional[XLogger]=None)`
+### `__init__(self, *, fit_name: Optional[str] = None, cfg_name: Optional[str] = None, config: Optional[Config] = None, logger: Optional[Any] = None)`
 
-Args:
-    fit_name (str): Name including aaa.fit
-    cfg_name (str): cfg_name.fit (full filename including .fit)
-    config (Config):
-    logger (XLogger):
+`fit_name` is the filename with its extension. `cfg_name` is the calculation name.
+`config` supplies the default calculation name, and `logger` receives log messages.
 
-### `read_fit(self, filename: Optional[str]=None)`
+### `read_fit(self, filename: Optional[str] = None) -> bool`
 
-Reads the .fit file and stores the main data columns.
-self.filename: fullname
+Reads all datasets and returns `True` on success. Omitting the filename
+uses the filename from initialization.
 
-Args:
-    filename:
+### `get_column(self, column: Union[str, int] = 2, *, dataset: Optional[str] = None) -> List[float]`
 
-Returns:
+Selects a column by its heading or one-based index. The default is the
+first dataset’s second column. Pass a key from `datasets` to select a table.
 
-### `get_S_calc(self)`
+### `get_S_calc()` / `get_S_exp()` / `get_S_exp_original()` / `as_dict()`
 
-S_calc(Q) = F_calc + 1
-RMC_POT uses this form of F(Q).
-
-### `get_S_exp(self)`
-
-S_exp(Q) = renormalized F_exp + 1
-
-### `get_S_exp_original(self)`
-
-S_exp_original(Q) = original F_exp + 1
-
-### `as_dict(self)`
-
-Used to return the data in dictionary form.
-
-
-## Methods
-
-
-### Methods of `RmcPotFit`
-
-| Method | Definition line | Description (beginning of docstring) |
-|---|---:|---|
-| `__init__()` | 20 | Args: |
-| `read_fit()` | 59 | Reads the .fit file and stores the main data columns. |
-| `get_S_calc()` | 114 | S_calc(Q) = F_calc + 1 |
-| `get_S_exp()` | 136 | S_exp(Q) = renormalized F_exp + 1 |
-| `get_S_exp_original()` | 140 | S_exp_original(Q) = original F_exp + 1 |
-| `as_dict()` | 144 | Used to return the data in dictionary form. |
-
-## Argument and Return Type List Based on Source Code
-
-
-### `RmcPotFit.__init__`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-| `fit_name` | `Optional[str]` |
-| `cfg_name` | `Optional[str]` |
-| `config` | `Optional[Config]` |
-| `logger` | `Optional[XLogger]` |
-
-Return type annotation: `Not specified`. Definition: `rmc_pot_fit.py:20`.
-
-### `RmcPotFit.read_fit`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-| `filename` | `Optional[str]` |
-
-Return type annotation: `Optional[bool]`. Definition: `rmc_pot_fit.py:59`.
-
-### `RmcPotFit.get_S_calc`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-
-Return type annotation: `List[float]`. Definition: `rmc_pot_fit.py:114`.
-
-### `RmcPotFit.get_S_exp`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-
-Return type annotation: `List[float]`. Definition: `rmc_pot_fit.py:136`.
-
-### `RmcPotFit.get_S_exp_original`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-
-Return type annotation: `List[float]`. Definition: `rmc_pot_fit.py:140`.
-
-### `RmcPotFit.as_dict`
-
-| Argument | Type annotation |
-|---|---|
-| `self` | `Not specified` |
-
-Return type annotation: `Dict[str, List[float]]`. Definition: `rmc_pot_fit.py:144`.
+The S(Q) getters return F(Q) + 1 from the first F(Q) table. When no F(Q)
+table is present, they use the corresponding calculated or experimental
+column from the first S(Q) table. `as_dict()` retains the existing keys.

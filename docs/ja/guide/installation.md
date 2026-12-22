@@ -52,13 +52,17 @@ Linux 用 RMC_POT v2023.1 の配布ソースを展開し、その `Source/` で�
 
 ```bash
 rmc_util install
-rmc_util list
+rmc_util install list
 rmc_util install plot_fit.py
 rmc_util install cif2poscar
 rmc_util install config
 ```
 
-`rmc_util list` は配置可能なファイル名と用途を表示します。個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` はファイルごとの配置コマンドと用途を表示します。
+従来の `rmc_util list` でも同じ一覧を表示します。
+個別指定では `.py` と `.yml` を省略できます。たとえば `plot_fit` と `plot_fit.py`、`config` と `config.yml` はそれぞれ同じファイルを指定します。
 
 <a id="structure-conversion"></a>
 
@@ -80,7 +84,9 @@ POSCAR の元素順を変えるときは、変換時に元素記号・個数・�
 
 旧版の pymatgen では分率座標が既定の許容差で丸められることがあります。丸めを無効にする引数に対応する版では、丸めを無効にして読み込みます。
 
-作図するには、対象の結果ファイルがあるディレクトリで、たとえば `python plot_fit.py aaa` を実行します。引数の `aaa` は結果ファイルの基底名です。
+作図するには、対象の結果ファイルがあるディレクトリで、たとえば `python plot_fit.py aaa` を実行します。引数の `aaa` は結果ファイルの基底名です。横軸は第1列、縦軸の既定は
+最初のデータセットの第2列です。`--column 3` または列見出しで縦軸を選び、
+`--dataset` にデータセット見出しを指定して対象の表を選びます。
 
 計算を起動するには、`config.yml` で RMC_POT の実行ファイル、実験データ、入力ファイルの基底名などを指定し、`rmc_init.py` で計算条件を編集します。
 

@@ -17,6 +17,11 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+**v0.2.5** `rmc_util install list` shows deployment commands, and
+`plot_fit.py` lets you select a dataset and column. [Changelog](CHANGELOG.md#v025)
+
 **v0.2.4** Choose how a compatible RMC_POT executable responds to a PuReMD
 QEq warning. [PuReMD setup](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v024)
 
@@ -87,13 +92,17 @@ Non-periodic input can use fixed or free DAT format. Qn / SNC requires `[ SNC ]`
 
 ```bash
 rmc_util install
-rmc_util list
+rmc_util install list
 rmc_util install plot_fit.py
 rmc_util install cif2poscar
 rmc_util install config
 ```
 
-`rmc_util list` shows the available filenames and their purpose. For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util install list` shows each file’s deployment command and purpose.
+The existing `rmc_util list` shows the same table.
+For an individual file, the `.py` and `.yml` extensions are optional. For example, `plot_fit` and `plot_fit.py` select the same file, as do `config` and `config.yml`.
 
 On POSIX systems, copied `.py` files are executable. Existing files with the same names are skipped. To explicitly overwrite them, run:
 

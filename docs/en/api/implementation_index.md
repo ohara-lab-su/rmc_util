@@ -356,14 +356,16 @@ See [Classical potentials](../potentials.md) for setup and scope.
 
 ## [`rmc_pot_fit`](rmc_pot_fit.md)
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-- Class `RmcPotFit` (line 14)
-  - `__init__()` (line 20)
-  - `read_fit()` (line 59)
-  - `get_S_calc()` (line 114)
-  - `get_S_exp()` (line 136)
-  - `get_S_exp_original()` (line 140)
-  - `as_dict()` (line 144)
+- Class `RmcPotFit` (line 15)
+  - `__init__()` (line 18)
+  - `read_fit()` (line 55)
+  - `get_column()` (line 140)
+  - `get_S_calc()` (line 163)
+  - `get_S_exp()` (line 169)
+  - `get_S_exp_original()` (line 178)
+  - `as_dict()` (line 184)
 
 ## [`rmc_pot_hst`](rmc_pot_hst.md)
 
