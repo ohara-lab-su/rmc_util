@@ -92,8 +92,8 @@ class Config:
         """現在の計算フォルダーで作図対象の計算名を選ぶ。
 
         必要な拡張子の aaa の出力があれば最優先する。なければ、
-        config.yml の cfg_name に対応する出力、一つだけの出力、
-        同名 DAT がある一つだけの出力の順に選ぶ。
+        config.yml の cfg_name、同名の出力がある一つだけの DAT、
+        作図できる出力が一つだけの場合のファイル名の順に計算名を選ぶ。
         """
         directory = Path.cwd()
         # 名前を省略したときの従来の対象を、出力がある限り使う。
@@ -108,6 +108,15 @@ class Config:
                 if (directory / f"{cfg_name}{result_suffix}").is_file():
                     return cfg_name
 
+        # DAT の計算名と出力の計算名を照合し、バックアップは対象外とする。
+        dat_matches = [
+            path.stem
+            for path in directory.glob("*.dat")
+            if path.is_file() and (directory / f"{path.stem}{result_suffix}").is_file()
+        ]
+        if len(dat_matches) == 1:
+            return dat_matches[0]
+
         results = sorted(
             path.stem
             for path in directory.glob(f"*{result_suffix}")
@@ -117,12 +126,6 @@ class Config:
             raise FileNotFoundError(f"{directory} に *{result_suffix} がありません")
         if len(results) == 1:
             return results[0]
-
-        dat_matches = [
-            name for name in results if (directory / f"{name}.dat").is_file()
-        ]
-        if len(dat_matches) == 1:
-            return dat_matches[0]
 
         candidates = ", ".join(results)
         raise ValueError(
@@ -171,8 +174,13 @@ class Config:
                 return
         yaml_path = os.path.abspath(yaml_path)
         self._logger.info(f"abspath: {yaml_path}")
-        with open(yaml_path, "r") as f:
-            data = yaml.safe_load(f)
+        stream = open(yaml_path, "r", encoding="utf-8")
+        try:
+            data = yaml.safe_load(stream)
+        finally:
+            stream.close()
+        if data is None:
+            return
         for k, v in data.items():
             setattr(self, k, v)
 

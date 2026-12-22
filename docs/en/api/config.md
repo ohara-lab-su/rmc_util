@@ -33,8 +33,8 @@ the calculation name. It prefers the matching `aaa.*` output. See the
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
 | `resolve_plot_cfg_name()` | 91 | Selects the calculation name for plotting. |
-| `__init__()` | 132 | Args: |
-| `load_yaml()` | 151 | No description in source |
+| `__init__()` | 135 | Args: |
+| `load_yaml()` | 154 | No description in source |
 
 ## Arguments and Return Values
 

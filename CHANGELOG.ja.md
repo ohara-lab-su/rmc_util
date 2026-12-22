@@ -7,6 +7,15 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.7
+
+- 作図スクリプトを引数なしで起動するとき、`aaa` の出力がなく
+  `config.yml` が空でも計算名の探索を続けるよう修正した。設定から
+  決められないときは、同名の出力がある DAT で計算名を特定する。
+  配置済みの旧スクリプトは、パッケージ更新後に対象ファイルを再配置する。
+  [配置と更新](docs/ja/guide/installation.md)
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.6
 
 - `plot_fit.py` の通常起動で、v0.2.5 から .fit の第2列しか描画されない

@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.7
+
+- Fixed argument-free plotting so it keeps looking for the calculation
+  name when the `aaa` output is missing and `config.yml` is empty. If the
+  configuration cannot select an output, a DAT file with matching output
+  can identify the calculation. Redeploy older scripts in the calculation
+  directory after updating the package.
+  [Deployment and updates](docs/en/guide/installation.md)
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.6
 
 - Fixed a regression in v0.2.5 that made `plot_fit.py` plot only the second
