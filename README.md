@@ -21,6 +21,10 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+**v0.2.7 bug fix** Argument-free plotting can match a DAT file to its output
+when the `aaa` output is absent and `config.yml` is empty.
+[Changelog](CHANGELOG.md#v027)
+
 **v0.2.6 bug fix** Restores the default overlay of calculated and normalized
 experimental S(Q) in `plot_fit.py`. [Changelog](CHANGELOG.md#v026)
 

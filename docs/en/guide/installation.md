@@ -94,10 +94,15 @@ Use `--column 3` or a column heading to plot an individual column, and
 `--dataset` to select the table.
 
 When the calculation name is omitted, `plot_*.py` scripts prefer the required
-`aaa.*` output. If it is missing, they look for an output matching `cfg_name`
-in `config.yml`, a single output, or a single output with a matching DAT file,
-in that order. Specify the calculation name when several candidates remain.
+`aaa.*` output. If it is missing, they look for a matching `cfg_name` in
+`config.yml`, a single DAT file with matching output, or a single output file,
+in that order. An empty `config.yml` allows DAT and output matching to continue.
+Specify the calculation name when several candidates remain.
 For example, `python plot_fit.py Ar_pot` reads `Ar_pot.fit`.
+
+After updating the package, run `rmc_util install plot_fit.py --force` in the
+calculation directory to replace just the old `plot_fit.py`. This overwrites
+the existing script.
 
 Before launching a calculation, set the RMC_POT executable, experimental data, and input file basename in `config.yml`, and edit calculation parameters in `rmc_init.py`.
 
