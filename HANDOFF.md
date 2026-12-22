@@ -591,3 +591,14 @@ v0.1.21 の最終照合では、配布 `rmc_init.py` のコメント例を含む
 `RmcPot.cfg2poscar()` を削除した。相互変換は `rmc_util.util.cfg2poscar.cfg2poscar()` と `rmc_dft.util.poscar2cfg.poscar2cfg()` を使う。CFG→VASP の CLI は変換成功後に名前付き `.vasp` を作業用 `POSCAR` に配置する。
 
 明示的な相互変換の旧関数は、引数と名前を維持して `rmc_dft` 側の同名関数を呼ぶ。実行 runner の採番とログ退避は、変換の互換入口に依存しない。
+
+## インストール済みの配布版を確認する
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_util.__version__` と `rmc_util.version` の `version()` は、
+導入済みの `rmc-util` の配布メタデータから版を返す。版番号は
+`pyproject.toml` の `[project].version` で管理する。配布メタデータが
+見つからないソースツリーでは `None` を返す。
+
+変更したソースと導入済みメタデータで、両入口が `0.2.8` を返すことを確認した。
