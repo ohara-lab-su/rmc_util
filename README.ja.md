@@ -29,33 +29,6 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
-**v0.2.12** PuReMD の電荷モデルを自由形式 DAT と Python で指定できます。
-[PuReMD・LAMMPS の設定例](#組み込みの-reaxff-を選ぶ) · [変更履歴](CHANGELOG.ja.md#v0212-2026-12-24)
-
-**v0.2.8** `RmcPotDat.set_last_gen()` で固定・自由形式の候補生成回数を
-指定できます。[変更履歴](CHANGELOG.ja.md#v028)
-
-**v0.2.7（バグフィックス）** 計算名を省略した作図で、`aaa` の出力がなく
-`config.yml` が空でも、対応する DAT と出力を照合します。
-[変更履歴](CHANGELOG.ja.md#v027)
-
-**v0.2.6（バグフィックス）** `plot_fit.py` の通常起動で計算 S(Q) と
-規格化実験 S(Q) を重ねて比較できるように戻しました。[変更履歴](CHANGELOG.ja.md#v026)
-
-**v0.2.5** `rmc_util install list` で配布ファイルの配置コマンドを確認でき、
-`plot_fit.py` でデータセットと列を選択できます。[変更履歴](CHANGELOG.ja.md#v025)
-
-**v0.2.4** PuReMD の QEq 警告を受けたときの動作を、対応する RMC_POT で選べます。
-[PuReMD の設定](docs/ja/puremd.md) · [変更履歴](CHANGELOG.ja.md#v024)
-
-**v0.2.1** `rmc_util` に xreac 0.10.0 を使う周期系の ReaxFF 評価器と常駐 worker を追加しました。試行中に全系エネルギーを評価できるよう、RMC_POT++ v2023.1 の C++ ソースを変更し、`rmc_util` 対応版を作成しました。 [xreac の選定・実装・再現手順](README_xreac.ja.md) · [CHANGELOG](CHANGELOG.ja.md#v021)
-
-**v0.2.0** では、分離後に残っていた実行と構造受け渡しを整理し、RMC 単独の実行・退避と RMC-DFT での連携を整備しました。 [変更履歴](CHANGELOG.ja.md#v020)
-
-**v0.1.28** では、固定・自由 DAT の即時保存と一括保存を揃えました。 [変更履歴](CHANGELOG.ja.md#v0128)
-
-**v0.1.27** では、CIF→POSCAR 変換の既定の元素順を CIF の原子サイトでの初出順に変更しました。従来の英字順を再現するには `--sort` を指定します。 [変更履歴](CHANGELOG.ja.md#v0127)
-
 ## インストール
 
 Python 3.10 以上では、PyPI で公開されているパッケージを次のコマンドでインストールできます。
@@ -74,7 +47,7 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 [セットアップガイド](https://ohara-lab-su.github.io/rmc_util/ja/guide/installation.html)
 を参照してください。
 
-通常配布の 0.2.1 から、`share/rmc_util/` に日英の README・CHANGELOG・Pages 原稿、[常駐 worker の試験例](example/test_reaxff_worker.py)、[RMC_POT v2023.1 の対応版を作る差分](reproduction/xreac/rmc_pot-2023.1.patch) と SHA-256 を収録しています。[xreac 手順書の第2節](README_xreac.ja.md) に、インストール先の確認、復元とビルドの手順があります。RMC_POT の原版、xreac 0.10.0 と係数は別途必要です。
+通常配布では、`share/rmc_util/` に日英の README・CHANGELOG・Pages 原稿、[常駐 worker の試験例](example/test_reaxff_worker.py)、[RMC_POT v2023.1 の対応版を作る差分](reproduction/xreac/rmc_pot-2023.1.patch) と SHA-256 を収録しています。[xreac 手順書の第2節](README_xreac.ja.md) に、インストール先の確認、復元とビルドの手順があります。RMC_POT の原版、xreac 0.10.0 と係数は別途必要です。
 
 <a id="python36-setup"></a>
 
@@ -688,6 +661,9 @@ CFG / POSCAR 変換などの構造変換・補助機能は `rmc_util.util` に�
 
 ## ドキュメント
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+- [変更履歴](CHANGELOG.ja.md)
 - [ドキュメントホーム](docs/ja/index.md)
 - [RMC 法と RMC_POT](docs/ja/guide/overview.md)
 - [入力ファイル](docs/ja/guide/input.md)

@@ -23,33 +23,6 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
-**v0.2.12** Select PuReMD charge models through free-format DAT and Python.
-[PuReMD and LAMMPS examples](#select-a-built-in-reaxff-evaluator) · [Changelog](CHANGELOG.md#v0212-2026-12-24)
-
-**v0.2.8** Set a generated-move limit in either DAT format with
-`RmcPotDat.set_last_gen()`. [Changelog](CHANGELOG.md#v028)
-
-**v0.2.7 bug fix** Argument-free plotting can match a DAT file to its output
-when the `aaa` output is absent and `config.yml` is empty.
-[Changelog](CHANGELOG.md#v027)
-
-**v0.2.6 bug fix** Restores the default overlay of calculated and normalized
-experimental S(Q) in `plot_fit.py`. [Changelog](CHANGELOG.md#v026)
-
-**v0.2.5** `rmc_util install list` shows deployment commands, and
-`plot_fit.py` lets you select a dataset and column. [Changelog](CHANGELOG.md#v025)
-
-**v0.2.4** Choose how a compatible RMC_POT executable responds to a PuReMD
-QEq warning. [PuReMD setup](docs/en/puremd.md) · [Changelog](CHANGELOG.md#v024)
-
-**v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](README_xreac.md) · [CHANGELOG](CHANGELOG.md#v021)
-
-**v0.2.0** reworks execution and structure transfer after the package split, covering both standalone RMC execution and archiving and the RMC stage within RMC-DFT. [Changelog](CHANGELOG.md#v020)
-
-**v0.1.28** makes immediate and deferred DAT saving consistent across both formats. [Changelog](CHANGELOG.md#v0128)
-
-**v0.1.27** changes the default CIF-to-POSCAR element order to the order each element first appears in the CIF atom sites. Use `--sort` to reproduce the previous alphabetical order. [Changelog](CHANGELOG.md#v0127)
-
 ### Installation
 
 With Python 3.10 or later, install the package published on PyPI using the following command.
@@ -67,7 +40,7 @@ from rmc_util import RmcPot, RmcPotDat, RmcPotHst
 See the [setup guide](https://ohara-lab-su.github.io/rmc_util/en/guide/installation.html)
 for source installation and template deployment on Python 3.6.
 
-Starting with 0.2.1, the regular distribution installs bilingual READMEs, changelogs, Pages sources, the [worker test](example/test_reaxff_worker.py), the [RMC_POT v2023.1 integration patch](reproduction/xreac/rmc_pot-2023.1.patch) and SHA-256 checksums under `share/rmc_util/`. [Section 2 of the xreac guide](README_xreac.md) covers file discovery, recovery and building. Supply upstream RMC_POT, xreac 0.10.0 and the force field separately.
+The regular distribution installs bilingual READMEs, changelogs, Pages sources, the [worker test](example/test_reaxff_worker.py), the [RMC_POT v2023.1 integration patch](reproduction/xreac/rmc_pot-2023.1.patch) and SHA-256 checksums under `share/rmc_util/`. [Section 2 of the xreac guide](README_xreac.md) covers file discovery, recovery and building. Supply upstream RMC_POT, xreac 0.10.0 and the force field separately.
 
 <a id="python36-setup"></a>
 
@@ -674,6 +647,9 @@ Structural conversion and auxiliary functionality, including CFG / POSCAR conver
 
 ### Documentation
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+- [Changelog](CHANGELOG.md)
 - [Documentation Home](https://ohara-lab-su.github.io/rmc_util/en/)
 - [RMC Method and RMC_POT](https://ohara-lab-su.github.io/rmc_util/en/guide/overview.html)
 - [Input Files](https://ohara-lab-su.github.io/rmc_util/en/guide/input.html)
