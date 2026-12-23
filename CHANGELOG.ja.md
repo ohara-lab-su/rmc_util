@@ -7,6 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.13 (2026-12-24)
+
+- バグフィックス。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.12 (2026-12-24)
 
 - `RmcPotDat.set_puremd_charge_model()` で PuReMD の `QEQ`、`EE`、

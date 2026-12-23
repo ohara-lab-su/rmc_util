@@ -661,8 +661,6 @@ CFG / POSCAR 変換などの構造変換・補助機能は `rmc_util.util` に�
 
 ## ドキュメント
 
-<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
 - [変更履歴](CHANGELOG.ja.md)
 - [ドキュメントホーム](docs/ja/index.md)
 - [RMC 法と RMC_POT](docs/ja/guide/overview.md)
