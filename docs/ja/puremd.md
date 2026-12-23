@@ -19,11 +19,16 @@ Linux 復元資料は、RMC_POT `2023.1` 向けの PuReMD 連携パッチ `2` �
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-PuReMD 対応の実装は、rmcpot の `v2023.1_PuReMD/Source/` にあります。
-受理処理は `5aeba4096d22d703dee1d3198c802a628c41cf73` に基づきます。
-PuReMD 連携パッチ 2 では QEq 警告時の動作を選べます。
-既に対応ソースがある場合は、その版の `build_rmc_pot.sh` を使います。
-実行ファイルがある場合は `config.yml` の `rmc_bin` で選びます。
+PuReMD を使う ReaxFF の現行ソースは `v2023.1_ReaxFF/Source/` にあります。
+[rmcpot_relaxFF](https://github.com/ohara-lab-su/rmcpot_relaxFF) のルートで
+`./v2023.1_ReaxFF/build_rmc_pot.sh` を実行し、`config.yml` の `rmc_bin` に
+`v2023.1_ReaxFF/bin/rmcp_puremd_agc.exe` の絶対パスを指定します。
+このポテンシャルの入力には PuReMD 専用の `set_puremd_potential()` を使います。
+LAMMPS 版では `rmcp_lammps_agc.exe` を選び、rmc-util 0.2.11 の
+`set_lammps_potential()` と `set_lammps_debug()` を使います。
+rmcpot_relaxFF v0.1.0 の PuReMD 版は QEq の反復上限警告で既定で停止します。
+以下の受理処理の参照行は、復元パッチの基準である
+`5aeba4096d22d703dee1d3198c802a628c41cf73` に対応します。
 
 | ファイル | 変更内容 |
 |---|---|
@@ -61,7 +66,8 @@ puremd_energy_accepted = puremd_energy_trial;
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 この操作が必要なのは、公式配布の Linux 原版から対応ソースを作る場合です。
-内部配布の `v2023.1_PuReMD` には連携コードが入っています。
+現行の `rmcpot_relaxFF/v2023.1_ReaxFF` には ReaxFF の追加差分があります。
+以下は旧名 `v2023.1_PuReMD` を使う独立した復元手順です。
 パッチは新しく展開した配布原版のみに適用します。通常の入力作成や計算起動は
 `rmc_init.py` と `rmc.py` から行います。
 
@@ -152,7 +158,7 @@ rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 PuReMD は GMRES の未収束を警告として報告し、有限なエネルギーを返すことがある。
-自由形式 DAT の `PUREMD-QEQ-FAILURE` で対応を選ぶ。省略時の `CONTINUE`
+自由形式 DAT の `PUREMD-QEQ-FAILURE` で対応を選ぶ。復元パッチでの既定値 `CONTINUE`
 は警告を表示し、API が成功し有限な U が得られれば計算を進める。
 `RETRY` は同一配置を新しいハンドルで一度評価し直し、再び警告が出たら停止する。
 `STOP` は最初の警告で停止する。Python で設定する場合は

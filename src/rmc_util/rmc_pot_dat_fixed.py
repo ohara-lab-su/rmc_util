@@ -1697,6 +1697,34 @@ class RmcPotDatFixed:
         del self._lines[flag_line:end]
         self._set_line(flag_line, 0, auto_write=auto_write)
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式での LAMMPS 有効化要求に警告を出す。"""
+        if enabled:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] LAMMPS-REAXFF requires free-format DAT."
+            )
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_debug(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式での LAMMPS 詳細出力要求に警告を出す。"""
+        if enabled:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] LAMMPS-REAXFF-DEBUG requires free-format DAT."
+            )
+
     def set_puremd_debug(
         self,
         enabled: bool = True,
