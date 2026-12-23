@@ -22,6 +22,13 @@ See the [build guide](../guide/installation.md#rmc-pot-build-options) for the ex
 `PUREMD-QEQ-FAILURE` under `[GENERAL]`. The compatible executable applies
 the selected response. {ref}`QEq warning settings <puremd-qeq-failure-en>`
 
+`set_puremd_charge_model(model, *, auto_write=None)` sets one
+`PUREMD-REAXFF-CHARGE-MODEL` value in `[GENERAL]`. It accepts `QEQ`,
+`EE`, and `ACKS2` and raises `ValueError` for other names.
+`auto_write=None` follows the instance's save setting.
+
+{ref}`Charge-model setup <puremd-charge-model-en>`
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
 Defined at line 79.

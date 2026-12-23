@@ -2,6 +2,10 @@
 
 更新日 2026-12-13。ローカル確認時の基準は `main` の `a55fc26`（タグ `v0.2.0`）。通常配布の TOML は `0.2.2`。このリリースの差分の基準はローカル `v0.2.1`（`a8d0ca05a88b65deb768b58686850f04d9a83f46`）。以下の旧版の記録は当時の検証結果。開発時の継続ルールは [AGENTS.md](AGENTS.md) を正本とする。
 
+`v0.2.12` は `set_puremd_charge_model()` を追加した版。通常配布と
+雛形配置の版は `pyproject.toml` と `setup.py` に対応する。
+日英の古典ポテンシャルガイドに両評価器の DAT と Python の指定を記載する。
+
 ## PuReMD の通常起動と配布原版からの任意の復元
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
@@ -19,6 +23,13 @@
 `RmcPotDat.set_puremd_qeq_failure()` は自由形式 DAT に `PUREMD-QEQ-FAILURE`
 を書く。警告への対応は RMC_POT の C++ が行う。任意の復元差分も同じ設定に対応する。
 手順は [PuReMD の設定と任意の復元](docs/ja/puremd.md) を参照。
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`set_puremd_charge_model()` は `PUREMD-REAXFF-CHARGE-MODEL` を自由形式 DAT の
+`[GENERAL]` に単一値で書く。固定形式では警告を出す。現行の
+rmcpot_relaxFF の PuReMD ソースに対応し、同梱の任意復元パッチには
+このキーは含まれない。[電荷モデルの指定](docs/ja/puremd.md#puremd-の電荷モデルを選ぶ)
 
 ## v0.2.4 の構成（2026-12-21）
 

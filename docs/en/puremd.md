@@ -139,6 +139,39 @@ Check `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` in 
 
 Earlier builds ran same-coordinate comparisons against xreac, a 12-generated-move trial, and a check that rejection preserves the reference U. Verification of the current DAT route covers input generation and reloading, compilation on HPC, and dynamic linking. Trial execution with the current executable and accuracy of inferred structures remain unverified. Conditions and numerical results are in the verification history of the {download}`detailed verification record <../../README_PuReMD.md>`.
 
+(puremd-charge-model-en)=
+### Select the PuReMD charge model
+
+Set `rmc_bin` in `config.yml` to a PuReMD edition of RMC_POT with
+charge-model support. In free-format DAT, set `PUREMD-REAXFF = 1`
+in the `[GENERAL]` section and add the charge-model key.
+
+```text
+PUREMD-REAXFF-CHARGE-MODEL = EE
+```
+
+| Value | Charge model |
+| --- | --- |
+| `QEQ` | Charge Equilibration, the default when the key is omitted. |
+| `EE` | Electronegativity Equalization. |
+| `ACKS2` | Atom-Condensed Kohn–Sham DFT to Second Order. |
+
+Use the charge model intended for the force field. ACKS2 needs positive
+bond softness (general parameter 35) and a positive ACKS2 radius for
+each atom type in use. The total charge is 0 e for every model.
+
+To generate DAT with `rmc-util` 0.2.12 or later, make this
+call alongside `set_puremd_potential()` in `rmc_init.py`.
+
+```python
+rmc_dat.set_puremd_charge_model("EE")
+```
+
+The setter trims whitespace and normalizes the value to uppercase.
+For fixed format it warns and leaves the DAT unchanged. Use an
+executable that supports charge-model selection. The reconstruction
+patch on this page predates that feature.
+
 ### Enable per-trial PuReMD output
 
 In `rmc_util` 0.2.3 and later, call `dat.set_puremd_debug(True)` when preparing a

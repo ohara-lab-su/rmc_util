@@ -19,6 +19,13 @@ RMC_POT の自由形式 DAT をセクションとキーの単位で編集しま�
 実行ファイルが選択値に従って決めます。
 {ref}`QEq 警告時の設定 <puremd-qeq-failure-ja>`
 
+`set_puremd_charge_model(model, *, auto_write=None)` は `[GENERAL]` に
+`PUREMD-REAXFF-CHARGE-MODEL` を単一値で設定します。`QEQ`、`EE`、`ACKS2`
+を受け付け、それ以外は `ValueError` になります。`auto_write=None` は
+インスタンスの保存設定に従います。
+
+{ref}`電荷モデルの設定 <puremd-charge-model-ja>`
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
 既存の自由形式 DAT を読み込むか、新規作成する。

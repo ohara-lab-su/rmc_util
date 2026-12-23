@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.12 (2026-12-24)
+
+- Add `RmcPotDat.set_puremd_charge_model()` for `QEQ`, `EE`, and
+  `ACKS2` in free-format DAT. Fixed-format input warns and stays
+  unchanged. Use the PuReMD edition of RMC_POT v0.1.1 or later.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Document PuReMD and LAMMPS in the classical-potential guide with
+  DAT and Python examples, charge models, and iteration-limit behavior.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.11 (2026-12-24)
 
 - Support LAMMPS ReaxFF DAT settings through `set_lammps_potential()` and

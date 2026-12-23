@@ -140,6 +140,38 @@ rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
 の第5節に対応する。自由形式 DAT の生成・再読込、HPC のリンク、RMC の試行、
 構造推定の精度は、それぞれ同じコードの版と入力で確認する必要がある。
 
+(puremd-charge-model-ja)=
+### PuReMD の電荷モデルを選ぶ
+
+電荷モデル選択に対応した RMC_POT PuReMD 版を `config.yml` の
+`rmc_bin` に指定します。自由形式 DAT の `[GENERAL]` で
+`PUREMD-REAXFF = 1` と次の設定を使います。
+
+```text
+PUREMD-REAXFF-CHARGE-MODEL = EE
+```
+
+| 値 | 電荷モデル |
+| --- | --- |
+| `QEQ` | Charge Equilibration。キーを省略した場合の既定値。 |
+| `EE` | Electronegativity Equalization。 |
+| `ACKS2` | Atom-Condensed Kohn–Sham DFT to Second Order。 |
+
+力場が想定する電荷モデルを選びます。ACKS2 では、力場の全体係数の
+第35項目（結合ソフトネス）と使用する各原子タイプの ACKS2 半径に
+正の値が必要です。総電荷はすべてのモデルで 0 e です。
+
+`rmc-util` 0.2.12 以降で DAT を生成するときは、`rmc_init.py` で
+`set_puremd_potential()` と組み合わせます。
+
+```python
+rmc_dat.set_puremd_charge_model("EE")
+```
+
+選択値は前後の空白を除き大文字に統一します。固定形式では警告を出し、
+DAT を変更しません。電荷モデル選択には対応する実行ファイルが必要です。
+本ページの原版復元用パッチには電荷モデル選択が含まれていません。
+
 ### PuReMD の試行詳細を出力する
 
 `rmc_util` 0.2.3 以降では、自由形式 DAT を生成する `rmc_init.py` で

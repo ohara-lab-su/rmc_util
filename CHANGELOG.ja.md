@@ -7,6 +7,17 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.12 (2026-12-24)
+
+- `RmcPotDat.set_puremd_charge_model()` で PuReMD の `QEQ`、`EE`、
+  `ACKS2` を自由形式 DAT に指定できるようにした。固定形式では警告を
+  出し、DAT を変更しない。対応実行ファイルは RMC_POT の PuReMD 版
+  v0.1.1 以降。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- 古典ポテンシャルのガイドに PuReMD 版と LAMMPS 版の DAT・Python
+  設定例を追加し、電荷モデルと反復上限時の処理の違いを説明した。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.11 (2026-12-24)
 
 - `set_lammps_potential()` と `set_lammps_debug()` で LAMMPS ReaxFF の

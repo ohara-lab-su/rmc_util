@@ -23,6 +23,9 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+**v0.2.12** Select PuReMD charge models through free-format DAT and Python.
+[PuReMD and LAMMPS examples](#select-a-built-in-reaxff-evaluator) · [Changelog](CHANGELOG.md#v0212-2026-12-24)
+
 **v0.2.8** Set a generated-move limit in either DAT format with
 `RmcPotDat.set_last_gen()`. [Changelog](CHANGELOG.md#v028)
 
@@ -184,9 +187,78 @@ For xreac, single-point evaluation runs in Python. The xreac build of RMC_POT ca
 
 Run `make AGC=0` in `v2023.1_xreac_server/Source`. Set `rmc_bin` to the absolute path of `rmcp_xreac_agc.exe` and set `RMC_XREAC_FFIELD` and `RMC_XREAC_SIGMA`. It starts `python -X utf8 -m rmc_util.runners.reaxff_worker` automatically. [Persistent worker protocol](docs/en/potentials.md#reaxff-worker)
 
-**ReaxFF with PuReMD.** RMC_POT calls PuReMD directly from C++. `rmc_util` prepares inputs and runs the executable. [C++ implementation and reconstruction](docs/en/puremd.md)
+### Select a built-in ReaxFF evaluator
 
-Set the coefficient file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. Free-format DAT stores `USE-PUREMD`, `PUREMD-FILE`, `PUREMD-SIGMA`, and `PUREMD-TOTAL-CHARGE` under `[GENERAL]`. Set `rmc_bin` to the compatible executable and start with `python rmc.py`. [Input guide](docs/en/potentials.md#reaxff-puremd) · [PuReMD build and verification](README_PuReMD.md)
+PuReMD and LAMMPS use separate executables. Both require a neutral
+periodic cubic cell, fixed atom counts and types, and disabled swaps.
+Match `CHEMICAL-SYMBOLS` to the CFG type order. Relative force-field
+paths are based on the calculation directory. The unit of the square
+of the weight σ is kcal/mol. When generating input with Python,
+call `rmc_dat.init(use_free_format=True, prefer_existing=False)` and
+`rmc_dat.set_element_info(config.element_info)` first for either edition.
+Set the sample's experimental data, constraints, distances, and stop
+condition, save the DAT, and run `python rmc.py`. Select one evaluator
+for each calculation.
+
+#### ReaxFF with PuReMD
+
+Set `rmc_bin` in `config.yml` to the absolute path to
+`rmcp_puremd_agc.exe`. This is an excerpt from the `[GENERAL]` section
+of a `#003` free-format DAT.
+
+```text
+PUREMD-REAXFF = 1
+PUREMD-REAXFF-FILE = ffield
+PUREMD-REAXFF-SIGMA = 0.10
+PUREMD-REAXFF-TOTAL-CHARGE = 0
+PUREMD-REAXFF-CHARGE-MODEL = QEQ
+PUREMD-REAXFF-QEQ-FAILURE = STOP
+PUREMD-REAXFF-DEBUG = 1
+```
+
+To generate the settings in Python, add these calls inside
+`run_rmc_init()` in `rmc_init.py`.
+
+```python
+rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
+rmc_dat.set_puremd_charge_model("QEQ")
+rmc_dat.set_puremd_qeq_failure("STOP")
+rmc_dat.set_puremd_debug(True)
+```
+
+Match the force field to `QEQ` (default), `EE`, or `ACKS2`. Model
+selection requires `rmc-util` 0.2.12 and the [PuReMD edition of RMC_POT v0.1.1](https://github.com/ohara-lab-su/rmcpot_relaxFF/releases/tag/v0.1.1)
+or later. The iteration-limit response is `STOP`, `RETRY` once, or
+`CONTINUE`. The evaluator's debug setting emits `PUREMD_TRIAL`.
+RMC_POT accepts the aliases written by the existing API, including
+`USE-PUREMD` and `PUREMD-FILE`.
+
+#### ReaxFF with LAMMPS
+
+Point `rmc_bin` to the absolute path to `rmcp_lammps_agc.exe`.
+Set these keys in the `[GENERAL]` section of the free-format DAT.
+
+```text
+LAMMPS-REAXFF = 1
+LAMMPS-REAXFF-FILE = ffield
+LAMMPS-REAXFF-SIGMA = 0.10
+LAMMPS-REAXFF-DEBUG = 1
+```
+
+Use these Python calls with `rmc-util` 0.2.11 or later.
+
+```python
+rmc_dat.set_lammps_potential(force_field="ffield", sigma=0.10)
+rmc_dat.set_lammps_debug(True)
+```
+
+The LAMMPS edition of RMC_POT uses zero total charge and
+`qeq/reaxff`. It stops if the iteration counts cannot rule out
+reaching the limit. Trial diagnostics are labeled `LAMMPS_TRIAL`.
+
+[Classical-potential setup guide](docs/en/potentials.md#configure-reaxff) · [PuReMD implementation and reconstruction](docs/en/puremd.md)
+
+### Pair tables and pretrained potentials
 
 SHIK uses `set_pair_potential()` in both formats. Fixed format writes potential number `10` and the positional table records. The section names below refer to free format.
 

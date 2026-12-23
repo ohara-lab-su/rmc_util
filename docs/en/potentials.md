@@ -20,6 +20,7 @@ RMC_POT can evaluate classical force fields through built-in bonded and nonbonde
 | **Pretrained AENET** | `set_aenet_potential()` prepares `[ AENET ]` input. Train the model externally and use an AENET-enabled executable for evaluation. This input route is mutually exclusive with the classical potential routes. [Artrith and Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN input example <ann-input>` |
 | **ReaxFF / xreac** | Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](xreac.md) |
 | **ReaxFF / PuReMD** | The compatible RMC_POT build calls PuReMD directly when selected in the DAT. {ref}`Input and launch example <reaxff-puremd>` |
+| **ReaxFF / LAMMPS** | The compatible RMC_POT build uses LAMMPS. {ref}`Input and launch example <reaxff-lammps>` |
 
 ## Built-in bonded terms, Lennard–Jones, and Coulomb
 
@@ -181,39 +182,78 @@ LJ-POW = 12
 
 Specify bonds, angles, charges, and the exclusion depth in the TOP. If the TOP uses a subset of the force-field types, match `NGR-TYPES` and both LJ rows to the count and order of the types present.
 
+## Configure ReaxFF
+
+PuReMD and LAMMPS use separate executables. Both require a neutral
+periodic cubic cell, fixed atom counts and types, and disabled swaps.
+Match `CHEMICAL-SYMBOLS` to the CFG type order. Relative force-field
+paths are based on the calculation directory. The unit of the square
+of the weight σ is kcal/mol. When generating input with Python,
+call `rmc_dat.init(use_free_format=True, prefer_existing=False)` and
+`rmc_dat.set_element_info(config.element_info)` first for either edition.
+Set the sample's experimental data, constraints, distances, and stop
+condition, save the DAT, and run `python rmc.py`. Select one evaluator
+for each calculation.
+
 (reaxff-puremd)=
-## ReaxFF trial evaluation with PuReMD
+### ReaxFF with PuReMD
 
-See the [PuReMD implementation and reconstruction guide](puremd.md) for the C++ changes, source patch, and build and library setup. The Python/xreac worker uses a separate executable.
+Set `rmc_bin` in `config.yml` to the absolute path to
+`rmcp_puremd_agc.exe`. This is an excerpt from the `[GENERAL]` section
+of a `#003` free-format DAT.
 
-For periodic cubic atomic systems, use the PuReMD build of RMC_POT++ v2023.1 that supports `USE-PUREMD` in the DAT. PuReMD evaluates charge equilibration and whole-cell energy for each candidate that passes the distance check. RMC_POT tests ΔU [kcal/mol] relative to the last accepted configuration with log acceptance −ΔU/(2σ²). It updates the reference energy upon final acceptance. [PuReMD numerical methods](https://doi.org/10.1137/100808599) · [ReaxFF paper](https://doi.org/10.1021/jp004368u)
+```text
+PUREMD-REAXFF = 1
+PUREMD-REAXFF-FILE = ffield
+PUREMD-REAXFF-SIGMA = 0.10
+PUREMD-REAXFF-TOTAL-CHARGE = 0
+PUREMD-REAXFF-CHARGE-MODEL = QEQ
+PUREMD-REAXFF-QEQ-FAILURE = STOP
+PUREMD-REAXFF-DEBUG = 1
+```
 
-1. In the bundled `rmc_init.py`, select `use_free_format=True` and `prefer_existing=False`. Set `CHEMICAL-SYMBOLS` in CFG type order. This example uses a cubic periodic cell, `FNC-TYPE = NONE`, zero swap rate, and zero total charge. Disable the AENET, SHIK, and Thomas potential settings.
-2. Set the parameter file and weight with `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)`. The PuReMD build reads the following DAT parameters. Leave `WRITE-LOG` at its default of 0 for the regular launcher.
+To generate the settings in Python, add these calls inside
+`run_rmc_init()` in `rmc_init.py`.
 
-   ```ini
-   [GENERAL]
-   USE-PUREMD = 1
-   PUREMD-FILE = ffield
-   PUREMD-SIGMA = 0.10
-   PUREMD-TOTAL-CHARGE = 0
-   WRITE-LOG = 0
-   ```
+```python
+rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
+rmc_dat.set_puremd_charge_model("QEQ")
+rmc_dat.set_puremd_qeq_failure("STOP")
+rmc_dat.set_puremd_debug(True)
+```
 
-   An omitted key or a value of 0 uses conventional potential selection. With `WRITE-LOG = 0`, RMC_POT writes `PUREMD_TRIAL` to standard output, which `rmc.py` saves to `<basename>.log`.
-3. Set `rmc_bin` in `config.yml` to the executable built with `PUREMD=1 AGC=0` and leave `AENET` unset. Setting `AENET=0` enables AENET. Use a separate executable and DAT for AENET runs.
+Match the force field to `QEQ` (default), `EE`, or `ACKS2`. Model
+selection requires `rmc-util` 0.2.12 and the [PuReMD edition of RMC_POT v0.1.1](https://github.com/ohara-lab-su/rmcpot_relaxFF/releases/tag/v0.1.1)
+or later. The iteration-limit response is `STOP`, `RETRY` once, or
+`CONTINUE`. The evaluator's debug setting emits `PUREMD_TRIAL`.
+RMC_POT accepts the aliases written by the existing API, including
+`USE-PUREMD` and `PUREMD-FILE`.
 
-   ```yaml
-   rmc_bin: "/path/to/rmcp_puremd_agc.exe"
-   ```
+{ref}`Charge models and force-field requirements <puremd-charge-model-en>` · [PuReMD implementation and reconstruction](puremd.md)
 
-   Set up the shared library environment required by this executable, then run from the working directory.
+(reaxff-lammps)=
+### ReaxFF with LAMMPS
 
-   ```sh
-   python rmc.py
-   ```
+Point `rmc_bin` to the absolute path to `rmcp_lammps_agc.exe`.
+Set these keys in the `[GENERAL]` section of the free-format DAT.
 
-   `PUREMD-FILE` is relative to the working directory unless given as an absolute path. The square of `PUREMD-SIGMA` has the unit of whole-cell energy [kcal/mol]. Total charge defaults to 0 e.
+```text
+LAMMPS-REAXFF = 1
+LAMMPS-REAXFF-FILE = ffield
+LAMMPS-REAXFF-SIGMA = 0.10
+LAMMPS-REAXFF-DEBUG = 1
+```
+
+Use these Python calls with `rmc-util` 0.2.11 or later.
+
+```python
+rmc_dat.set_lammps_potential(force_field="ffield", sigma=0.10)
+rmc_dat.set_lammps_debug(True)
+```
+
+The LAMMPS edition of RMC_POT uses zero total charge and
+`qeq/reaxff`. It stops if the iteration counts cannot rule out
+reaching the limit. Trial diagnostics are labeled `LAMMPS_TRIAL`.
 
 (reaxff-standalone)=
 ## Single-point ReaxFF evaluation with xreac

@@ -20,6 +20,7 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 | **学習済み AENET** | `[ AENET ]` の設定を `set_aenet_potential()` で準備できます。モデルの学習は外部で行い、AENET 対応ビルドで評価します。この入力経路は古典ポテンシャルと排他的です。 [Artrith と Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN の入力例 <ann-input>` |
 | **ReaxFF / xreac** | 単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](xreac.md) |
 | **ReaxFF / PuReMD** | DAT で選んだ計算で、対応版の RMC_POT が PuReMD を直接呼びます。 {ref}`入力と起動例 <reaxff-puremd>` |
+| **ReaxFF / LAMMPS** | 対応版の RMC_POT が LAMMPS を使います。 {ref}`入力と起動例 <reaxff-lammps>` |
 
 ## RMC_POT 標準の結合項・LJ と Coulomb
 
@@ -181,39 +182,75 @@ LJ-POW = 12
 
 結合・角度、型ごとの電荷、除外段数は `.top` 側に記載します。TOP の力場型が一部しか現れない場合は、`NGR-TYPES` と両方の LJ 列を、実際に現れる型の数と順序に揃えます。
 
+## ReaxFF の設定
+
+PuReMD 版と LAMMPS 版は別の実行ファイルです。どちらも中性の周期立方セル、
+固定された原子数・原子型、交換移動なしの計算で使います。
+`CHEMICAL-SYMBOLS` は CFG の型順にします。力場の相対パスは計算フォルダー
+が基準で、重み σ の二乗の単位は kcal/mol です。
+Python で入力を生成する場合は両版とも先に
+`rmc_dat.init(use_free_format=True, prefer_existing=False)` と
+`rmc_dat.set_element_info(config.element_info)` を呼びます。試料の実験・拘束、
+距離・終了条件を指定して DAT を保存し、`python rmc.py` で起動します。
+1回の計算では評価器を一つ選びます。
+
 (reaxff-puremd)=
-## PuReMD を使う ReaxFF 試行評価
+### PuReMD による ReaxFF
 
-C++ の変更、原版と照合できるパッチ、ビルドとライブラリ設定は [PuReMD 対応版の実装・復元](puremd.md) にまとめています。Python/xreac の worker 経路は別の実行ファイルで使います。
+`config.yml` の `rmc_bin` に `rmcp_puremd_agc.exe` の絶対パスを指定します。
+以下は `#003` 自由形式 DAT の `[GENERAL]` の抜粋です。
 
-周期立方の原子系で PuReMD を直接呼ぶには、DAT の `USE-PUREMD` に対応する RMC_POT++ v2023.1 の PuReMD ビルドを使います。PuReMD は距離検査を通った試行配置の全系エネルギーと電荷平衡を評価します。RMC_POT は最後の受理済み配置からの差 ΔU [kcal/mol] を用いて、対数受理量 −ΔU/(2σ²) で判定します。最終受理時に基準エネルギーを更新します。 [PuReMD の数値手法](https://doi.org/10.1137/100808599) · [ReaxFF 原論文](https://doi.org/10.1021/jp004368u)
+```text
+PUREMD-REAXFF = 1
+PUREMD-REAXFF-FILE = ffield
+PUREMD-REAXFF-SIGMA = 0.10
+PUREMD-REAXFF-TOTAL-CHARGE = 0
+PUREMD-REAXFF-CHARGE-MODEL = QEQ
+PUREMD-REAXFF-QEQ-FAILURE = STOP
+PUREMD-REAXFF-DEBUG = 1
+```
 
-1. 配布版 `rmc_init.py` の初期化で `use_free_format=True`、`prefer_existing=False` を選びます。 `CHEMICAL-SYMBOLS` は CFG の型順に設定します。周期立方セル、`FNC-TYPE = NONE`、swap 率0、総電荷0 e がこの例の条件です。AENET、SHIK、Thomas のポテンシャル設定は外します。
-2. `rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。PuReMD 対応版が読む DAT は次のとおりです。`WRITE-LOG` は通常起動では既定の0を使います。
+Python で生成する場合は `rmc_init.py` の `run_rmc_init()` に次を入れます。
 
-   ```ini
-   [GENERAL]
-   USE-PUREMD = 1
-   PUREMD-FILE = ffield
-   PUREMD-SIGMA = 0.10
-   PUREMD-TOTAL-CHARGE = 0
-   WRITE-LOG = 0
-   ```
+```python
+rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
+rmc_dat.set_puremd_charge_model("QEQ")
+rmc_dat.set_puremd_qeq_failure("STOP")
+rmc_dat.set_puremd_debug(True)
+```
 
-   キー省略または0は従来の評価器を使います。 `WRITE-LOG = 0` では、RMC_POT が標準出力に出す `PUREMD_TRIAL` を `rmc.py` が `<基底名>.log` に保存します。
-3. `config.yml` の `rmc_bin` に、`PUREMD=1 AGC=0` で `AENET` を指定せずにビルドした実行ファイルを設定します。`AENET=0` は AENET を有効にします。AENET の計算には別の実行ファイルと DAT を使います。
+電荷モデルは `QEQ`（既定）、`EE`、`ACKS2` から力場に合わせて選びます。
+この指定は `rmc-util` 0.2.12 と [RMC_POT PuReMD 版 v0.1.1](https://github.com/ohara-lab-su/rmcpot_relaxFF/releases/tag/v0.1.1)
+以降で使えます。反復上限警告時は `STOP`、`RETRY`（一度再評価）、
+`CONTINUE` を選べます。上記の評価器専用診断キーで
+`PUREMD_TRIAL` を出します。既存の API が書く `USE-PUREMD` や
+`PUREMD-FILE` などは対応する RMC_POT の入力別名です。
 
-   ```yaml
-   rmc_bin: "/path/to/rmcp_puremd_agc.exe"
-   ```
+{ref}`電荷モデルと力場の条件 <puremd-charge-model-ja>` · [PuReMD 対応版の実装と原版からの復元](puremd.md)
 
-   実行ファイルが必要とする共有ライブラリの環境を有効にし、作業ディレクトリで実行します。
+(reaxff-lammps)=
+### LAMMPS による ReaxFF
 
-   ```sh
-   python rmc.py
-   ```
+`rmc_bin` には `rmcp_lammps_agc.exe` の絶対パスを指定します。
+自由形式 DAT の `[GENERAL]` に次を設定します。
 
-   `PUREMD-FILE` の相対パスは作業ディレクトリを基準に読みます。`PUREMD-SIGMA` の二乗は全系エネルギーと同じ単位 [kcal/mol] です。総電荷の省略値は 0 e です。
+```text
+LAMMPS-REAXFF = 1
+LAMMPS-REAXFF-FILE = ffield
+LAMMPS-REAXFF-SIGMA = 0.10
+LAMMPS-REAXFF-DEBUG = 1
+```
+
+Python の対応する指定は以下です（`rmc-util` 0.2.11 以降）。
+
+```python
+rmc_dat.set_lammps_potential(force_field="ffield", sigma=0.10)
+rmc_dat.set_lammps_debug(True)
+```
+
+RMC_POT の LAMMPS 版は総電荷 0 e と `qeq/reaxff` を使います。
+反復上限到達を排除できなければ停止します。
+診断行は `LAMMPS_TRIAL` です。
 
 (reaxff-standalone)=
 ## xreac による ReaxFF の静的評価
