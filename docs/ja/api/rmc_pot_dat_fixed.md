@@ -35,6 +35,9 @@ if dat.load():
 
 対応する標準固定形式では `set_pair_potential()` がポテンシャル番号 `10` とその参照レコードを処理します。 [対象の書式と設定例](../potentials.md)
 
+`set_puremd_charge_model(model, *, auto_write=None)` は警告を出し、
+固定形式 DAT を変更しません。{ref}`電荷モデルの設定 <puremd-charge-model-ja>`
+
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True)`
 
 config インスタンスを与えると、_cfg_name はいらない

@@ -29,6 +29,9 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+**v0.2.12** PuReMD の電荷モデルを自由形式 DAT と Python で指定できます。
+[PuReMD・LAMMPS の設定例](#組み込みの-reaxff-を選ぶ) · [変更履歴](CHANGELOG.ja.md#v0212-2026-12-24)
+
 **v0.2.8** `RmcPotDat.set_last_gen()` で固定・自由形式の候補生成回数を
 指定できます。[変更履歴](CHANGELOG.ja.md#v028)
 
@@ -199,9 +202,75 @@ xreac では単一配置を Python で評価できます。試行ごとの評価
 
 `v2023.1_xreac_server/Source` で `make AGC=0` を実行して対応版をビルドします。`rmc_bin` に `rmcp_xreac_agc.exe` の絶対パスを指定し、`RMC_XREAC_FFIELD` と `RMC_XREAC_SIGMA` を設定します。実行ファイルが `python -X utf8 -m rmc_util.runners.reaxff_worker` を自動起動します。 [常駐プロセスの通信形式](docs/ja/potentials.md#reaxff-worker)
 
-**PuReMD による ReaxFF。** RMC_POT の C++ が PuReMD を直接呼びます。`rmc_util` は入力と起動を担当します。 [C++ の変更・復元](docs/ja/puremd.md)
+### 組み込みの ReaxFF を選ぶ
 
-`rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10)` で係数ファイルと重みを設定します。自由形式 DAT の `[GENERAL]` に `USE-PUREMD`、`PUREMD-FILE`、`PUREMD-SIGMA`、`PUREMD-TOTAL-CHARGE` を書きます。`rmc_bin` に対応する実行ファイルを指定し、`python rmc.py` で起動します。 [入力ガイド](docs/ja/potentials.md#reaxff-puremd) · [C++ 連携と検証記録](README_PuReMD.ja.md) · [英語版](README_PuReMD.md)
+PuReMD 版と LAMMPS 版は別の実行ファイルです。どちらも中性の周期立方セル、
+固定された原子数・原子型、交換移動なしの計算で使います。
+`CHEMICAL-SYMBOLS` は CFG の型順にします。力場の相対パスは計算フォルダー
+が基準で、重み σ の二乗の単位は kcal/mol です。
+Python で入力を生成する場合は両版とも先に
+`rmc_dat.init(use_free_format=True, prefer_existing=False)` と
+`rmc_dat.set_element_info(config.element_info)` を呼びます。試料の実験・拘束、
+距離・終了条件を指定して DAT を保存し、`python rmc.py` で起動します。
+1回の計算では評価器を一つ選びます。
+
+#### PuReMD による ReaxFF
+
+`config.yml` の `rmc_bin` に `rmcp_puremd_agc.exe` の絶対パスを指定します。
+以下は `#003` 自由形式 DAT の `[GENERAL]` の抜粋です。
+
+```text
+PUREMD-REAXFF = 1
+PUREMD-REAXFF-FILE = ffield
+PUREMD-REAXFF-SIGMA = 0.10
+PUREMD-REAXFF-TOTAL-CHARGE = 0
+PUREMD-REAXFF-CHARGE-MODEL = QEQ
+PUREMD-REAXFF-QEQ-FAILURE = STOP
+PUREMD-REAXFF-DEBUG = 1
+```
+
+Python で生成する場合は `rmc_init.py` の `run_rmc_init()` に次を入れます。
+
+```python
+rmc_dat.set_puremd_potential(force_field="ffield", sigma=0.10, total_charge=0.0)
+rmc_dat.set_puremd_charge_model("QEQ")
+rmc_dat.set_puremd_qeq_failure("STOP")
+rmc_dat.set_puremd_debug(True)
+```
+
+電荷モデルは `QEQ`（既定）、`EE`、`ACKS2` から力場に合わせて選びます。
+この指定は `rmc-util` 0.2.12 と [RMC_POT PuReMD 版 v0.1.1](https://github.com/ohara-lab-su/rmcpot_relaxFF/releases/tag/v0.1.1)
+以降で使えます。反復上限警告時は `STOP`、`RETRY`（一度再評価）、
+`CONTINUE` を選べます。上記の評価器専用診断キーで
+`PUREMD_TRIAL` を出します。既存の API が書く `USE-PUREMD` や
+`PUREMD-FILE` などは対応する RMC_POT の入力別名です。
+
+#### LAMMPS による ReaxFF
+
+`rmc_bin` には `rmcp_lammps_agc.exe` の絶対パスを指定します。
+自由形式 DAT の `[GENERAL]` に次を設定します。
+
+```text
+LAMMPS-REAXFF = 1
+LAMMPS-REAXFF-FILE = ffield
+LAMMPS-REAXFF-SIGMA = 0.10
+LAMMPS-REAXFF-DEBUG = 1
+```
+
+Python の対応する指定は以下です（`rmc-util` 0.2.11 以降）。
+
+```python
+rmc_dat.set_lammps_potential(force_field="ffield", sigma=0.10)
+rmc_dat.set_lammps_debug(True)
+```
+
+RMC_POT の LAMMPS 版は総電荷 0 e と `qeq/reaxff` を使います。
+反復上限到達を排除できなければ停止します。
+診断行は `LAMMPS_TRIAL` です。
+
+[古典ポテンシャルの設定ガイド](docs/ja/potentials.md#reaxff-の設定) · [PuReMD の実装と原版からの復元](docs/ja/puremd.md)
+
+### 二体表と学習済みポテンシャル
 
 SHIK は固定・自由形式のどちらでも `set_pair_potential()` を使います。固定形式は番号 `10` と表の参照レコードを出力します。以下のタグ形式の記述は自由形式に対応します。周期系で、用途に合わせて次の設定を選びます。
 

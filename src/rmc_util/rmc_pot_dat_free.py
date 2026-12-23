@@ -2273,6 +2273,36 @@ class RmcPotDatFree:
             )
         return value
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_puremd_charge_model(
+        self,
+        model: str,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT に PuReMD の電荷モデルを設定する。
+
+        Args:
+            model: QEQ、EE、ACKS2 のいずれか。大文字と小文字は区別しない。
+            auto_write: 設定後に保存するか。None はインスタンスの既定値。
+
+        Raises:
+            ValueError: 電荷モデルが選択肢にない場合。
+
+        Notes:
+            set_puremd_potential() と組み合わせ、電荷モデル選択対応の
+            RMC_POT PuReMD 版で使用する。
+        """
+        value = model.strip().upper()
+        if value not in ("QEQ", "EE", "ACKS2"):
+            raise ValueError(
+                "PUREMD-REAXFF-CHARGE-MODEL は QEQ、EE、ACKS2 から指定してください。"
+            )
+        self._set_value("GENERAL", "PUREMD-REAXFF-CHARGE-MODEL", value)
+        self._logger.info(f"[rmc_pot_dat_free] set_puremd_charge_model = {value}")
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

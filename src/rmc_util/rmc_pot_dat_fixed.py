@@ -1749,6 +1749,18 @@ class RmcPotDatFixed:
             "[rmc_pot_dat_fixed] PUREMD-QEQ-FAILURE requires free-format DAT."
         )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_puremd_charge_model(
+        self,
+        model: str,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式では電荷モデルの指定に警告を出し、DAT を保持する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] PUREMD-REAXFF-CHARGE-MODEL requires free-format DAT."
+        )
+
     def set_puremd_potential(
         self,
         enabled: bool = True,

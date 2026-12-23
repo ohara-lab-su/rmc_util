@@ -33,6 +33,9 @@ Enabling PuReMD through `set_puremd_potential()` warns and leaves a fixed-format
 `set_puremd_qeq_failure()` emits a warning on fixed-format DAT files and
 leaves the file unchanged. {ref}`QEq warning settings <puremd-qeq-failure-en>`
 
+`set_puremd_charge_model(model, *, auto_write=None)` warns and leaves
+fixed-format DAT unchanged. {ref}`Charge-model setup <puremd-charge-model-en>`
+
 For supported standard fixed-format DATs, `set_pair_potential()` handles potential number `10` and its positional table records. [Supported layouts and examples](../potentials.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`
