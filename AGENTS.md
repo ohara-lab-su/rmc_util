@@ -15,6 +15,11 @@
 
 ## このリポジトリ固有
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+- 日英 README の冒頭には概要と現行の利用情報を置く。版ごとの告知や変更点は
+  それぞれの CHANGELOG に記録し、README のドキュメント欄からリンクする。
+
 - 着手前に構成を確認し、`src/rmc_util/` の実装元、`scripts/` の配布用テンプレート、`build/` の生成物を区別する。変更対象の責務、定義、利用元を追う。各力場は既存の専用モジュールに置き、共通処理は既存の担当箇所を使う。用途が重なるモジュールは追加しない。
 
 - `rmc_util` は RMC_POT の入力、実行、結果処理を所有する。VASP 固有の機能は `vasp_util`、RMC と VASP の交互実行、再開と番号付き init の選択は `rmc_dft` の責務。新しいコードは定義元から import し、特に `rmc_util` のライブラリ本体に `rmc_dft` への逆依存を作らない。公開 import を変更するときは統合側の互換経路も確認する。
