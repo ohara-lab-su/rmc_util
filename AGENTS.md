@@ -43,8 +43,9 @@
   自由形式 DAT を生成して `rmc.py` から起動する。`rmc_util install` は
   スクリプトの配置であり、RMC_POT のソースを作る工程ではない。
 - `reproduction/puremd/` の差分は Linux の配布原版 v2023.1 しかない場合の
-  任意の復元資料。内部の `v2023.1_PuReMD`、構築済み実行ファイル、通常の計算、
-  DAT 生成には適用しない。既に対応ソースがある場合はその版の構築手順を使う。
+  任意の復元資料。現行の `rmcpot_relaxFF/v2023.1_ReaxFF/`、構築済み実行
+  ファイル、通常の計算、DAT 生成には適用しない。現行版には同系列の
+  `build_rmc_pot.sh` を使う。PuReMD を選ぶ設定は `set_puremd_*()` が担う。
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 

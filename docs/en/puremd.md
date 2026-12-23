@@ -19,11 +19,16 @@ The central change is **whole-cell ReaxFF evaluation and trial acceptance inside
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-The PuReMD implementation is in `v2023.1_PuReMD/Source/` in rmcpot.
-The acceptance logic follows commit `5aeba4096d22d703dee1d3198c802a628c41cf73`.
-PuReMD integration patch 2 supports selecting the response to QEq warnings.
-Use the matching `build_rmc_pot.sh` if you already have that source tree.
-An existing executable can be selected with `rmc_bin` in `config.yml`.
+The current ReaxFF implementation using PuReMD is in `v2023.1_ReaxFF/Source/`.
+From the [rmcpot_relaxFF](https://github.com/ohara-lab-su/rmcpot_relaxFF)
+root, run `./v2023.1_ReaxFF/build_rmc_pot.sh` and set `rmc_bin` in
+`config.yml` to the absolute path of
+`v2023.1_ReaxFF/bin/rmcp_puremd_agc.exe`. Use the dedicated
+`set_puremd_potential()` method to configure this potential. For the LAMMPS edition, select `rmcp_lammps_agc.exe` and use
+`set_lammps_potential()` and `set_lammps_debug()` (rmc-util 0.2.11).
+The PuReMD edition in rmcpot_relaxFF v0.1.0 defaults to `STOP` on a QEq
+iteration-limit warning. The source line references below follow the reconstruction patch baseline, commit
+`5aeba4096d22d703dee1d3198c802a628c41cf73`.
 
 | File | Change |
 |---|---|
@@ -61,8 +66,10 @@ Ordinary trials proceed from the potential test to the existing data and constra
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 Use this procedure if you have the original Linux distribution and need to
-create a PuReMD-enabled source tree. The internally distributed
-`v2023.1_PuReMD` already includes the integration. Apply the patch only to
+create a PuReMD-enabled source tree. The current
+`rmcpot_relaxFF/v2023.1_ReaxFF` already contains the ReaxFF overlay.
+The standalone reconstruction below uses the former directory name
+`v2023.1_PuReMD`. Apply the patch only to
 a fresh copy of the original distribution. Generate inputs with `rmc_init.py`
 and run calculations with `rmc.py`.
 
@@ -150,7 +157,7 @@ The optional Linux patch also reads and saves `PUREMD-DEBUG`.
 
 PuReMD can issue a GMRES convergence warning and return finite potential
 energy. Set `PUREMD-QEQ-FAILURE` in a free-format DAT to select the response.
-The default `CONTINUE` shows the warning and uses a finite energy returned on
+The reconstruction patch defaults to `CONTINUE`. That policy shows the warning and uses a finite energy returned on
 C API success. `RETRY` evaluates the same configuration once with a fresh
 PuReMD handle, then stops if the warning recurs. `STOP` stops on the first
 warning. To configure this in Python, initialize a free-format DAT in

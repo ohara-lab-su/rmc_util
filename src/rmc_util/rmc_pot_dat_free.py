@@ -2151,6 +2151,75 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT で LAMMPS ReaxFF を選ぶ。
+
+        係数ファイルと重みを省略すると、既存の LAMMPS 設定を使う。
+        相対パスは計算の作業ディレクトリが基準。セルは中性に限る。
+        """
+        if enabled:
+            self._validate_reaxff_compatibility()
+            if "PUREMD" in self._active_reaxff_backends():
+                raise ValueError("LAMMPS と PuReMD は併用できません。")
+            if force_field is None:
+                force_field = self._reaxff_dat_value("LAMMPS-REAXFF-FILE", "LAMMPS-FILE")
+            weight_value = sigma
+            if weight_value is None:
+                weight_value = self._reaxff_dat_value(
+                    "LAMMPS-REAXFF-SIGMA", "LAMMPS-SIGMA", "0",
+                )
+            filename, weight = self._validate_reaxff_parameters(force_field, weight_value)
+            self._set_reaxff_dat_value("LAMMPS-REAXFF-FILE", "LAMMPS-FILE", filename)
+            self._set_reaxff_dat_value("LAMMPS-REAXFF-SIGMA", "LAMMPS-SIGMA", repr(weight))
+        self._set_reaxff_dat_value("LAMMPS-REAXFF", "USE-LAMMPS", int(enabled))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_debug(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT の LAMMPS 試行詳細を切り替える。"""
+        self._set_reaxff_dat_value("LAMMPS-REAXFF-DEBUG", "LAMMPS-DEBUG", int(bool(enabled)))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
+    def _reaxff_dat_value(self, key: str, alias: str, default: str = "") -> str:
+        for values in reversed(self._find_sections("GENERAL")):
+            for name, entries in reversed(list(values.items())):
+                if name in (key, alias) and entries:
+                    return entries[-1]
+        return default
+
+    def _set_reaxff_dat_value(self, key: str, alias: str, value: Any) -> None:
+        for values in self._find_sections("GENERAL"):
+            values.pop(alias, None)
+        self._set_value("GENERAL", key, value)
+
+    @staticmethod
+    def _validate_reaxff_parameters(force_field, sigma) -> Tuple[str, float]:
+        filename = str(force_field)
+        if not filename or filename != filename.strip():
+            raise ValueError("ReaxFF 係数ファイルのパスを指定してください。")
+        if any(character in filename for character in "![]\r\n\x00"):
+            raise ValueError("ReaxFF 係数ファイル名に DAT の区切り文字は使えません。")
+        weight = float(sigma)
+        squared_weight = weight * weight
+        if weight <= 0 or squared_weight <= 0 or not isfinite(squared_weight):
+            raise ValueError("ReaxFF の重みの二乗は有限の正数を指定してください。")
+        return filename, weight
+
     def set_puremd_debug(
         self,
         enabled: bool = True,
@@ -2168,7 +2237,7 @@ class RmcPotDatFree:
             旧開発版の PUREMD-TRACE は DAT から取り除く。
         """
         self.remove("GENERAL", "PUREMD-TRACE")
-        self._set_value("GENERAL", "PUREMD-DEBUG", int(bool(enabled)))
+        self._set_reaxff_dat_value("PUREMD-DEBUG", "PUREMD-REAXFF-DEBUG", int(bool(enabled)))
         if self._resolve_auto_write(auto_write):
             self.write()
 
@@ -2190,14 +2259,19 @@ class RmcPotDatFree:
         Raises:
             ValueError: 対応する選択肢でない場合。
         """
+        value = self._normalize_puremd_qeq_failure(policy)
+        self._set_reaxff_dat_value("PUREMD-QEQ-FAILURE", "PUREMD-REAXFF-QEQ-FAILURE", value)
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
+    @staticmethod
+    def _normalize_puremd_qeq_failure(policy: str) -> str:
         value = policy.strip().upper()
         if value not in ("CONTINUE", "RETRY", "STOP"):
             raise ValueError(
                 "PUREMD-QEQ-FAILURE は CONTINUE、RETRY、STOP のいずれかを指定してください。"
             )
-        self._set_value("GENERAL", "PUREMD-QEQ-FAILURE", value)
-        if self._resolve_auto_write(auto_write):
-            self.write()
+        return value
 
     def set_puremd_potential(
         self,
@@ -2238,40 +2312,40 @@ class RmcPotDatFree:
             ValueError: 必須項目の不足、不正なパス・重み・電荷、または設定の競合。
         """
         if enabled:
-            self._validate_puremd_compatibility()
+            self._validate_reaxff_compatibility()
+            if "LAMMPS" in self._active_reaxff_backends():
+                raise ValueError("PuReMD と LAMMPS は併用できません。")
             if force_field is None:
-                filename = self._single_value("GENERAL", "PUREMD-FILE")
-            else:
-                filename = str(force_field)
-            if not filename or filename != filename.strip():
-                raise ValueError("PUREMD-FILE に係数ファイルのパスを指定してください。")
-            if any(character in filename for character in "![]\r\n\x00"):
-                raise ValueError("PUREMD-FILE に DAT の区切り文字は使えません。")
-
+                force_field = self._reaxff_dat_value("PUREMD-REAXFF-FILE", "PUREMD-FILE")
             if sigma is None:
-                sigma = float(self._single_value("GENERAL", "PUREMD-SIGMA", "0"))
-            weight = float(sigma)
-            squared_weight = weight * weight
-            if weight <= 0 or squared_weight <= 0 or not isfinite(squared_weight):
-                raise ValueError("PUREMD-SIGMA は二乗が有限な正数になる値を指定してください。")
+                sigma = self._reaxff_dat_value("PUREMD-REAXFF-SIGMA", "PUREMD-SIGMA", "0")
+            filename, weight = self._validate_reaxff_parameters(force_field, sigma)
             if float(total_charge) != 0.0:
                 raise ValueError("PUREMD-TOTAL-CHARGE は 0 を指定してください。")
 
-            self._set_value("GENERAL", "PUREMD-FILE", filename)
-            self._set_value("GENERAL", "PUREMD-SIGMA", repr(weight))
-            self._set_value("GENERAL", "PUREMD-TOTAL-CHARGE", 0)
+            self._set_reaxff_dat_value("PUREMD-FILE", "PUREMD-REAXFF-FILE", filename)
+            self._set_reaxff_dat_value("PUREMD-SIGMA", "PUREMD-REAXFF-SIGMA", repr(weight))
+            self._set_reaxff_dat_value("PUREMD-TOTAL-CHARGE", "PUREMD-REAXFF-TOTAL-CHARGE", 0)
 
-        self._set_value("GENERAL", "USE-PUREMD", int(enabled))
+        self._set_reaxff_dat_value("USE-PUREMD", "PUREMD-REAXFF", int(enabled))
         if self._resolve_auto_write(auto_write):
             self.write()
 
-    def _validate_puremd_compatibility(self) -> None:
-        """PuReMD と併用できない入力を検出する。"""
+    def _active_reaxff_backends(self) -> List[str]:
+        active = []
+        for backend in ("PUREMD", "LAMMPS"):
+            value = self._reaxff_dat_value(f"{backend}-REAXFF", f"USE-{backend}", "0")
+            if value.split()[:1] == ["1"]:
+                active.append(backend)
+        return active
+
+    def _validate_reaxff_compatibility(self) -> None:
+        """ReaxFF と併用できない入力を検出する。"""
         for name in ("NBPOT", "BPOT", "AENET", "NOPER"):
             if self._find_sections(name):
-                raise ValueError(f"PuReMD と [{name}] は併用できません。")
+                raise ValueError(f"ReaxFF と [{name}] は併用できません。")
         if self.get_swap_settings()[0] != 0:
-            raise ValueError("PuReMD を使う場合は swap を無効にしてください。")
+            raise ValueError("ReaxFF を使う場合は swap を無効にしてください。")
 
     def validate_mode_configuration(
         self,
@@ -2317,8 +2391,11 @@ class RmcPotDatFree:
                 )
 
         self._validate_aenet_compatibility()
-        if self._single_value("GENERAL", "USE-PUREMD", "0").split()[:1] == ["1"]:
-            self._validate_puremd_compatibility()
+        backends = self._active_reaxff_backends()
+        if len(backends) > 1:
+            raise ValueError("PuReMD と LAMMPS は併用できません。")
+        if backends:
+            self._validate_reaxff_compatibility()
 
         if not check_input_files:
             return
@@ -4280,8 +4357,8 @@ class RmcPotDatFree:
             外部表から評価した例がある。
         """
         self._validate_aenet_compatibility(adding="NBPOT")
-        if self._single_value("GENERAL", "USE-PUREMD", "0").split()[:1] == ["1"]:
-            raise ValueError("PuReMD と TABULATED は併用できません。")
+        if self._active_reaxff_backends():
+            raise ValueError("ReaxFF と TABULATED は併用できません。")
         if self.get_fnc_switch() != 0:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"

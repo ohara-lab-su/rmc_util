@@ -6,9 +6,12 @@
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
-内部配布の対応ソースは rmcpot の `v2023.1_PuReMD/Source/` にある。
-同系列の `build_rmc_pot.sh` で構築し、`rmc_bin` で実行ファイルを指定する。
-`rmc_init.py` は自由形式 DAT を作り、`rmc.py` は実行ファイルを起動する。
+現行の対応ソースは `rmcpot_relaxFF/v2023.1_ReaxFF/Source/` にある。
+同系列の `build_rmc_pot.sh` で構築し、`config.yml` の `rmc_bin` に
+`v2023.1_ReaxFF/bin/rmcp_puremd_agc.exe` の絶対パスを指定する。
+`rmc_init.py` は `set_puremd_potential()` で自由形式 DAT に
+`USE-PUREMD = 1` を書き、`rmc.py` は実行ファイルを起動する。
+過去の検証記録にある `v2023.1_PuReMD` は当時のフォルダー名。
 
 `reproduction/puremd/` は Linux 配布原版 v2023.1 から対応ソースを作る場合の
 資料。パッチの適用対象は公式アーカイブを新規展開した原版である。復元する
@@ -621,3 +624,14 @@ v0.1.21 の最終照合では、配布 `rmc_init.py` のコメント例を含む
 見つからないソースツリーでは `None` を返す。
 
 変更したソースと導入済みメタデータで、両入口が `0.2.8` を返すことを確認した。
+
+
+## LAMMPS ReaxFF の設定 API
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+自由形式 DAT では `set_lammps_potential()` と `set_lammps_debug()` を使う。
+PuReMD の対応メソッドと名前の付け方を揃えた。総電荷は中性固定で、
+QEq 異常時は LAMMPS 独自の判定で停止するため、対応する設定引数はない。
+固定形式で有効化を指定した場合は警告を出す。対応実行ファイルは
+`config.yml` の `rmc_bin` で選ぶ。実行確認は未実施。

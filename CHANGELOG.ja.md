@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.11 (2026-12-24)
+
+- `set_lammps_potential()` と `set_lammps_debug()` で LAMMPS ReaxFF の
+  DAT を設定できる。評価器の競合検査では現行と旧版のキーを認識する。
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.10 (2026-12-22)
 
 - `cfg2poscar.py` などの配布スクリプトを直接実行するときに、
