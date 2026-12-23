@@ -647,8 +647,6 @@ Structural conversion and auxiliary functionality, including CFG / POSCAR conver
 
 ### Documentation
 
-<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
 - [Changelog](CHANGELOG.md)
 - [Documentation Home](https://ohara-lab-su.github.io/rmc_util/en/)
 - [RMC Method and RMC_POT](https://ohara-lab-su.github.io/rmc_util/en/guide/overview.html)
