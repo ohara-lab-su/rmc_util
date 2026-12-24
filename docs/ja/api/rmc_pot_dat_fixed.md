@@ -71,25 +71,6 @@ Args:
 Args:
     out_name (str): 出力先。未指定なら self._cfg_name に上書き保存。
 
-### `get_line(self, line_no_1based: int)`
-
-任意行の値部分を返す（コメントは含めない）
-本来の RMC_POT を編集するための raw メソッド
-
-Args:
-    line_no_1based: 1 始まりの行番号
-
-Returns:
-    値（文字列）
-
-### `insert_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, comment: str='', auto_write: Optional[bool]=None)`
-
-fixed format の指定物理行へ1行挿入する。
-
-### `remove_line(self, line_no_1based: int, *, auto_write: Optional[bool]=None)`
-
-fixed format の指定物理行を削除する。
-
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None)`
 
 固定形式には元素記号を保持する欄がないため設定できない。
@@ -211,7 +192,7 @@ Args:
     auto_write (bool | None):
         True の場合は即時書き出し。None はインスタンス既定値に従う。
 
-### `get_max_moves(self)`
+### `get_maximum_moves(self)`
 
 4 行目 maximum moves を (m1, m2) で返す。
 
@@ -229,6 +210,8 @@ Returns:
 
 Raises:
     ValueError: 要素が 2 個未満、または先頭 2 要素が数値でない場合。
+
+`get_max_moves()` は `get_maximum_moves()` に委譲する廃止予定の互換名です。
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
@@ -1122,9 +1105,6 @@ Raises:
 | `create_dat_file()` | 196 | 与えられたベース名から <basename>.dat を作成し、 |
 | `load()` | 263 | ファイルを読み込んで内部行リストを構築。 |
 | `write()` | 295 | 現在の内容を書き出す (.dat は自動付加される) |
-| `get_line()` | 314 | 任意行の値部分を返す（コメントは含めない） |
-| `insert_line()` | 358 | fixed format の指定物理行へ1行挿入する。 |
-| `remove_line()` | 382 | fixed format の指定物理行を削除する。 |
 | `set_element_info()` | 447 | 固定形式には元素記号を保持する欄がないため設定できない。 |
 | `get_comment()` | 463 | 1 行目の試料タイトルを取得する。 |
 | `set_comment()` | 474 | 1 行目 comment を更新。 |
@@ -1132,7 +1112,8 @@ Raises:
 | `set_density()` | 510 | 2 行目 density を更新。 |
 | `get_cutoffs()` | 521 | 3 行目の原子タイプ対の最小距離を取得する。 |
 | `set_cutoffs()` | 544 | 3 行目 cut offs を更新。可変長対応。 |
-| `get_max_moves()` | 627 | 4 行目 maximum moves を (m1, m2) で返す。 |
+| `get_maximum_moves()` | 617 | 最大移動距離を取得する。 |
+| `get_max_moves()` | 641 | 廃止予定の互換名。 |
 | `set_maximum_moves()` | 651 | 4 行目 maximum moves を可変長で更新する。 |
 | `get_r_spacing()` | 680 | 5 行目 r spacing を float で返す。i |
 | `set_r_spacing()` | 708 | 5 行目 r spacing を更新。 |
@@ -1263,37 +1244,6 @@ Raises:
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:292`。
 
-### `RmcPotDatFixed.get_line`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `line_no_1based` | `int` |
-
-戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_fixed(10).py:311`。
-
-### `RmcPotDatFixed.insert_line`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `line_no_1based` | `int` |
-| `value` | `Union[str, int, float, Sequence[Union[int, float]], bool]` |
-| `comment` | `str` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:355`。
-
-### `RmcPotDatFixed.remove_line`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `line_no_1based` | `int` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:379`。
-
 ### `RmcPotDatFixed.set_element_info`
 
 | 引数 | 型注釈 |
@@ -1358,13 +1308,13 @@ Raises:
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fixed(10).py:530`。
 
+### `RmcPotDatFixed.get_maximum_moves`
+
+戻り値の型注釈は `Tuple[float, float]`。定義位置は `rmc_pot_dat_fixed.py:617`。
+
 ### `RmcPotDatFixed.get_max_moves`
 
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `Tuple[float, float]`。定義位置: `rmc_pot_dat_fixed(10).py:613`。
+`get_maximum_moves()` に委譲する廃止予定の互換メソッドです。
 
 ### `RmcPotDatFixed.set_maximum_moves`
 

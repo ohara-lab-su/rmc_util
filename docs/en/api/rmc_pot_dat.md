@@ -67,7 +67,7 @@ dat.init()
 dat.set_time_and_save(15, 1)
 ```
 
-Call `write()` after edits deferred with `auto_write=False` or free-format edits made with `add()`. A setter uses the editor's setting when its argument is omitted. An explicit `True` or `False` applies to that call.
+Call `write()` after edits deferred with `auto_write=False`. A setter uses the editor's setting when its argument is omitted. An explicit `True` or `False` applies to that call.
 
 | Operation | Call-order requirements |
 | --- | --- |

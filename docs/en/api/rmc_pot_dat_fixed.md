@@ -4,7 +4,7 @@ Fixed-format DAT input handling.
 
 Source: `src/rmc_util/rmc_pot_dat_fixed.py`.
 
-The fixed-format DAT reader and writer addresses parameters by physical line number. It preserves `!` comments when modifying a value. The `RmcPotDat` wrapper provides a common interface for fixed-format and free-format DAT files; use `RmcPotDatFixed` directly when line-level access is required.
+The fixed-format DAT reader and writer addresses parameters by physical line number. It preserves `!` comments when modifying a value. The `RmcPotDat` wrapper provides a common interface for fixed-format and free-format DAT files. Use its dedicated setters to edit calculation settings.
 
 ## Fixed-format example
 
@@ -68,24 +68,6 @@ Defined at line 283.
 
 Writes the current DAT lines as UTF-8. The optional `out_name` is a basename without `.dat`.
 
-### `get_line(self, line_no_1based: int) -> str`
-
-Defined at line 303.
-
-Returns the value field of the specified one-based physical line, without its comment.
-
-### `insert_line(self, line_no_1based: int, value: Union[str, int, float, Sequence[Union[int, float]], bool], *, comment: str='', auto_write: Optional[bool]=None) -> None`
-
-Defined at line 347.
-
-Inserts a value at a specified one-based physical line, with an optional comment.
-
-### `remove_line(self, line_no_1based: int, *, auto_write: Optional[bool]=None) -> None`
-
-Defined at line 371.
-
-Deletes the specified one-based physical line.
-
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None) -> bool`
 
 Defined at line 436.
@@ -128,11 +110,14 @@ Defined at line 533.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_max_moves(self) -> Tuple[float, float]`
+### `get_maximum_moves(self) -> Tuple[float, float]`
 
-Defined at line 616.
+Defined at line 617.
 
-Returns the first two maximum displacement values in Å. Raises `ValueError` if there are fewer than two values or either value cannot be converted.
+Returns the first two maximum move distances in Å as a tuple. Raises
+`ValueError` if either value is missing or invalid.
+
+`get_max_moves()` is a deprecated alias for `get_maximum_moves()`.
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 

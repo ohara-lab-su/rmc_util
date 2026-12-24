@@ -8,7 +8,7 @@ This module provides section- and keyword-based access to free-format RMC_POT DA
 
 ## Class `RmcPotDatFree`
 
-`RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Settings can be changed through the standard getters and setters or through the free-format-specific `get()` and `add()` operations.
+`RmcPotDatFree` reads and writes free-format RMC_POT `*.dat` files using `[ SECTION ]` and `KEY = VALUE` entries. Use the dedicated getters and setters to edit calculation settings.
 
 Direct key edits are in memory until `write()` is called. The getters describe what this class returns for missing keys. At calculation time, absent DAT keys use the defaults of the RMC_POT version being run.
 
@@ -49,43 +49,9 @@ Read the DAT file selected by `cfg_name`. Returns `True` when the file is loaded
 
 Write the current free-format data to `<out_name>.dat`, or to the current `cfg_name` when omitted. The editor reloads the file it wrote. Saving to an alternate basename keeps the existing default destination.
 
-### `add(self, section: str, key: str, value: Any, index: int=0)`
-
-Defined at line 539.
-
-Appends a value in the specified zero-based occurrence of the section, creating sections as needed. Call `write()` to save low-level edits.
-
-### `get(self, section: str, key: str, index: int=0, default: Optional[str]=None)`
-
-Return the first value for the specified key and section occurrence. Return `default` when the section or key does not exist.
-
-### `get_all(self, section: str, key: str, index: int=0)`
-
-Return all values for the key in insertion order. Return an empty list when no matching entry exists.
-
-### `initialize_sections(self, section: str, *, auto_write: Optional[bool]=None)`
-
-Remove all occurrences of the named section without creating an empty replacement. This is useful before rebuilding repeated `[ SNC ]`, `[ EXP ]`, or `[ COS ]` sections. `auto_write=None` uses the instance-level setting.
-
 ### `initialize_qn_constraints(self, *, auto_write: Optional[bool]=None)`
 
 Compatibility method for older Qn/SNC initialization code. Delegates removal to `clear_qn_constraints()`; new code can call that method directly.
-
-### `add_section(self, section: str)`
-
-Append an empty section and return its zero-based occurrence index. This low-level operation does not write the file automatically. For normal constraint definitions, use the corresponding high-level constraint setter.
-
-### `remove_section(self, section: str, index: int=0)`
-
-Remove the selected occurrence of a section. Raises `IndexError` if the specified occurrence does not exist.
-
-### `remove(self, section: str, key: str, index: int=0)`
-
-Remove a key and all its values from the selected section. Does nothing if the section or key does not exist.
-
-### `section_count(self, section: str)`
-
-Return the number of occurrences of the specified section.
 
 ### `set_cfg_name(self, cfg_name: str)`
 
@@ -133,11 +99,13 @@ Defined at line 955.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
-### `get_max_moves(self) -> List[float]`
+### `get_maximum_moves(self) -> List[float]`
 
-Defined at line 980.
+Defined at line 1026.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Returns the maximum move distances in Å as a list in atom-type order.
+
+`get_max_moves()` is a deprecated alias for `get_maximum_moves()`.
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 

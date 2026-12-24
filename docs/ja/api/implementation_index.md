@@ -63,9 +63,6 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `create_dat_file()`（定義行 196）
   - `load()`（定義行 263）
   - `write()`（定義行 295）
-  - `get_line()`（定義行 314）
-  - `insert_line()`（定義行 358）
-  - `remove_line()`（定義行 382）
   - `set_element_info()`（定義行 447）
   - `get_comment()`（定義行 463）
   - `set_comment()`（定義行 474）
@@ -73,7 +70,8 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_density()`（定義行 510）
   - `get_cutoffs()`（定義行 521）
   - `set_cutoffs()`（定義行 544）
-  - `get_max_moves()`（定義行 627）
+  - `get_maximum_moves()`（定義行 617）
+  - `get_max_moves()`（定義行 641）
   - `set_maximum_moves()`（定義行 651）
   - `get_r_spacing()`（定義行 680）
   - `set_r_spacing()`（定義行 708）
@@ -182,15 +180,7 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `create_dat_file()`（定義行 173）
   - `load()`（定義行 243）
   - `write()`（定義行 299）
-  - `add()`（定義行 520）
-  - `get()`（定義行 539）
-  - `get_all()`（定義行 561）
-  - `initialize_sections()`（定義行 581）
   - `initialize_qn_constraints()`（定義行 615）
-  - `add_section()`（定義行 629）
-  - `remove_section()`（定義行 644）
-  - `remove()`（定義行 663）
-  - `section_count()`（定義行 679）
   - `set_cfg_name()`（定義行 690）
   - `set_element_info()`（定義行 701）
   - `get_comment()`（定義行 820）
@@ -199,7 +189,8 @@ RMC_UTIL のモジュール別に、クラス、関数、メソッドと定義�
   - `set_density()`（定義行 864）
   - `get_cutoffs()`（定義行 892）
   - `set_cutoffs()`（定義行 915）
-  - `get_max_moves()`（定義行 940）
+  - `get_maximum_moves()`（定義行 1026）
+  - `get_max_moves()`（定義行 1041）
   - `set_maximum_moves()`（定義行 955）
   - `get_r_spacing()`（定義行 973）
   - `set_r_spacing()`（定義行 985）

@@ -620,13 +620,17 @@ class RmcPotDat:
             raise RuntimeError("RmcPotDat の初期化に失敗しました。")
         return self._impl
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def __getattr__(self, name: str) -> Any:
-        """未定義の属性・メソッドを形式別の実装へ転送する。
+        """未定義の公開属性・メソッドを形式別の実装へ転送する。
 
         ``init()`` が明示的に呼ばれていない場合は、最初の getter/setter 等の
         呼出時に遅延初期化する。
         """
-        if name in {"set", "_set", "set_line", "_set_line"}:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        # 廃止した名前へのアクセスで DAT を遅延生成しない。
+        if not hasattr(RmcPotDatFree, name) and not hasattr(RmcPotDatFixed, name):
             raise AttributeError(name)
         return getattr(self._ensure_initialized(), name)
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_POT の自由形式 DAT を読み書きする。
 
 K.NAKADA, kengo.nakada@gmail.com
@@ -150,7 +151,7 @@ class RmcPotTabulatedTable:
 class RmcPotDatFree:
     """RMC_POT の自由形式 DAT を編集する。
 
-    用途別の設定メソッドに加え、``get()``、``add()`` で
+    用途別の設定メソッドに加え、``_get()``、``_add()`` で
     セクション内のキーを直接操作できる。これらの直接操作はメモリ上で行い、
     ファイルへ反映するには ``write()`` を呼び出す。
 
@@ -277,56 +278,6 @@ class RmcPotDatFree:
         path.write_text(default_input, encoding="utf-8")
         self._logger.info(f"[rmc_pot_dat_free] default dat file を作成しました: {path}")
         return True
-
-    @staticmethod
-    def _to_bool_token(v: Union[bool, str]) -> str:
-        """真偽入力を RMC_POT の論理トークンに変換する。
-
-        Args:
-            v: 真偽値または真偽を表す文字列。例は ``"yes"`` と ``"0"``。
-
-        Returns:
-            ``".true."`` または ``".false."``。
-
-        Raises:
-            ValueError: 入力を真偽値として解釈できない場合。
-        """
-        if isinstance(v, bool):
-            if v:
-                return ".true."
-            return ".false."
-        value = str(v).strip().lower()
-        if value in {".true.", "true", "t", "1", "yes", "y"}:
-            return ".true."
-        if value in {".false.", "false", "f", "0", "no", "n"}:
-            return ".false."
-        raise ValueError(f"真偽として解釈できません: {v!r}")
-
-    @staticmethod
-    def _fmt_number(x: Union[int, float]) -> str:
-        """数値を DAT に書き込む文字列に整形する。
-
-        Args:
-            x: 整形対象の整数または浮動小数点数。
-
-        Returns:
-            整数値は整数表記、それ以外は有効数字 12 桁の文字列。
-        """
-        if isinstance(x, int) or (isinstance(x, float) and x.is_integer()):
-            return str(int(x))
-        return f"{float(x):.12g}"
-
-    @classmethod
-    def _fmt_sequence(cls, seq: Sequence[Union[int, float]]) -> str:
-        """数値列を DAT 用の空白区切り文字列に整形する。
-
-        Args:
-            seq: 整形する数値の列。
-
-        Returns:
-            各要素を ``_fmt_number()`` で整形して連結した文字列。
-        """
-        return " ".join(cls._fmt_number(value) for value in seq)
 
     def load(self) -> bool:
         """現在の構成名に対応する自由形式 DAT を読み込む。
@@ -631,7 +582,7 @@ class RmcPotDatFree:
             sections = self._find_sections(section)
         sections[index][key.upper()] = [self._coerce_value(value)]
 
-    def add(self, section: str, key: str, value: Any, index: int = 0) -> None:
+    def _add(self, section: str, key: str, value: Any, index: int = 0) -> None:
         """指定のキーに値を追加する。
 
         対象の位置まで同名のセクションを追加する。値は既存の値の後ろに追加する。
@@ -650,7 +601,7 @@ class RmcPotDatFree:
             sections = self._find_sections(section)
         sections[index].setdefault(key.upper(), []).append(self._coerce_value(value))
 
-    def get(
+    def _get(
         self, section: str, key: str, index: int = 0, default: Optional[str] = None
     ) -> Optional[str]:
         """自由形式の指定キーから最初の値を取得する。
@@ -672,7 +623,7 @@ class RmcPotDatFree:
             return values[0]
         return default
 
-    def get_all(self, section: str, key: str, index: int = 0) -> List[str]:
+    def _get_all(self, section: str, key: str, index: int = 0) -> List[str]:
         """自由形式の指定キーに登録された全値を取得する。
 
         Args:
@@ -692,7 +643,7 @@ class RmcPotDatFree:
     # 個別メソッド
     # -------------------------------
 
-    def initialize_sections(
+    def _remove_sections(
         self,
         section: str,
         *,
@@ -719,9 +670,7 @@ class RmcPotDatFree:
 
         self._sections = retained_sections
 
-        self._logger.info(
-            "[rmc_pot_dat_free] initialize_sections: " f"section={section_name}"
-        )
+        self._logger.info(f"[rmc_pot_dat_free] initialize_sections: section={section_name}")
 
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -740,10 +689,10 @@ class RmcPotDatFree:
         """
         self.clear_qn_constraints(auto_write=auto_write)
 
-    def add_section(self, section: str) -> int:
+    def _add_section(self, section: str) -> int:
         """空のセクションをメモリ上で末尾に追加する。
 
-        追加したセクションは専用の setter や ``add()`` で編集できる。
+        追加したセクションは専用の setter や ``_add()`` で編集できる。
 
         Args:
             section: 追加するセクション名。
@@ -774,7 +723,7 @@ class RmcPotDatFree:
         section.clear()
         section.update(values)
 
-    def remove_section(self, section: str, index: int = 0) -> None:
+    def _remove_section(self, section: str, index: int = 0) -> None:
         """指定位置の自由形式セクションを削除する。
 
         Args:
@@ -793,7 +742,7 @@ class RmcPotDatFree:
                     return
         raise IndexError(f"{section} セクション index={index} は存在しません。")
 
-    def remove(self, section: str, key: str, index: int = 0) -> None:
+    def _remove(self, section: str, key: str, index: int = 0) -> None:
         """指定セクションからキーと全値を削除する。
 
         Args:
@@ -809,7 +758,7 @@ class RmcPotDatFree:
             return
         sections[index].pop(key.upper(), None)
 
-    def section_count(self, section: str) -> int:
+    def _section_count(self, section: str) -> int:
         """指定名の自由形式セクション数を返す。
 
         Args:
@@ -1015,10 +964,10 @@ class RmcPotDatFree:
         """
         density = float(rho)
         self._logger.info(f"[rmc_pot_dat_free] set_density = {rho}")
-        general_count = self.section_count("GENERAL")
+        general_count = self._section_count("GENERAL")
         # HALFBOX も本体で密度に変換されるため、明示した NDENS だけを残す。
         for index in range(general_count):
-            self.remove("GENERAL", "HALFBOX", index=index)
+            self._remove("GENERAL", "HALFBOX", index=index)
         self._config.number_density_A3 = density
         self._set_value("GENERAL", "NDENS", self._fmt_number(rho))
         if self._resolve_auto_write(auto_write):
@@ -1072,7 +1021,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
-    def get_max_moves(self) -> List[float]:
+    def get_maximum_moves(self) -> List[float]:
         """原子タイプごとの最大移動距離 ``MAX-MOVES`` を取得する。
 
         Returns:
@@ -1086,6 +1035,13 @@ class RmcPotDatFree:
         except ValueError:
             self._logger.error(f"[rmc_pot_dat_free] MAX-MOVES が不正です: {value}")
             return []
+
+    def get_max_moves(self) -> List[float]:
+        """原子タイプ順の最大移動距離 [Å] を返す互換メソッド。
+
+        廃止予定。代わりに ``get_maximum_moves()`` を使用してください。
+        """
+        return self.get_maximum_moves()
 
     def set_maximum_moves(
         self,
@@ -1242,8 +1198,8 @@ class RmcPotDatFree:
             )
             return
 
-        self.remove("GENERAL", "LAST-GEN")
-        self.remove("GENERAL", "LAST-ACC")
+        self._remove("GENERAL", "LAST-GEN")
+        self._remove("GENERAL", "LAST-ACC")
         self._set_value("GENERAL", "RUN-TIME", self._fmt_number(time_limit_min))
         self._set_value("GENERAL", "SAVE-TIME", self._fmt_number(save_interval_step))
         if self._resolve_auto_write(auto_write):
@@ -1256,8 +1212,8 @@ class RmcPotDatFree:
         save_time: Optional[float],
         auto_write: Optional[bool],
     ) -> None:
-        self.remove("GENERAL", "RUN-TIME")
-        self.remove("GENERAL", "LAST-ACC")
+        self._remove("GENERAL", "RUN-TIME")
+        self._remove("GENERAL", "LAST-ACC")
         self._set_value("GENERAL", "LAST-GEN", str(last_gen))
         if save_time is not None:
             self._set_value("GENERAL", "SAVE-TIME", self._fmt_number(save_time))
@@ -2170,10 +2126,13 @@ class RmcPotDatFree:
             if "PUREMD" in self._active_reaxff_backends():
                 raise ValueError("LAMMPS と PuReMD は併用できません。")
             if force_field is None:
-                force_field = self._reaxff_dat_value("LAMMPS-REAXFF-FILE", "LAMMPS-FILE")
+                force_field = self._get_reaxff_dat_value(
+                    "LAMMPS-REAXFF-FILE",
+                    "LAMMPS-FILE",
+                )
             weight_value = sigma
             if weight_value is None:
-                weight_value = self._reaxff_dat_value(
+                weight_value = self._get_reaxff_dat_value(
                     "LAMMPS-REAXFF-SIGMA", "LAMMPS-SIGMA", "0",
                 )
             filename, weight = self._validate_reaxff_parameters(force_field, weight_value)
@@ -2195,7 +2154,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
-    def _reaxff_dat_value(self, key: str, alias: str, default: str = "") -> str:
+    def _get_reaxff_dat_value(self, key: str, alias: str, default: str = "") -> str:
         for values in reversed(self._find_sections("GENERAL")):
             for name, entries in reversed(list(values.items())):
                 if name in (key, alias) and entries:
@@ -2236,7 +2195,7 @@ class RmcPotDatFree:
             PUREMD-DEBUG 対応の PuReMD 実行ファイルで使用する。
             旧開発版の PUREMD-TRACE は DAT から取り除く。
         """
-        self.remove("GENERAL", "PUREMD-TRACE")
+        self._remove("GENERAL", "PUREMD-TRACE")
         self._set_reaxff_dat_value("PUREMD-DEBUG", "PUREMD-REAXFF-DEBUG", int(bool(enabled)))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -2346,9 +2305,16 @@ class RmcPotDatFree:
             if "LAMMPS" in self._active_reaxff_backends():
                 raise ValueError("PuReMD と LAMMPS は併用できません。")
             if force_field is None:
-                force_field = self._reaxff_dat_value("PUREMD-REAXFF-FILE", "PUREMD-FILE")
+                force_field = self._get_reaxff_dat_value(
+                    "PUREMD-REAXFF-FILE",
+                    "PUREMD-FILE",
+                )
             if sigma is None:
-                sigma = self._reaxff_dat_value("PUREMD-REAXFF-SIGMA", "PUREMD-SIGMA", "0")
+                sigma = self._get_reaxff_dat_value(
+                    "PUREMD-REAXFF-SIGMA",
+                    "PUREMD-SIGMA",
+                    "0",
+                )
             filename, weight = self._validate_reaxff_parameters(force_field, sigma)
             if float(total_charge) != 0.0:
                 raise ValueError("PUREMD-TOTAL-CHARGE は 0 を指定してください。")
@@ -2364,7 +2330,11 @@ class RmcPotDatFree:
     def _active_reaxff_backends(self) -> List[str]:
         active = []
         for backend in ("PUREMD", "LAMMPS"):
-            value = self._reaxff_dat_value(f"{backend}-REAXFF", f"USE-{backend}", "0")
+            value = self._get_reaxff_dat_value(
+                f"{backend}-REAXFF",
+                f"USE-{backend}",
+                "0",
+            )
             if value.split()[:1] == ["1"]:
                 active.append(backend)
         return active
@@ -3336,7 +3306,7 @@ class RmcPotDatFree:
         Raises:
             IndexError: 指定番号のセクションが存在しない場合。
         """
-        self.remove_section("COS", index)
+        self._remove_section("COS", index)
         self._logger.info(f"[rmc_pot_dat_free] remove_angle_constraint: index={index}")
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -3478,7 +3448,7 @@ class RmcPotDatFree:
         Raises:
             ValueError: 番号、近接条件、目標配位数、割合、または重みが不正な場合。
         """
-        index = self.section_count("COORD")
+        index = self._section_count("COORD")
         return self.set_coord_constraint(
             central_type=central_type,
             neighbors=neighbors,
@@ -3610,7 +3580,7 @@ class RmcPotDatFree:
         Raises:
             IndexError: 指定番号のセクションが存在しない場合。
         """
-        self.remove_section("COORD", index)
+        self._remove_section("COORD", index)
         self._logger.info(f"[rmc_pot_dat_free] remove_coord_constraint: index={index}")
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -3748,7 +3718,7 @@ class RmcPotDatFree:
         Raises:
             IndexError: 指定番号のセクションが存在しない場合。
         """
-        self.remove_section("SNC", index)
+        self._remove_section("SNC", index)
         self._logger.info(f"[rmc_pot_dat_free] remove_qn_constraint: index={index}")
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -3791,7 +3761,7 @@ class RmcPotDatFree:
         Raises:
             ValueError: 番号、近接条件、目標配位数、割合、または重みが不正な場合。
         """
-        index = self.section_count("SNC")
+        index = self._section_count("SNC")
         return self.set_qn_constraint(
             central_type=central_type,
             first_neighbor_type=first_neighbor_type,
@@ -3946,7 +3916,7 @@ class RmcPotDatFree:
         Args:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
-        self.initialize_sections(
+        self._remove_sections(
             "SNC",
             auto_write=auto_write,
         )
@@ -4206,7 +4176,7 @@ class RmcPotDatFree:
         Raises:
             IndexError: 指定番号のセクションが存在しない場合。
         """
-        self.remove_section("BVS", index)
+        self._remove_section("BVS", index)
         if self._resolve_auto_write(auto_write):
             self.write()
 
@@ -4220,7 +4190,7 @@ class RmcPotDatFree:
         Args:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
-        self.initialize_sections("BVS", auto_write=auto_write)
+        self._remove_sections("BVS", auto_write=auto_write)
 
     def get_pair_potential_settings(self) -> Optional[Dict[str, Any]]:
         """表形式の非結合二体ポテンシャルの参照設定を取得する。

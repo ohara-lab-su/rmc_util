@@ -362,11 +362,29 @@ rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-This example uses `auto_write=False` and creates `sample.dat` with the final `write()`. With the default `auto_write=True`, setters that support immediate saving write and reload the DAT as they run, so a final `write()` is unnecessary. Use `write()` after deferred edits or free-format edits through `add()`. To open a saved file, call `rmc_dat.init()` on a new editor. The file supplies its format and values. Config supplies defaults when generating a new DAT. An explicit format passed to `init()` that conflicts with the existing file raises an error.
+This example uses `auto_write=False` and creates `sample.dat` with the final
+`write()`. With the default `auto_write=True`, setters that support immediate
+saving write and reload the DAT as they run. Call `write()` to save edits
+deferred with `auto_write=False`. To open a saved file, call `rmc_dat.init()`
+on a new editor. The file supplies its format and values. Config supplies
+defaults when generating a new DAT. An explicit format passed to `init()`
+that conflicts with the existing file raises an error.
 
 When a feature requires free format, set `use_free_format=True` and use `set_element_info()` to specify the CFG type order. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
 
 Edit existing `EXP` and `COORD` entries by index. Independent edits can be reordered. Prepare the target `EXP` for a new dataset, and select its file before validating or registering external weights. The last coefficient-mode setter takes effect for a given X-ray dataset. Clear AENET before switching to LJ. [DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
+
+### Python API for fixed- and free-format DAT
+
+Use `rmc_dat.get_maximum_moves()` to read maximum move distances and
+`rmc_dat.set_maximum_moves(values)` to set them in either format. Distances are
+in Å. Fixed format returns the first two values as a tuple. Free format returns
+all values in atom-type order as a list. `get_max_moves()` is a deprecated alias.
+
+Use the dedicated `RmcPotDat` methods to edit calculation settings. Generic
+fixed-format line operations and free-format key and section operations are
+internal to the format classes. See the [changelog](CHANGELOG.md) for the
+affected names.
 
 ### Editing DAT files directly
 
