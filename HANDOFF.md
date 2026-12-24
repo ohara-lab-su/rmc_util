@@ -334,17 +334,58 @@ Python と、その環境に導入済みの実行時依存を使う。
 元素記号行のない `aaa.vasp` を作る。元素順は第2引数で指定できる。
 `.yml` または `.yaml` を渡すと、設定の CFG 名と元素順で変換する。
 いずれも成功後に作業ディレクトリの `POSCAR` にコピーする。
+元素順を指定する場合は CFG の型数に合わせる。`POSCAR` がディレクトリの場合は
+変換前に停止する。
 
 `poscar2cfg.py xxx.vasp` は `xxx.vasp` から `xxx.cfg` を作り、
 `poscar2cfg.py xxx` は `POSCAR` から `xxx.cfg` を作る。引数が2つなら
 第1引数が入力ファイル名、第2引数が出力名。変換は
 `rmc_util.util.poscar2cfg.poscar2cfg()` を経由して `rmc_dft` が行う。
+出力先の親ディレクトリが存在しない場合や入力と出力が同じファイルを指す場合は、
+対象のパスを示して停止する。
 
-3本のヘルプと Python 3.6 の文法を確認した。存在しない CFG を基底名と
-`.cfg` 付きの両方で指定し、同じ CFG の未検出で終了することを確認した。
-存在しない CIF のエラーには入力パスが表示される。手元の Python 3.12.11
-では `rmc-dft` 0.7.12 が `vasp-util` 0.1.1 の
-`convert_to_cfg` を import できず、POSCAR→CFG の生成結果は未確認。
+### RMC-DFT の配布依存と構造変換
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_dft` は `rmc-util` と `vasp-util` に依存し、VASP の構造読み込みと
+RMC の CFG 書き出しの接続を担う。POSCAR の解析と Cartesian から分率座標への
+変換は `vasp_util.VaspPoscar`、連成時の受け渡しと CFG の出力は
+`rmc_dft.util.poscar2cfg` が担う。CFG → POSCAR は `rmc_util` だけで処理する。
+単独計算や通常の import に統合側への依存を持ち込まないよう、
+通常の `rmc-util` の必須依存は維持し、
+[`pyproject.toml`](pyproject.toml) の追加依存 `poscar` に
+`rmc-dft>=0.8.0` を指定した。0.8.0 のローカルタグに
+`VaspPoscar` を使う変換実装がある。
+
+Python 3.12.11 の既存環境では `rmc-dft` 0.7.12 と `vasp-util` 0.1.1 の
+組み合わせで旧 `convert_to_cfg` の import が失敗した。CLI はこの場合に
+依存パッケージと追加依存 `rmc-util[poscar]` を案内する。
+旧環境の入れ替え、配布物のビルド、新規環境での依存解決とインストールは未実施。
+
+ローカルソースの `rmc_dft` 0.8.3（`66d9b7b`）と `vasp_util` 0.1.3
+（`21ca886`）を使い、一時ディレクトリで CLI を検証した。Hg の50原子の CFG の
+往復では、VASP5 経由で格子、型別原子数、全座標が一致した。FeSi の50原子の
+POSCAR で逆変換の引数なし、入力名のみ、出力名のみ、入力と出力の明示を確認した。
+FeSi の同一構造を Direct と `Car` / `Cartesian` で表した入力では、倍率1、
+一様倍率2、負の体積指定、3成分倍率でそれぞれ CFG の全行が一致した。
+
+VASP 6.4.2 の実例 `ivdw_CF_tsscs_direct` と `andersen_nve_fixed_RPR` は
+Cartesian 入力のまま変換し、前者の斜交格子、後者の Selective dynamics を含め、
+格子・型別原子数・全座標を独立した計算と照合した。`NiOLDAU=2_RPR` と
+`Pd111+O` の原本は元素記号行のない VASP4 形式。RMC_Util の
+`poscar2cfg()` は原子数行の並びを CFG の型順とし、VASP4 の場合は
+読み込み用の一時コピーに型識別子を補って同じ変換処理を使う。
+CFG には元素記号や型識別子を書かず、元の POSCAR の内容も保持する。
+両実例の VASP4 原本と元素記号行のある VASP5 を CLI で変換し、CFG が
+バイト単位で一致した。Hg の50原子の CFG は、元素記号を省略して出力した
+Direct の VASP4 を CFG に戻し、格子・型数・全座標を照合した。
+`poscar2cfg()`、`vasp2cfg()`、`contcar2cfg()` の公開 API でも確認した。
+
+ライブラリを直接呼ぶ場合、未知の座標形式を Cartesian とみなし、
+元素記号の個数と原子数欄の型数の不一致や `nan` 座標を受理することも確認した。
+未知の座標形式は RMC_Util の変換入口で停止する。
+型数の不一致と非有限座標の検査は `VaspPoscar` 側に残る。
 
 構造変換スクリプトの追加では、両配布設定の10ファイルが一致することを確認した。通常 CLI と埋め込み CLI で、ファイル操作を模擬して一覧、一括配置、変換3本の拡張子あり・なしでの個別配置を検証した。配布物のビルド、実環境へのインストール、構造変換の実行は未確認。
 

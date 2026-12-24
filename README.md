@@ -110,7 +110,11 @@ python poscar2cfg.py aaa.vasp aaa          # aaa.vasp → aaa.cfg
 python cfg2poscar.py aaa Ni,Fe,O           # aaa.cfg → aaa.vasp and POSCAR
 ```
 
-`rmc_util` reads atomic CFG files for standalone RMC use. The CFG-to-VASP script calls `rmc_util.util.cfg2poscar` directly. The reverse conversion uses `rmc_dft`. In CFG-to-VASP conversion, the original routine reads the CFG, converts the half-cell vectors and centered coordinates, and writes VASP output in one function. For POSCAR input, `vasp_util.VaspPoscar` reads Direct or Cartesian coordinates and supplies fractional coordinates to the CFG writer.
+`rmc_util` reads atomic CFG files for standalone RMC use. The CFG-to-VASP script calls `rmc_util.util.cfg2poscar` directly. The reverse conversion uses `rmc_dft`. In CFG-to-VASP conversion, the original routine reads the CFG, converts the half-cell vectors and centered coordinates, and writes VASP output in one function. For POSCAR input, `vasp_util.VaspPoscar` supplies fractional coordinates to the CFG writer.
+
+POSCAR-to-CFG conversion accepts Direct and Cartesian input in VASP4 and VASP5.
+The atom-count order becomes the CFG type order. See the
+[setup guide](docs/en/guide/installation.md#structure-conversion) for the extra dependency.
 
 By default, `cif2poscar.py` groups coordinates in the order each element first appears in the CIF atom sites. Use `python cif2poscar.py --sort sample.cif aaa` for the previous alphabetical order. Specify the order as shown above to match a VASP POTCAR or RMC CFG type order. CIF conversion stops if a site has an occupancy other than 1 or if multiple sites share a position. It reports site occupancy information and atom counts by element on conversion. CFG conversion writes a named `.vasp` file and copies it to `POSCAR`. [Conversion command arguments](docs/en/guide/installation.md#structure-conversion)
 

@@ -2,95 +2,23 @@
 
 Source: `src/rmc_util/util/poscar2cfg.py`
 
-Both Direct and Cartesian POSCAR files are accepted. During conversion, `rmc_dft` uses `VaspPoscar` to read the structure as fractional coordinates and applies the original coordinate conversion and CFG output code in `poscar2cfg()`.
+Accepts VASP4 and VASP5 input in Direct or Cartesian coordinates. CFG type
+order follows the input atom counts and coordinate blocks.
+`vasp_util.VaspPoscar` supplies fractional coordinates and `rmc_dft` writes
+the CFG file.
 
-## `contcar2cfg(cfg_name: str, logger: Optional[Any]=None)`
+See the [setup guide](../guide/installation.md#structure-conversion) for the
+extra dependency.
 
-2025.10.29 update: Added support for the CONTCAR type.
-Separated the core functionality.
+## Functions
 
-Args:
-    cfg_name (str): Name used to save the CFG file
-    logger (str):
+- `contcar2cfg(cfg_name, logger=None)` reads `CONTCAR` in the working directory.
+- `poscar2cfg(cfg_name, poscar_name=None, logger=None)` reads the specified file.
+  When the input name is omitted, it reads `POSCAR` in the working directory.
+- `vasp2cfg(vasp_name, cfg_name=None, logger=None)` reads `<vasp_name>.vasp`.
+  When `cfg_name` is omitted, it uses the input basename.
 
-Returns:
+The functions return `True` after writing the CFG, or `False` if the input
+is missing or cannot be opened.
 
-## `poscar2cfg(cfg_name: str, poscar_name: Optional[str]=None, logger: Optional[Any]=None)`
-
-2025.10.29 update: Added support for the CONTCAR type.
-Separated the core functionality.
-
-Args:
-    cfg_name (str): Name used to save the CFG file
-    poscar_name (str):
-    logger (Any):
-
-Returns:
-
-## `vasp2cfg(vasp_name: str, cfg_name: str=None, logger: Optional[Any]=None)`
-
-2025.10.29 update: Added support for the CONTCAR type.
-
-*) The function is named vasp2cfg rather than poscar2cfg because
-   it is intended to convert xxx.vasp --> xxx.cfg,
-   rather than poscar --> xxx.cfg.
-
-Args:
-    cfg_name (str): Reads the cfg_name.vasp file (equivalent to POSCAR).
-                    If the cfg_name.vasp file does not exist,
-                    reads CONTCAR.
-    vasp_name (str):
-    logger:
-
-Returns:
-
-## Methods
-
-
-### Module Function `contcar2cfg()`
-
-- Definition location: Line 42
-- Description: 2025.10.29 update: Added support for the CONTCAR type
-
-### Module Function `poscar2cfg()`
-
-- Definition location: Line 67
-- Description: 2025.10.29 update: Added support for the CONTCAR type
-
-### Module Function `vasp2cfg()`
-
-- Definition location: Line 98
-- Description: 2025.10.29 update: Added support for the CONTCAR type
-
-## Argument and Return Type List Based on the Source Code
-
-This section lists the function declarations and type annotations defined in the implementation. Arguments and return values without type annotations are marked "Not specified." This does not mean that the runtime return value is `None`.
-
-### `contcar2cfg`
-
-| Argument | Type annotation |
-|---|---|
-| `cfg_name` | `str` |
-| `logger` | `Optional[Any]` |
-
-Return type annotation: `Not specified`. Definition location: `poscar2cfg.py:42`.
-
-### `poscar2cfg`
-
-| Argument | Type annotation |
-|---|---|
-| `cfg_name` | `str` |
-| `poscar_name` | `Optional[str]` |
-| `logger` | `Optional[Any]` |
-
-Return type annotation: `bool`. Definition location: `poscar2cfg.py:67`.
-
-### `vasp2cfg`
-
-| Argument | Type annotation |
-|---|---|
-| `vasp_name` | `str` |
-| `cfg_name` | `str` |
-| `logger` | `Optional[Any]` |
-
-Return type annotation: `Not specified`. Definition location: `poscar2cfg.py:98`.
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
