@@ -197,3 +197,7 @@ tolerance and RMC acceptance rule are the same for each choice.
 - Aktulga, Pandit, van Duin, and Grama, *Reactive Molecular Dynamics: Numerical Methods and Algorithmic Techniques*, SIAM J. Sci. Comput. 34, C1–C23 (2012). ReaxFF and QEq numerical methods. [Paper](https://doi.org/10.1137/100808599)
 - Zhang, Liu, van Duin, Lu, and Meijer, *Development and validation of a general-purpose ReaxFF reactive force field for earth material modeling*, J. Chem. Phys. 160, 094103 (2024). Eq. (1) and Supplement S3 document the energy terms and coefficients used in the comparison. [Paper and supplement](https://doi.org/10.1063/5.0194486)
 - Gereben and Pusztai, *RMC_POT*, J. Comput. Chem. 33, 2285–2291 (2012). RMC_POT potential selection and input conventions. The PuReMD coupling is implemented in the compatible C++ source tree. [Paper](https://doi.org/10.1002/jcc.23058) · [Official manual](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf)
+
+**Author**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)

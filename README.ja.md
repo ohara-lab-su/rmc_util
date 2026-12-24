@@ -696,3 +696,7 @@ Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
 単独で退避先を省略すると、runner は既存の `logN_rmc` だけを数えます。Ctrl+C 後は本体の停止を待ってから退避し、RMC–VASP 共通の採番や次回用 `POSCAR` の配置は `rmc_dft` が担当します。
 
 [単独実行・継続ガイド](docs/ja/guide/workflow.md)
+
+**著者**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
