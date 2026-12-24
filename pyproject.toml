@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rmc-util"
 # modified by Kengo NAKADA (kengo.nakada@gmail.com)
-version = "0.2.13"
+version = "0.2.14"
 
 description = "Python toolkit for RMC_POT input preparation, calculation automation, and result analysis."
 authors = [
@@ -43,6 +43,11 @@ dependencies = [
     "sphinxcontrib-napoleon",
     "linkify-it-py"
 ]
+
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+[project.optional-dependencies]
+# POSCAR → CFG delegates to the integrated converter in RMC-DFT.
+poscar = ["rmc-dft>=0.8.0"]
 
 [project.urls]
 Homepage = "https://ohara-lab-su.github.io/rmc_util/en/"

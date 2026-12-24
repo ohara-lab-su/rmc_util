@@ -93,6 +93,16 @@ With one `.vasp` argument, `poscar2cfg.py` converts that file to a `.cfg` with
 the same basename. With a basename alone, it reads `POSCAR` and uses that
 basename for the `.cfg` output. With no arguments, it writes `POSCAR.cfg`.
 
+Install the optional dependency in the environment used for POSCAR-to-CFG conversion.
+
+```bash
+pip install 'rmc-util[poscar]'
+```
+
+Both VASP4 and VASP5 support Direct and Cartesian input. The output CFG
+keeps the order of the source atom counts and their coordinate blocks,
+including when the POSCAR has no element-symbol line.
+
 By default, elements are ordered by their first appearance in the CIF atom sites. Run `python cif2poscar.py --sort crystal.cif aaa.vasp` for the previous alphabetical order by element symbol. The `--sort` option and an explicit element order are mutually exclusive. Atom counts and coordinates come from the unit cell expanded using the symmetry operations. If the order cannot be determined unambiguously, specify the order of all elements or use `--sort`. `cif2poscar.py` identifies the affected site and stops if an atom site has an occupancy other than 1 or multiple atom sites share the same position. On successful validation, it logs the numbers of sites with occupancy explicitly set to 1 and with occupancy omitted, followed by the atom count for each element in output order.
 
 Change the POSCAR element order during conversion so that symbols, counts, and coordinate blocks move together. Editing only the element-symbol line reassigns elements to the coordinates. `poscar2cfg.py` carries the source POSCAR element-block order into the CFG type order. For a new RMC calculation using that CFG, generate the DAT with the same type order in `rmc_init.py` and set `element_info` in `config.yml` to that order.

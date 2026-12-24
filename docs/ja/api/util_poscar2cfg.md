@@ -2,94 +2,20 @@
 
 ソース: `src/rmc_util/util/poscar2cfg.py`
 
-Direct と Cartesian の POSCAR をそのまま入力できます。変換時は `rmc_dft` が `VaspPoscar` に POSCAR の読み込みと分率座標への変換を任せ、`rmc_dft` の `poscar2cfg()` が従来の換算式と書式で CFG を書き出します。
+VASP4 と VASP5 の Direct・Cartesian 入力に対応します。型別原子数と
+座標ブロックの順が CFG の型順になります。POSCAR の分率座標への変換は
+`vasp_util.VaspPoscar`、CFG の書き出しは `rmc_dft` が担当します。
 
-## `contcar2cfg(cfg_name: str, logger: Optional[Any]=None)`
+追加依存は [セットアップガイド](../guide/installation.md#structure-conversion)を参照してください。
 
-2025.10.29 update CONTCAR タイプ対応
-コア部分を分離
+## 関数
 
-Args:
-    cfg_name (str):  CFG 保存用の名前
-    logger (str):
+- `contcar2cfg(cfg_name, logger=None)` は作業ディレクトリの `CONTCAR` を読みます。
+- `poscar2cfg(cfg_name, poscar_name=None, logger=None)` は指定された入力を読みます。
+  入力名を省略すると作業ディレクトリの `POSCAR` を使います。
+- `vasp2cfg(vasp_name, cfg_name=None, logger=None)` は `<vasp_name>.vasp` を読みます。
+  `cfg_name` を省略すると入力と同じ基底名を使います。
 
-Returns:
+書き出しに成功すると `True`、入力がないか開けない場合は `False` を返します。
 
-## `poscar2cfg(cfg_name: str, poscar_name: Optional[str]=None, logger: Optional[Any]=None)`
-
-2025.10.29 update CONTCAR タイプ対応
-コア部分を分離
-
-Args:
-    cfg_name (str): CFG 保存用の名前
-    poscar_name (str):
-    logger (Any):
-
-Returns:
-
-## `vasp2cfg(vasp_name: str, cfg_name: str=None, logger: Optional[Any]=None)`
-
-2025.10.29 update CONTCAR タイプ対応
-
-*) poscar2cfg ではなく vasp2cfg にしているのは
-   poscar --> xxx.cfg ではなく
-   xxx.vasp --> xxx.cfg を意図しているから
-
-Args:
-    cfg_name (str): cfg_name.vasp ファイルを読み込む(POSCAR相当)
-                    もし、cfg_name.vasp ファイルが存在しなければ
-                    CONTCAR を読み込む
-    vasp_name (str):
-    logger:
-
-Returns:
-
-## 実装に基づく API 一覧
-
-
-### モジュール関数 `contcar2cfg()`
-
-- 定義位置：42 行
-- 説明：2025.10.29 update CONTCAR タイプ対応
-
-### モジュール関数 `poscar2cfg()`
-
-- 定義位置：67 行
-- 説明：2025.10.29 update CONTCAR タイプ対応
-
-### モジュール関数 `vasp2cfg()`
-
-- 定義位置：98 行
-- 説明：2025.10.29 update CONTCAR タイプ対応
-
-## ソースコードに基づく引数・戻り値一覧
-
-
-### `contcar2cfg`
-
-| 引数 | 型注釈 |
-|---|---|
-| `cfg_name` | `str` |
-| `logger` | `Optional[Any]` |
-
-戻り値の型注釈: `指定なし`。定義位置: `poscar2cfg(8).py:42`。
-
-### `poscar2cfg`
-
-| 引数 | 型注釈 |
-|---|---|
-| `cfg_name` | `str` |
-| `poscar_name` | `Optional[str]` |
-| `logger` | `Optional[Any]` |
-
-戻り値の型注釈: `bool`。定義位置: `poscar2cfg(8).py:67`。
-
-### `vasp2cfg`
-
-| 引数 | 型注釈 |
-|---|---|
-| `vasp_name` | `str` |
-| `cfg_name` | `str` |
-| `logger` | `Optional[Any]` |
-
-戻り値の型注釈: `指定なし`。定義位置: `poscar2cfg(8).py:98`。
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->

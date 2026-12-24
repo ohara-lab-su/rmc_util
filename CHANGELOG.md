@@ -7,6 +7,18 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.14 (2026-12-24)
+
+- Convert VASP4 and VASP5 POSCAR files in Direct or Cartesian coordinates.
+  CFG preserves the input atom-count and coordinate-block order.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Report invalid paths, element counts, coordinate modes, and dependency
+  issues in the structure conversion commands.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+- Install `rmc-dft>=0.8.0` for POSCAR-to-CFG conversion via the optional
+  `rmc-util[poscar]` extra.
+  <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
+
 ## v0.2.13 (2026-12-24)
 
 - Bugfix.
