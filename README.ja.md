@@ -700,3 +700,5 @@ Orsolya Gereben, *RMC_POT user guide for version 2023.1* (2023).
 **著者**
 
 K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
+K.OHARA (ohara@mat.shimane-u.ac.jp)
