@@ -2,11 +2,9 @@
 
 ソース: `src/rmc_util/util/poscar2cfg.py`
 
-VASP4 と VASP5 の Direct・Cartesian 入力に対応します。型別原子数と
+元素記号行のある VASP5 の Direct・Cartesian 入力に対応します。型別原子数と
 座標ブロックの順が CFG の型順になります。POSCAR の分率座標への変換は
 `vasp_util.VaspPoscar`、CFG の書き出しは `rmc_dft` が担当します。
-
-追加依存は [セットアップガイド](../guide/installation.md#structure-conversion)を参照してください。
 
 ## 関数
 

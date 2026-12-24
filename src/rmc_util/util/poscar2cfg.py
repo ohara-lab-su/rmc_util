@@ -27,9 +27,6 @@ import sys
 import os
 import optparse
 import logging
-from itertools import islice
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 
 try:
@@ -48,7 +45,8 @@ def contcar2cfg(
 
     2025.10.29 に CONTCAR に対応し、POSCAR 形式の読み込みと CFG 出力を共通化した。
 
-    poscar2cfg() と同じ変換処理を使う。
+    従来の呼び出しを受け付け、rmc_dft.util.poscar2cfg.contcar2cfg() に委譲する。
+    この関数を使うには rmc_dft のインストールが必要。
 
     Args:
         cfg_name: 出力ファイル <cfg_name>.cfg の基底名。
@@ -61,10 +59,12 @@ def contcar2cfg(
         ValueError: 入力の格子、倍率、座標または原子数の記述が不正な場合。
         OSError: 出力 CFG を開くか書くことができない場合。
     """
-    return poscar2cfg(cfg_name=cfg_name, poscar_name="CONTCAR", logger=logger)
+    from rmc_dft.util.poscar2cfg import contcar2cfg
+
+    return contcar2cfg(cfg_name=cfg_name, logger=logger)
 
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
 def poscar2cfg(
     cfg_name: str,
     poscar_name: Optional[str] = None,
@@ -73,7 +73,6 @@ def poscar2cfg(
     """POSCAR 形式のファイルから RMC_POT の CFG を作る。
 
     Direct と Cartesian を読み込み、原子の型順を保って CFG に出力する。
-    VASP4 の場合は原子数行の並びを型順とする。CFG に元素記号は出力しない。
 
     従来の呼び出しを受け付け、rmc_dft.util.poscar2cfg.poscar2cfg() に委譲する。
     この関数を使うには rmc_dft のインストールが必要。
@@ -90,58 +89,9 @@ def poscar2cfg(
         ValueError: 入力の格子、倍率、座標または原子数の記述が不正な場合。
         OSError: 出力 CFG を開くか書くことができない場合。
     """
-    from rmc_dft.util.poscar2cfg import poscar2cfg as convert
+    from rmc_dft.util.poscar2cfg import poscar2cfg
 
-    if poscar_name is None:
-        poscar_name = "POSCAR"
-    source = Path(poscar_name)
-    vasp5_text = None
-    try:
-        stream = source.open(encoding="utf-8")
-        try:
-            header = list(islice(stream, 9))
-            if len(header) < 6:
-                raise ValueError("POSCAR のヘッダーが不足しています。")
-
-            fields = header[5].split()
-            vasp4 = bool(fields) and all(field.isdecimal() for field in fields)
-            mode_index = 7
-            if vasp4:
-                mode_index = 6
-            if len(header) <= mode_index:
-                raise ValueError("POSCAR のヘッダーが不足しています。")
-            mode = header[mode_index].strip().lower()
-            if mode.startswith("s"):
-                mode_index += 1
-                if len(header) <= mode_index:
-                    raise ValueError("Selective dynamics の次の座標形式行がありません。")
-                mode = header[mode_index].strip().lower()
-            if not mode.startswith(("d", "c", "k")):
-                raise ValueError("POSCAR の座標形式に Direct または Cartesian を指定してください。")
-
-            if vasp4:
-                # 読込用の型識別子だけを補い、原子数・座標とその順序を保つ。
-                type_labels = [f"Type{index}" for index in range(1, len(fields) + 1)]
-                header.insert(5, " ".join(type_labels) + "\n")
-                vasp5_text = "".join(header) + stream.read()
-        finally:
-            stream.close()
-    except (OSError, UnicodeError):
-        # 読込不能のログと戻り値は従来の変換処理に合わせる。
-        return convert(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger)
-
-    if vasp5_text is None:
-        return convert(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger)
-
-    if logger is not None:
-        logger.info(f"VASP4 input: {source}. Using atom-count order for CFG types.")
-    temporary = TemporaryDirectory(prefix="rmc-util-poscar-")
-    try:
-        normalized = Path(temporary.name) / "POSCAR"
-        normalized.write_text(vasp5_text, encoding="utf-8")
-        return convert(cfg_name=cfg_name, poscar_name=str(normalized), logger=logger)
-    finally:
-        temporary.cleanup()
+    return poscar2cfg(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger)
 
 
 def vasp2cfg(
@@ -153,7 +103,8 @@ def vasp2cfg(
 
     poscar2cfg と異なり、入力は .vasp を付ける前の基底名で指定する。
 
-    poscar2cfg() と同じ変換処理を使う。
+    従来の呼び出しを受け付け、rmc_dft.util.poscar2cfg.vasp2cfg() に委譲する。
+    この関数を使うには rmc_dft のインストールが必要。
 
     Args:
         vasp_name: 入力 <vasp_name>.vasp の基底名。
@@ -167,9 +118,9 @@ def vasp2cfg(
         ValueError: 入力の格子、倍率、座標または原子数の記述が不正な場合。
         OSError: 出力 CFG を開くか書くことができない場合。
     """
-    if cfg_name is None:
-        cfg_name = vasp_name
-    return poscar2cfg(cfg_name=cfg_name, poscar_name=f"{vasp_name}.vasp", logger=logger)
+    from rmc_dft.util.poscar2cfg import vasp2cfg
+
+    return vasp2cfg(vasp_name=vasp_name, cfg_name=cfg_name, logger=logger)
 
 
 if __name__ == "__main__":

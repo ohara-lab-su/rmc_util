@@ -352,15 +352,14 @@ Python と、その環境に導入済みの実行時依存を使う。
 RMC の CFG 書き出しの接続を担う。POSCAR の解析と Cartesian から分率座標への
 変換は `vasp_util.VaspPoscar`、連成時の受け渡しと CFG の出力は
 `rmc_dft.util.poscar2cfg` が担う。CFG → POSCAR は `rmc_util` だけで処理する。
-単独計算や通常の import に統合側への依存を持ち込まないよう、
-通常の `rmc-util` の必須依存は維持し、
-[`pyproject.toml`](pyproject.toml) の追加依存 `poscar` に
-`rmc-dft>=0.8.0` を指定した。0.8.0 のローカルタグに
-`VaspPoscar` を使う変換実装がある。
+[`pyproject.toml`](pyproject.toml) の標準依存に `rmc-dft>=0.8.0` を
+指定する。`rmc-dft` は `rmc-util>=0.2.0` と `vasp-util>=0.1.0` を
+要求する。RMC_Util の Python 側では、変換関数を呼んだ時点で
+`rmc_dft` を import する。
 
 Python 3.12.11 の既存環境では `rmc-dft` 0.7.12 と `vasp-util` 0.1.1 の
 組み合わせで旧 `convert_to_cfg` の import が失敗した。CLI はこの場合に
-依存パッケージと追加依存 `rmc-util[poscar]` を案内する。
+導入済みの `rmc-dft` と `vasp-util` の版の確認を案内する。
 旧環境の入れ替え、配布物のビルド、新規環境での依存解決とインストールは未実施。
 
 ローカルソースの `rmc_dft` 0.8.3（`66d9b7b`）と `vasp_util` 0.1.3
@@ -373,14 +372,12 @@ FeSi の同一構造を Direct と `Car` / `Cartesian` で表した入力では�
 VASP 6.4.2 の実例 `ivdw_CF_tsscs_direct` と `andersen_nve_fixed_RPR` は
 Cartesian 入力のまま変換し、前者の斜交格子、後者の Selective dynamics を含め、
 格子・型別原子数・全座標を独立した計算と照合した。`NiOLDAU=2_RPR` と
-`Pd111+O` の原本は元素記号行のない VASP4 形式。RMC_Util の
-`poscar2cfg()` は原子数行の並びを CFG の型順とし、VASP4 の場合は
-読み込み用の一時コピーに型識別子を補って同じ変換処理を使う。
-CFG には元素記号や型識別子を書かず、元の POSCAR の内容も保持する。
-両実例の VASP4 原本と元素記号行のある VASP5 を CLI で変換し、CFG が
-バイト単位で一致した。Hg の50原子の CFG は、元素記号を省略して出力した
-Direct の VASP4 を CFG に戻し、格子・型数・全座標を照合した。
-`poscar2cfg()`、`vasp2cfg()`、`contcar2cfg()` の公開 API でも確認した。
+`Pd111+O` の原本は元素記号行のない VASP4 形式。
+`VaspPoscar` は6行目を元素記号、7行目を原子数として読むため、
+VASP4 では原子数行を誤認する。CFG は型別原子数と座標で表現できるため、
+VASP4 の読込対応は `VaspPoscar` 側の保留課題とする。
+現行の `poscar2cfg.py` は VASP5 を要求し、VASP4 を指定した場合は
+理由を表示して停止する。Direct と Cartesian の VASP4 でこの診断を確認した。
 
 ライブラリを直接呼ぶ場合、未知の座標形式を Cartesian とみなし、
 元素記号の個数と原子数欄の型数の不一致や `nan` 座標を受理することも確認した。

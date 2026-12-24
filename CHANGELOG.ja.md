@@ -9,12 +9,12 @@
 
 ## v0.2.14 (2026-12-24)
 
-- POSCAR → CFG で、元素記号行のない VASP4 と VASP5 の Direct・Cartesian
-  入力を受け付ける。CFG の型順は入力の型別原子数と座標ブロックの順を保つ。
+- POSCAR → CFG では元素記号行のある VASP5 を指定する。
+  VASP4 を指定した場合は、必要な入力形式を表示する。
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 - 構造変換 CLI で、入出力先、元素数、座標形式、依存パッケージの不備を案内する。
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
-- POSCAR → CFG に必要な `rmc-dft>=0.8.0` を追加依存 `rmc-util[poscar]` で指定できる。
+- POSCAR → CFG に必要な `rmc-dft>=0.8.0` を標準のインストールで導入する。
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
 ## v0.2.13 (2026-12-24)

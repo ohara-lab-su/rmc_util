@@ -1,8 +1,8 @@
 #!/usr/bin/env python
-"""POSCAR を RMC_POT CFG へ変換する。
+"""VASP5 形式の POSCAR を RMC_POT CFG へ変換する。
 
 CFG の型番号は入力 POSCAR の原子数行の順に対応する。
-元素記号行のない VASP4 も変換できる。
+入力 POSCAR には元素記号行が必要。出力 CFG には型番号を記録する。
 
 Usage:
     poscar2cfg.py xxx.vasp bbb    # xxx.vasp → bbb.cfg
@@ -13,6 +13,7 @@ Usage:
 """
 
 import argparse
+from itertools import islice
 from pathlib import Path
 
 from x_logger import XLogger
@@ -66,13 +67,38 @@ def main() -> None:
         if output.exists() and output.samefile(source):
             parser.error(f"出力先が入力 POSCAR と同じファイルです: {output}")
 
+        # 既存の読込処理に渡す前に、VASP5 のヘッダーと座標形式を確認する。
+        stream = source.open(encoding="utf-8")
+        try:
+            header = list(islice(stream, 9))
+        finally:
+            stream.close()
+        if len(header) < 6:
+            parser.error(f"POSCAR のヘッダーが不足しています: {source}")
+        fields = header[5].split()
+        if not fields or all(field.isdecimal() for field in fields):
+            parser.error(
+                f"POSCAR → CFG には元素記号行のある VASP5 形式が必要です: {source}"
+            )
+        if len(header) < 8:
+            parser.error(f"POSCAR のヘッダーが不足しています: {source}")
+        mode = header[7].strip().lower()
+        if mode.startswith("s"):
+            if len(header) < 9:
+                parser.error(f"Selective dynamics の次の座標形式行がありません: {source}")
+            mode = header[8].strip().lower()
+        if not mode.startswith(("d", "c", "k")):
+            parser.error(
+                f"POSCAR の座標形式に Direct または Cartesian を指定してください: {source}"
+            )
+
         converted = poscar2cfg(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger)
     except ImportError:
         parser.exit(
             1,
             "POSCAR → CFG の変換ライブラリを読み込めません。"
             "この Python の rmc-dft（0.8.0 以上）と vasp-util の導入版を"
-            "確認してください。POSCAR 変換の依存指定は rmc-util[poscar] です。\n",
+            "確認してください。rmc-dft は rmc-util の標準依存です。\n",
         )
     except IndexError:
         parser.exit(1, f"POSCAR のヘッダーまたは座標行が不足しています: {source}\n")
