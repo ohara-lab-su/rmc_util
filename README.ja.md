@@ -113,9 +113,8 @@ rmc_util install --force
 
 RMC 単独で使う原子系 CFG の読み込みは `rmc_util` が担当します。CFG→VASP の変換は `rmc_util.util.cfg2poscar` にあり、分離前と同じ関数で CFG 読み取り、半格子と中心基準座標の換算、VASP 形式への出力を行います。逆方向の POSCAR→CFG には `rmc_dft` が必要です。POSCAR または CONTCAR の Direct・Cartesian の判定と分率座標への変換は `vasp_util.VaspPoscar` が担当します。RMC_POT の単独計算と RMC の結果退避は `rmc_util` で利用できます。RMC-DFT では統合側が退避先の番号と次段階の構造を管理します。
 
-POSCAR → CFG は、VASP4 と VASP5 の Direct・Cartesian 入力を読み込み、
-原子数行の並びを CFG の型順として保持します。必要な追加依存は
-[セットアップガイド](docs/ja/guide/installation.md#structure-conversion)を参照してください。
+POSCAR → CFG は、元素記号行のある VASP5 の Direct・Cartesian 入力を
+読み込み、原子数行の並びを CFG の型順として保持します。
 
 ```bash
 python cif2poscar.py sample.cif aaa Ni,Fe,O  # sample.cif → aaa.vasp

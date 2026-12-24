@@ -2,13 +2,10 @@
 
 Source: `src/rmc_util/util/poscar2cfg.py`
 
-Accepts VASP4 and VASP5 input in Direct or Cartesian coordinates. CFG type
-order follows the input atom counts and coordinate blocks.
+Accepts VASP5 input with an element-symbol line and Direct or Cartesian
+coordinates. CFG type order follows the input atom counts and coordinate blocks.
 `vasp_util.VaspPoscar` supplies fractional coordinates and `rmc_dft` writes
 the CFG file.
-
-See the [setup guide](../guide/installation.md#structure-conversion) for the
-extra dependency.
 
 ## Functions
 

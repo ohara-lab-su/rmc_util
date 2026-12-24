@@ -9,14 +9,13 @@
 
 ## v0.2.14 (2026-12-24)
 
-- Convert VASP4 and VASP5 POSCAR files in Direct or Cartesian coordinates.
-  CFG preserves the input atom-count and coordinate-block order.
+- POSCAR-to-CFG conversion requires VASP5 with an element-symbol line.
+  The command explains the input requirement when given a VASP4 file.
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 - Report invalid paths, element counts, coordinate modes, and dependency
   issues in the structure conversion commands.
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
-- Install `rmc-dft>=0.8.0` for POSCAR-to-CFG conversion via the optional
-  `rmc-util[poscar]` extra.
+- Install `rmc-dft>=0.8.0` for POSCAR-to-CFG conversion as a standard dependency.
   <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
 ## v0.2.13 (2026-12-24)
