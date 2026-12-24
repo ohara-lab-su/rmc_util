@@ -771,3 +771,7 @@ HPCの `/home/hpc/rmcpot/v2023.1_PuReMD/build-datselect/` の `build-datselect_R
 - A. C. T. van Duin et al., [ReaxFF: A Reactive Force Field for Hydrocarbons](https://doi.org/10.1021/jp004368u), *J. Phys. Chem. A* 105, 9396–9409 (2001), 式 (1)–(5)、特に (2) と (3a–f)。電荷平衡は A. K. Rappé, W. A. Goddard III, [Charge Equilibration for Molecular Dynamics Simulations](https://doi.org/10.1021/j100161a070), *J. Phys. Chem.* 95, 3358–3363 (1991)。
 - Y. Zhang, X. Liu, A. C. T. van Duin, X. Lu, E. J. Meijer, [Development and validation of a general-purpose ReaxFF reactive force field for earth material modeling](https://doi.org/10.1063/5.0194486), *J. Chem. Phys.* 160, 094103 (2024)。II.A 式 (1)、II.D、III.A.1、III.B.1、表 I、[補足 S3](https://www.dare.uva.nl/id/b8ce9ab0-3c2e-4060-a228-819521e99518)。論文の MD は LAMMPS reax/c。今回の PuReMD と RMC_POT の接続や対象組成への精度を同論文が検証したわけではない。
 - O. Gereben, L. Pusztai, [RMC_POT](https://doi.org/10.1002/jcc.23058), *J. Comput. Chem.* 33, 2285–2291 (2012)、[公式マニュアル](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf) I.Q、II.C、II.I。N. Metropolis et al., [Equation of State Calculations by Fast Computing Machines](https://doi.org/10.1063/1.1699114), *J. Chem. Phys.* 21, 1087–1092 (1953)。外部 U の接続位置と σ の規約は今回の対応版の実装による。
+
+**著者**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)

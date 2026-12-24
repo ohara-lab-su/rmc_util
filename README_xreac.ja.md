@@ -336,3 +336,7 @@ P_accept = P(ℓ_U) × P(ℓ_D)
 14. R. Dongol, L. Wang, A. N. Cormack, S. K. Sundaram. *Molecular dynamics simulation of sodium aluminosilicate glass structures and glass surface-water reactions using the reactive force field (ReaxFF).* Applied Surface Science 439, 1103–1110 (2018). [DOI 10.1016/j.apsusc.2017.12.180](https://doi.org/10.1016/j.apsusc.2017.12.180)
 15. Yun Chen, Jorge S. Dolado, Zhenming Li, Suhong Yin, Qijun Yu, Albina Kostiuchenko, Guang Ye. *A molecular dynamics study of N–A–S–H gel with various Si/Al ratios.* Journal of the American Ceramic Society 105, 6462–6474 (2022). [DOI 10.1111/jace.18597](https://doi.org/10.1111/jace.18597)
 16. Long Kang, Xiaonan Yu, Jiayi Dong, Kefeng Yan, Zhiqiang Zhang. *Construction of Bituminous Coal Structure via a Molecular Dynamics-Coupled Hybrid Reverse Monte Carlo Approach*. ACS Omega 11, 31156–31168 (2026). [DOI 10.1021/acsomega.6c00765](https://doi.org/10.1021/acsomega.6c00765)
+
+**著者**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)

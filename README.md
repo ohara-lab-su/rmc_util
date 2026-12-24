@@ -684,3 +684,7 @@ If this software is useful as a reference for research or contributes to researc
 With archiving enabled and no explicit destination, the standalone runner numbers the archive from existing `logN_rmc` directories. After Ctrl+C it waits for the solver to stop before archiving. Shared numbering and placement of the next `POSCAR` in an RMC–VASP run belong to `rmc_dft`.
 
 [Standalone run and continuation guide](docs/en/guide/workflow.md)
+
+**Author**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
