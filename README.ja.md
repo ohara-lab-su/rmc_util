@@ -374,11 +374,27 @@ rmc_dat.set_sigma_factor(0.05)
 rmc_dat.write()
 ```
 
-この例では `auto_write=False` を指定し、最後の `write()` で `sample.dat` を作成します。既定の `auto_write=True` で即時保存に対応する setter を使う場合は、各変更をその場で保存して読み戻すため、最後の `write()` は不要です。個別の `auto_write=False` や自由形式の `add()` による編集は、最後に `write()` で反映します。作成済みのファイルを開く場合は、新しい編集オブジェクトで `rmc_dat.init()` を呼びます。既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。既存形式と食い違う形式を `init()` に明示するとエラーになります。
+この例では `auto_write=False` を指定し、最後の `write()` で `sample.dat` を作成します。
+既定の `auto_write=True` で即時保存に対応する setter は、変更のたびに保存して
+読み戻します。個別に `auto_write=False` を指定した変更は `write()` で反映します。
+作成済みのファイルは、新しい編集オブジェクトで `rmc_dat.init()` を呼んで開きます。
+既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。
+既存形式と食い違う形式を `init()` に明示するとエラーになります。
 
 自由形式が必要な機能を使う場合は `use_free_format=True` に変更し、`set_element_info()` で CFG の型順を指定します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format` で編集対象の形式を確認できます。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
 
 既存の `EXP`・`COORD` は番号ごとに編集でき、独立した項目の順序は入れ替えられます。新しい実験を使う場合は対象の `EXP` を用意し、外部重みを検証・登録する前に実験ファイルを指定します。同じ X 線セットの係数モードは後の指定が有効です。AENET から LJ に切り替える場合は先に AENET を解除します。 [DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
+
+### 固定・自由 DAT の Python API
+
+最大移動距離は両形式で `rmc_dat.get_maximum_moves()` で読み、
+`rmc_dat.set_maximum_moves(values)` で設定します。単位は Å です。
+取得時は固定形式が先頭2値のタプル、自由形式が原子タイプ順の全値のリストを返します。
+`get_max_moves()` は廃止予定の互換名です。
+
+計算条件には `RmcPotDat` の用途別メソッドを使います。固定形式の汎用行操作と
+自由形式の汎用キー・セクション操作は形式別クラスの内部処理です。
+旧名の一覧は [変更履歴](CHANGELOG.ja.md) を参照してください。
 
 ### DAT を直接編集する
 

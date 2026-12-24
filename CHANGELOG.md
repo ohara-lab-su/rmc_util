@@ -7,6 +7,20 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.17 (2026-12-24)
+
+- Read maximum move distances with `get_maximum_moves()` in either DAT
+  format. `get_max_moves()` remains available as a deprecated alias.
+  Fixed format returns the first two values as a tuple. Free format
+  returns all values in atom-type order as a list.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Fixed-format line operations `get_line()`, `insert_line()`, and
+  `remove_line()` are now internal, as are the free-format key and section
+  operations `get()`, `get_all()`, `add()`, `remove()`, `add_section()`,
+  `remove_section()`, `initialize_sections()`, and `section_count()`.
+  Use the dedicated `RmcPotDat` methods to edit calculation settings from Python.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.16 (2026-12-24)
 
 - bugfix

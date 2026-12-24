@@ -4,9 +4,9 @@
 
 ## クラス `RmcPotDatFree`
 
-RMC_POT の自由形式 DAT をセクションとキーの単位で編集します。同名タグの物理ブロックは出現順に保持し、`get()` や `get_all()` では番号で指定できます。多重度 1 のタグの専用 getter は分割されたブロックを一つの設定として読みます。実験・制約はタグごとに扱い、繰り返し可能な値は出現順を保ちます。
+RMC_POT の自由形式 DAT をセクションとキーの単位で編集します。同名タグの物理ブロックは出現順に保持します。多重度 1 のタグの専用 getter は分割されたブロックを一つの設定として読みます。実験・制約はタグごとに扱い、繰り返し可能な値は出現順を保ちます。
 
-用途別の設定メソッドと、`get()` による読込と `add()` による値の追記を使えます。直接操作はメモリ上で行い、DAT に反映するには `write()` を呼び出します。getter が返す未設定時の値は、このクラスの戻り値です。DAT にキーがない場合、計算時には使用する RMC_POT の既定値が適用されます。
+用途別のメソッドで設定を読み書きします。即時保存を無効にした変更は `write()` で反映します。getter が返す未設定時の値は、このクラスの戻り値です。DAT にキーがない場合、計算時には使用する RMC_POT の既定値が適用されます。
 
 高度な幾何学的制約に対応する実行ファイルは [ビルドガイド](../guide/installation.md#rmc-pot-build-options) を参照してください。
 
@@ -87,55 +87,6 @@ Args:
 Raises:
     ValueError: FNC、トポロジー、AENET の設定が不正または競合する場合。
 
-### `add(self, section: str, key: str, value: Any, index: int=0)`
-
-指定のキーに値を追加する。
-
-対象の位置まで同名のセクションを追加する。値は既存の値の後ろに追加する。
-変更をファイルへ反映するには ``write()`` を呼び出す。
-
-Args:
-    section: セクション名。大文字小文字は区別しない。
-    key: キー名。大文字小文字は区別しない。
-    value: 文字列、数値、数値列、または真偽値。
-    index: 同名セクション内の 0 始まりの番号。
-
-### `get(self, section: str, key: str, index: int=0, default: Optional[str]=None)`
-
-自由形式の指定キーから最初の値を取得する。
-
-Args:
-    section: セクション名。
-    key: キー名。
-    index: 同名セクションが複数ある場合の 0 始まり位置。
-    default: セクションまたはキーが存在しない場合の戻り値。
-
-Returns:
-    最初の値、または ``default``。
-
-### `get_all(self, section: str, key: str, index: int=0)`
-
-自由形式の指定キーに登録された全値を取得する。
-
-Args:
-    section: セクション名。
-    key: キー名。
-    index: 同名セクションが複数ある場合の 0 始まり位置。
-
-Returns:
-    登録順を維持した値リスト。対象が存在しない場合は空リスト。
-
-### `initialize_sections(self, section: str, *, auto_write: Optional[bool]=None)`
-
-指定名のセクションをすべて削除する。
-
-Args:
-    section: 削除するセクション名。前後の空白と大文字小文字は区別しない。
-    auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
-
-Raises:
-    ValueError: セクション名が空の場合。
-
 ### `initialize_qn_constraints(self, *, auto_write: Optional[bool]=None)`
 
 既存の Qn 制約をすべて削除する。
@@ -144,51 +95,6 @@ Raises:
 
 Args:
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
-
-### `add_section(self, section: str)`
-
-空のセクションをメモリ上で末尾に追加する。
-
-追加したセクションは専用の setter や ``add()`` で編集できる。
-
-Args:
-    section: 追加するセクション名。
-
-Returns:
-    追加したセクションの同名セクション内での 0 始まりの番号。
-
-### `remove_section(self, section: str, index: int=0)`
-
-指定位置の自由形式セクションを削除する。
-
-Args:
-    section: セクション名。
-    index: 同名セクションが複数ある場合の 0 始まり位置。
-
-Raises:
-    IndexError: 指定したセクション位置が存在しない場合。
-
-### `remove(self, section: str, key: str, index: int=0)`
-
-指定セクションからキーと全値を削除する。
-
-Args:
-    section: セクション名。
-    key: 削除するキー名。
-    index: 同名セクションが複数ある場合の 0 始まり位置。
-
-Notes:
-    対象セクションまたはキーが存在しない場合は何も変更しない。
-
-### `section_count(self, section: str)`
-
-指定名の自由形式セクション数を返す。
-
-Args:
-    section: セクション名。
-
-Returns:
-    同名セクションの件数。
 
 ### `set_cfg_name(self, cfg_name: str)`
 
@@ -262,12 +168,14 @@ Args:
     values: RMC_POT の部分対の順に並べた距離 [Å]、または自由形式の指定文字列。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
-### `get_max_moves(self)`
+### `get_maximum_moves(self)`
 
 原子タイプごとの最大移動距離 ``MAX-MOVES`` を取得する。
 
 Returns:
     原子タイプ順の距離 [Å]。未設定の場合や数値に変換できない場合は空リスト。
+
+`get_max_moves()` は `get_maximum_moves()` に委譲する廃止予定の互換名です。
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None)`
 
@@ -1639,15 +1547,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `create_dat_file()` | 173 | テンプレートから自由形式 DAT を新規作成する。 |
 | `load()` | 243 | 現在の構成名に対応する自由形式 DAT を読み込む。 |
 | `write()` | 299 | 自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。 |
-| `add()` | 520 | 指定のキーに値を追加する。 |
-| `get()` | 539 | 自由形式の指定キーから最初の値を取得する。 |
-| `get_all()` | 561 | 自由形式の指定キーに登録された全値を取得する。 |
-| `initialize_sections()` | 581 | 指定名のセクションをすべて削除する。 |
 | `initialize_qn_constraints()` | 615 | 既存の Qn 制約をすべて削除する。 |
-| `add_section()` | 629 | 空のセクションをメモリ上で末尾に追加する。 |
-| `remove_section()` | 644 | 指定位置の自由形式セクションを削除する。 |
-| `remove()` | 663 | 指定セクションからキーと全値を削除する。 |
-| `section_count()` | 679 | 指定名の自由形式セクション数を返す。 |
 | `set_cfg_name()` | 690 | DAT の読み書きに使う構成名を変更する。 |
 | `set_element_info()` | 701 | 原子タイプ順に元素記号を設定する。 |
 | `get_comment()` | 820 | 試料タイトル \`\`TITLE\`\` を取得する。 |
@@ -1656,7 +1556,8 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `set_density()` | 864 | 数密度 \`\`NDENS\`\` を明示的に設定する。 |
 | `get_cutoffs()` | 892 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を取得する。 |
 | `set_cutoffs()` | 915 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を設定する。 |
-| `get_max_moves()` | 940 | 原子タイプごとの最大移動距離 \`\`MAX-MOVES\`\` を取得する。 |
+| `get_maximum_moves()` | 1026 | 原子タイプ順の最大移動距離を取得する。 |
+| `get_max_moves()` | 1041 | 廃止予定の互換名。 |
 | `set_maximum_moves()` | 955 | 原子タイプごとの最大移動距離 \`\`MAX-MOVES\`\` を設定する。 |
 | `get_r_spacing()` | 973 | 動径分布のビン幅 \`\`R-SPACING\`\` を取得する。 |
 | `set_r_spacing()` | 985 | 動径分布のビン幅 \`\`R-SPACING\`\` を設定する。 |
@@ -1814,51 +1715,6 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:299`。
 
-### `RmcPotDatFree.add`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `key` | `str` |
-| `value` | `Any` |
-| `index` | `int` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:520`。
-
-### `RmcPotDatFree.get`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `key` | `str` |
-| `index` | `int` |
-| `default` | `Optional[str]` |
-
-戻り値の型注釈: `Optional[str]`。定義位置: `rmc_pot_dat_free.py:539`。
-
-### `RmcPotDatFree.get_all`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `key` | `str` |
-| `index` | `int` |
-
-戻り値の型注釈: `List[str]`。定義位置: `rmc_pot_dat_free.py:561`。
-
-### `RmcPotDatFree.initialize_sections`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `auto_write` | `Optional[bool]` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:581`。
-
 ### `RmcPotDatFree.initialize_qn_constraints`
 
 | 引数 | 型注釈 |
@@ -1867,45 +1723,6 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `auto_write` | `Optional[bool]` |
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:615`。
-
-### `RmcPotDatFree.add_section`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:629`。
-
-### `RmcPotDatFree.remove_section`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `index` | `int` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:644`。
-
-### `RmcPotDatFree.remove`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-| `key` | `str` |
-| `index` | `int` |
-
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:663`。
-
-### `RmcPotDatFree.section_count`
-
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-| `section` | `str` |
-
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:679`。
 
 ### `RmcPotDatFree.set_cfg_name`
 
@@ -1980,13 +1797,13 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 
 戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:915`。
 
+### `RmcPotDatFree.get_maximum_moves`
+
+戻り値の型注釈は `List[float]`。定義位置は `rmc_pot_dat_free.py:1026`。
+
 ### `RmcPotDatFree.get_max_moves`
 
-| 引数 | 型注釈 |
-|---|---|
-| `self` | `指定なし` |
-
-戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_dat_free.py:940`。
+`get_maximum_moves()` に委譲する廃止予定の互換メソッドです。
 
 ### `RmcPotDatFree.set_maximum_moves`
 
