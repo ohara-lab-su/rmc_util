@@ -587,12 +587,36 @@ Defined at line 3870.
 
 Refer to the implementation for detailed semantics, side effects, and return values.
 
+### `set_tabulated_shik_potential(self, *, atom_counts: Mapping[str, int], sigma: float, energy_scale: float = 1.0, auto_write: Optional[bool] = None) -> None`
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+Generate SHIK tables from the Na, Si, Al, and O counts in the CFG and
+register them under `[ NBPOT ] / NB-TYPE = TABULATED`. Energies are
+computed in eV and multiplied by `energy_scale` when written. All pairs
+use the supplied `sigma`. On an existing free DAT, this removes the
+LAMMPS SHIK keys.
+
+### `set_lammps_shik_potential(self, enabled: bool = True, *, force_field: Optional[Union[str, Path]] = None, sigma: Optional[float] = None, replace_tabulated: bool = False, auto_write: Optional[bool] = None) -> None`
+
+Enable or disable LAMMPS SHIK in a free DAT. When enabling, omitted
+`force_field` and `sigma` use saved values. Use `replace_tabulated=True`
+to remove existing TABULATED references when switching.
+Use `set_lammps_shik_debug()` to enable trial diagnostics.
+{ref}`Force-field file and switching <lammps-shik>`
+
 (tabulated-pair-potential)=
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3945.
+Defined at line 4818.
 
-Registers existing tables through `partials` or writes computed tables through `tables` with explicit `sigma` and `energy_scale`. `auto_write` controls DAT saving. With `prefer_existing=True`, the saved settings and referenced files are checked and reused. [Tabulated potential setup](../potentials.md#shik-zeolite)
+Register arbitrary element-pair and distance-dependent energies under
+`[ NBPOT ]`. Use `partials` for existing files, or `tables` with explicit
+`sigma` and `energy_scale` to write computed values. For newly registered
+references, `sigma_mode` supplies the weight prefix when omitted.
+`auto_write` controls DAT saving. With `prefer_existing=True` on an
+existing DAT, the editor checks and reuses the saved settings and files.
+{ref}`External pair tables <external-pair-tables>`
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None) -> None`
 

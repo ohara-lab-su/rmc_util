@@ -69,6 +69,10 @@ def run_rmc_init(
     # rmc_dat.init()
     # 既存値を変更するときだけ、対象の setter と write() を有効にする。
     # rmc_dat.set_time_and_save(15, 1)  # 計算時間 15 分、保存間隔 1 分。
+    # 既存の自由 DAT で SHIK を切り替える場合は、下の SHIK の呼び出しの
+    # 片方をここで使い、config.yml の rmc_bin も対応する行へ切り替える。
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    # 表形式から LAMMPS に切り替える場合は、既存表を確認して replace_tabulated=True を渡す。
     # rmc_dat.write()
     # return True  # 下の新規作成と、試料例の値による上書きを避ける。
     # ---------------------------------------------------------
@@ -420,7 +424,7 @@ def run_rmc_init(
     # ------------------------------------------------------------------
     # 古典ポテンシャル
     # 非周期計算では以下のポテンシャルを有効にしない。
-    #   SHIK: 距離–エネルギー表を作る。固定形式は番号10、自由形式は TABULATED。
+    #   SHIK: rmc_util の二体表、または LAMMPS の shik/wolf を選ぶ。
     #   Thomas: 論文係数を [ NBPOT ] / NB-TYPE = LJ と [ BPOT ] / TOP に渡す。
     #   PuReMD: [ GENERAL ] の USE-PUREMD で対応版の全系 ReaxFF を選ぶ。
     # ------------------------------------------------------------------
@@ -439,23 +443,25 @@ def run_rmc_init(
     #     total_charge=0.0,
     # )
 
-    # --- Zeolite: SHIK（モデル1 / 03 の条件を使った eV 表の試験）---
-    # モデル1 / 03 の設定を使い、FNC と AENET を無効にする。
-    # 固定形式では config.yml の element_info を CFG 型順で指定する。
-    # 標準の固定 DAT と共通近接レコードを要求しない実行ファイルを使う。
-    # 自由形式では上の Zeolite の元素設定を有効にする。
-    # from rmc_util.potential_shik import ShikPotential
-    #
-    # shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
-    # rmc_dat.set_pair_potential(
-    #     tables=shik.make_potential(),
-    #     cutoff=shik.cutoff,  # DAT のカットオフ 10 Å（Wolf 項と表の終点）
-    #     # 8 Å は短距離項の上限。Wolf の上限を変える場合は表も再生成する。
-    #     # 旧 kJ/原子ペア表は試行時の内部しきい値を下回るため、
-    #     # sigma の変更だけでは受理判定に反映されない。
+    # --- Zeolite: SHIK（周期系、以下のどちらか一方を選ぶ）---
+    # FNC、swap、AENET、他の力場を無効にする。
+    # 自由形式では上の Zeolite の元素順を CFG に合わせる。
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    # rmc_util の SHIK 二体表は固定・自由の両方で使える。TABULATED 対応版を選ぶ。
+    # 固定形式では config.yml の element_info を CFG 型順にし、
+    # 共通近接レコードを要求しない標準の固定 DAT を使う。
+    # 旧 kJ/原子ペア表は本体の内部しきい値を下回るため、sigma だけでは補正できない。
+    # rmc_dat.set_tabulated_shik_potential(  # 短距離 8 Å、Wolf 10 Å の二体表を登録。
+    #     atom_counts={"Si": 488, "Al": 12, "O": 1000, "Na": 12},  # モデル1 / 03 の CFG
     #     energy_scale=1.0,  # 第2列に eV の値を出力
     #     sigma=0.237009665774,  # 04_shik の旧重みを eV に換算した試験値
     # )
+    # LAMMPS の shik/wolf。自由形式にし、config.yml で rmcp_lammps_shik_agc.exe を選ぶ。
+    # rmc_dat.set_lammps_shik_potential(  # 係数ファイルを参照して全系のエネルギーを評価。
+    #     force_field="shik.field",  # 作業ディレクトリに置いた real 単位系の係数。
+    #     sigma=1.0,  # 例。二乗の単位は kcal/mol。計算に合わせて調整する。
+    # )
+    # rmc_dat.set_lammps_shik_debug()  # 必要なときに試行ごとの詳細を出力。
 
     # --- Zeolite: Thomas（論文係数で RMC_POT 標準のポテンシャルを使う）---
     # NB-TYPE = LJ で標準の LJ＋Coulomb を評価する。

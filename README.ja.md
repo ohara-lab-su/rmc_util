@@ -257,37 +257,45 @@ RMC_POT の LAMMPS 版は総電荷 0 e と `qeq/reaxff` を使います。
 
 ### 二体表と学習済みポテンシャル
 
-SHIK は固定・自由形式のどちらでも `set_pair_potential()` を使います。固定形式は番号 `10` と表の参照レコードを出力します。以下のタグ形式の記述は自由形式に対応します。周期系で、用途に合わせて次の設定を選びます。
+SHIK 専用の設定メソッドは `rmc-util` 0.2.19 以降で使えます。
+表形式の SHIK は固定・自由 DAT の両方で `set_tabulated_shik_potential()`
+を使います。任意の外部二体表を登録するには `set_pair_potential()` を使います。
+固定形式の二体表は番号 `10` と参照レコード、自由形式では下表のタグで指定します。
 
 | 配布例 | DAT を直接編集 | Python で設定 |
 | --- | --- | --- |
 | 学習済み AENET | `[ AENET ]` に `IND_ANN-FILE_TYPE-NAME = 1 Si.nn Si` を型ごとに置く。`SIGMA = 1.0`、`AENET-STEP = 1`、`WRITE-ATOMIC-ENERGY = 1` は配布例の重み・再評価間隔・原子別エネルギー出力。`CUTOFF-AENET` の省略時はモデルの値を使う。 | `set_aenet_potential(potentials=[(1, "Si.nn", "Si"), (2, "O.nn", "O")], sigma=1.0, aenet_step=1, write_atomic_energy=True)`。モデルの型順を CFG と揃え、AENET 対応の本体を使う。 [DAT と Python の例](docs/ja/tutorial/constraints.md#aenet-dat) |
-| SHIK の外部二体表 | `[ NBPOT ]` に `NB-TYPE = TABULATED`、`CUTOFF-TAB = 10`、ペア番号・重み・表ファイル名を `IND_SIGMA_FILE` の順で各ペアに指定する。`FNC-TYPE = NONE` を使う。 | `ShikPotential(元素別原子数).make_potential()` で距離–eV 表を生成し、`set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)` で登録する。既存表には `partials=`。 [SHIK の手順](docs/ja/potentials.md#shik-zeolite) |
+| 表形式の SHIK | `[ NBPOT ]` に `NB-TYPE = TABULATED` と `CUTOFF-TAB = 10` を指定し、各ペアを `IND_SIGMA_FILE` で参照する。`FNC-TYPE = NONE` を使う。 | `set_tabulated_shik_potential(atom_counts=..., sigma=...)` で二体表を生成して登録する。 [SHIK の手順](docs/ja/potentials.md#shik-zeolite) |
+| LAMMPS SHIK | 自由形式の `[ GENERAL ]` に `LAMMPS-SHIK = 1`、`LAMMPS-SHIK-FILE`、`LAMMPS-SHIK-SIGMA` を指定する。 | `set_lammps_shik_potential(force_field=..., sigma=...)` を使い、`config.yml` の `rmc_bin` に `rmcp_lammps_shik_agc.exe` を指定する。 [係数と切替手順](docs/ja/potentials.md#lammps-shik) |
 | Thomas の TOP＋LJ | `[ GENERAL ] FNC-TYPE = NONE` と `[ BPOT ]` で同名 `.top` を使う。`[ NBPOT ]` に `NB-TYPE = LJ`、`NGR-TYPES`、`CUTOFF-VDW_COUL`、`LJ-SIG-AMEAN`、`LJ-EPS-GMEAN` と重みを設定する。 | `ThomasPotential.from_cfg()` または `from_file()` → `make_potential()` → `topology.write()`。DAT には `set_fnc_switch(4)` と `set_lj_potential(**lj_settings)`。 [Thomas の手順](docs/ja/potentials.md#thomas-zeolite) |
 
-SHIK は固定・自由形式で配布例の設定を使えます。Thomas の配布例は自由形式を選びます。AENET とは併用しません。SHIK の表の単位と重み、Thomas の TOP 型順と結合の除外は、採用したモデルで揃えます。
-
-SHIK の配布例は `energy_scale=1.0` と `cutoff=shik.cutoff`（10 Å）を明示します。新規計算は `prefer_existing=False`、保存済みの DAT と表を使う継続は `True` です。Linux 版 v2023.1 の旧 kJ/原子ペア表のしきい値、Thomas の結合入力・重み、外部表で表現できる範囲は[ポテンシャルの選択と設定例](docs/ja/potentials.md)を参照してください。
-
-そのため、RMC の実行ごとに `.dat` を手作業で書き換えるのではなく、上位スクリプトから計算条件を組み立てたり変更したりできます。
-
-**配布版の古典ポテンシャル例。** `prefer_existing=False` で新規 DAT を用意します。SHIK は固定・自由形式、Thomas の配布例は自由形式を選びます。型順は CFG に合わせ、固定形式の SHIK では `config.element_info`、自由形式では `set_element_info()` または `config.element_info` を使います。Thomas では `config.element_info` も同じ順に揃えます。SHIK の元素別原子数は実際の CFG に合わせます。
+新規計算では `prefer_existing=False` で DAT を用意します。保存済みの DAT と表を
+そのまま使う場合は `init()` で開きます。次の例は SHIK 表を eV で出力し、
+DAT のカットオフを表の終点の 10 Å に設定します。元素別原子数は実際の CFG に
+合わせます。固定形式では `config.element_info`、自由形式では
+`set_element_info()` または `config.element_info` で CFG の型順を指定します。
 
 ```python
-from rmc_util.potential_shik import ShikPotential
-
-shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
-rmc_dat.set_pair_potential(
-    tables=shik.make_potential(),
-    cutoff=shik.cutoff,
+rmc_dat.set_tabulated_shik_potential(
+    atom_counts={"Si": 488, "Al": 12, "O": 1000, "Na": 12},
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
+既存の自由 DAT を表形式から LAMMPS SHIK に切り替える場合は、既存の表を確認し、
+`set_lammps_shik_potential()` に `replace_tabulated=True` を渡します。
+表形式へ戻すには `set_tabulated_shik_potential()` を呼びます。
+どちらの場合も `config.yml` の `rmc_bin` を使う方式に合わせます。
+
 SHIK を手書きする場合は、各表の1行目に点数、2行目にコメント、3行目以降に距離 [Å] とエネルギー [eV] を等間隔の点で書きます。`IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot` はペア1の例です。4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順に全10ペアを指定します。
 
-Thomas のコメント例を有効にするときは、`config.yml` に選んだ `thomas_potential_sigma` を記入します。以下は CFG から結合候補を選び、同じ基底名の新規 TOP を保存する例です。検証済みの結合表を使う場合は `ThomasPotential.from_file("thomas_network.json")` に置き換えます。JSON の `elements` は CFG の原子番号順の元素、`bonds` は1始まりの原子番号ペアの配列です。
+Thomas の配布例は自由形式を使います。`config.element_info` を CFG の型順に合わせ、
+`config.yml` に選んだ `thomas_potential_sigma` を記入します。以下は CFG から
+結合候補を選び、同じ基底名の新規 TOP を保存する例です。検証済みの結合表を使う
+場合は `ThomasPotential.from_file("thomas_network.json")` に置き換えます。
+JSON の `elements` は CFG の原子番号順の元素、`bonds` は1始まりの原子番号ペアの
+配列です。
 
 ```python
 from rmc_util.potential_thomas import ThomasPotential

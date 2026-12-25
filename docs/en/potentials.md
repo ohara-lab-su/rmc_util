@@ -16,7 +16,9 @@ RMC_POT can evaluate classical force fields through built-in bonded and nonbonde
 | --- | --- |
 | **Built-in classical terms** | `[ BPOT ]` and TOP/ITP specify harmonic bonds and angles and periodic, harmonic, or Ryckaert–Bellemans dihedrals. `[ NBPOT ] / NB-TYPE = LJ` evaluates Lennard–Jones and Coulomb interactions with exclusions and 1–4 options. Use `RmcPotDatTop`, `set_fnc_switch(4)`, and `set_lj_potential()` in Python. [RMC_POT paper](https://doi.org/10.1002/jcc.23058) · [Official manual I.Q.1.1–1.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf) |
 | **Published parameters mapped to standard terms** | The {ref}`Thomas example <thomas-zeolite>` supplies published coefficients to the standard LJ and Coulomb terms under `NB-TYPE = LJ` and to the harmonic bonds and angles under `[ BPOT ]`. RMC_POT uses the bonds specified in TOP during trial moves. |
-| **Custom finite-range radial pair tables** | `[ NBPOT ] / NB-TYPE = TABULATED` reads equally spaced distance–energy values. The {ref}`SHIK example <shik-zeolite>` includes a generator. Register existing files with `set_pair_potential(partials=...)`, or computed values with `tables=`. Other pair interactions can use the same format if their energy depends only on the pair type and distance. |
+| **Custom finite-range radial pair tables** | Use `set_pair_potential(partials=...)` for existing tables and `tables=` for computed points. {ref}`External pair tables <external-pair-tables>` |
+| **Tabulated SHIK** | `set_tabulated_shik_potential()` generates SHIK pair tables and registers them in fixed- or free-format DATs. {ref}`Tabulated SHIK <shik-zeolite>` |
+| **LAMMPS SHIK** | `set_lammps_shik_potential()` assigns the force-field file in a free DAT. Use the matching RMC_POT executable. {ref}`LAMMPS SHIK <lammps-shik>` |
 | **Pretrained AENET** | `set_aenet_potential()` prepares `[ AENET ]` input. Train the model externally and use an AENET-enabled executable for evaluation. This input route is mutually exclusive with the classical potential routes. [Artrith and Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN input example <ann-input>` |
 | **ReaxFF / xreac** | Single-point evaluation runs in Python alone. Trial evaluation uses the rmc_util-compatible build of RMC_POT to call the persistent `rmc_util` worker. [xreac selection, implementation and reproduction](xreac.md) |
 | **ReaxFF / PuReMD** | The compatible RMC_POT build calls PuReMD directly when selected in the DAT. {ref}`Input and launch example <reaxff-puremd>` |
@@ -28,7 +30,14 @@ Supply bonds, angles, dihedrals, and charges in TOP/ITP and use `rmc_dat.set_fnc
 
 `set_lj_potential()` writes input that mixes the LJ distance and well-depth parameters by atom type. RMC_POT also reads explicit pair coefficients through `LJ-C6-EACH` and `LJ-CPOW-EACH`. Those keys are outside this method's argument list. [v2023.1 source, `RunParams.cpp` lines 6628–6632](https://www.szfki.hu/~nphys/rmc%2B%2B/downloads.html)
 
+(external-pair-tables)=
 ## External radial pair tables
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`set_pair_potential()` registers energy tables that depend on the element
+pair and distance. Supported standard fixed DATs use potential number `10`.
+Free DATs use `[ NBPOT ] / NB-TYPE = TABULATED`.
 
 The table starts with the number of points and a comment line, followed by two columns for distance [Å] and energy. Distances must increase at equal intervals.
 
@@ -42,12 +51,15 @@ Standard LJ and external tables are separate `NB-TYPE` choices. In v2023.1, tabu
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
-(shik-zeolite)=
 ## Classical SHIK potential (fixed and free format)
 
 **Choose SHIK for oxide glasses or melts when no bond list is prescribed.** SHIK combines distance-dependent Buckingham and short-range repulsion terms with Wolf electrostatics. The bundled generator covers the four-element Na–Si–Al–O system. Crystalline zeolite frameworks and their pores require separate validation. [SHIK paper](https://doi.org/10.1063/1.5079663)
 
-The bundled `rmc_init.py` includes an external-table example in its classical-potential section. Start with the existing initial structure and calculation settings. Match `CHEMICAL-SYMBOLS` in the free-format `.dat` file to the species order in the `.cfg` file (Si, Al, O, Na here). Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or `[ AENET ]` sections. When editing the bundled template, also comment out the SiO₂ AENET setup call.
+Select the `set_tabulated_shik_potential()` example in the classical
+potential section of the bundled `rmc_init.py`. In free format, match
+`CHEMICAL-SYMBOLS` to the CFG type order (Si, Al, O, Na in the example).
+Use an atomic system with `FNC-TYPE = NONE` and remove any `[ BPOT ]` or
+`[ AENET ]` sections. Leave the SiO₂ AENET call disabled.
 
 **Direct editing of free-format DAT.** Place the tables in the run directory and register them as shown below. An `IND_SIGMA_FILE` record contains the partial pair index, a weight on the scale of the table, and the filename. This excerpt shows only Si–Si (pair 1). The bundled four-type example references all ten tables in the order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
 
@@ -60,35 +72,51 @@ IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot
 ```
 
 ```python
-from rmc_util.potential_shik import ShikPotential
-
 # Set atom_counts to the atom counts by element in the CFG.
-shik = ShikPotential(atom_counts)
-rmc_dat.set_pair_potential(
-    tables=shik.make_potential(),
-    cutoff=shik.cutoff,
+rmc_dat.set_tabulated_shik_potential(
+    atom_counts=atom_counts,
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
-Supply the atom counts from the `.cfg` composition. `ShikPotential` obtains the oxygen partial charge from charge neutrality. `make_potential()` evaluates the published equations to generate ten pair tables of distance [Å] and energy [eV]. `set_pair_potential()` writes `.tabpot` files and configures `NB-TYPE = TABULATED`, the cutoff, and the file references in `[ NBPOT ]`. This trial explicitly sets `energy_scale=1.0` to write eV values in the second column.
+Supply the atom counts from the CFG. The SHIK method obtains the oxygen
+partial charge from charge neutrality and evaluates the published equations
+at each distance [Å] for ten element pairs. It writes the `.tabpot` files and
+sets the table references and cutoff in the DAT. With `energy_scale=1.0`,
+the second column contains energies in eV.
 
-{ref}`Free-format DAT API <tabulated-pair-potential>`
+{ref}`SHIK DAT API <shik-dat-methods>`
 
 ### New and continued calculations
 
-For a new calculation, use `prefer_existing=False`. Select free format with `use_free_format=True` or fixed format with `False`. The init script generates a fresh DAT, and `set_pair_potential(tables=...)` writes the tables. If `CHEMICAL-SYMBOLS` is unset, the species order from the CFG, as declared by `element_info` in `config.yml`, gives the DAT key and the pair references. The name `tabulate()` remains an alias for existing scripts.
-
-Set `prefer_existing=True` for a continuation using saved DAT settings and tables. The requested potential must match either the saved free-format `[ NBPOT ]` settings or the fixed-format potential-number-`10` records, and all referenced files must be present. Missing or mismatched settings and missing or empty table files cause an error. The continuation does not regenerate any missing table.
+For a new calculation, use `prefer_existing=False`. Select free format with
+`use_free_format=True` or fixed format with `False`. If `CHEMICAL-SYMBOLS`
+is unset in a free DAT, the setter uses `element_info` in `config.yml` for
+the CFG type order and table references. To continue with the saved DAT
+and tables as-is, open the DAT with `init()` and omit the SHIK setter.
 
 ### SHIK in fixed-format DAT
 
-`set_pair_potential(tables=...)` writes the same SHIK tables for both formats. The fixed DAT stores potential number `10`, cutoff [Å], temperature [K], and table count, followed by a filename, one-based pair index, and weight for each table. Set `element_info` in `config.yml` to CFG type order and specify `cutoff=shik.cutoff`. The Python editor supports the standard fixed layout with one XRD dataset or no experimental dataset, without preceding constraint records or FNC. Use the standard executable that does not require the common-neighbor record. For an existing setup that uses SNC, select free format.
+`set_tabulated_shik_potential()` writes the same SHIK tables for both
+formats. The fixed DAT stores potential number `10`, cutoff [Å],
+temperature [K], and table count, followed by a filename, one-based pair
+index, and weight for each table. Match the CFG type order in `element_info`
+in `config.yml`. The Python editor supports the standard fixed layout with
+one XRD dataset or none, with no preceding constraint records or FNC.
+Use the standard executable that does not require a common-neighbor
+record. Select free format when using SNC.
 
 ### SHIK tables and cutoffs
 
-Section 2.1 of the original paper truncates the short-range term at 8 Å and the Wolf electrostatic term at 10 Å. In the bundled example, `cutoff=shik.cutoff` writes a 10 Å DAT cutoff to match the last distance in the SHIK tables. The free-format key is `CUTOFF-TAB`. Setting the DAT cutoff alone to 8 Å discards the tabulated Wolf contribution from 8 to 10 Å. With the existing tables, a setting above 10 Å still leaves the range limited to 10 Å. To change the Wolf interaction range, regenerate the tables using the new cutoff in Eq. (2) and use the same distance for `CUTOFF-TAB`. The scattering calculation uses `XMAX-FACTOR` for its distance range. [Original SHIK paper](https://doi.org/10.1063/1.5079663)
+Section 2.1 of the original paper truncates the short-range term at 8 Å
+and the Wolf electrostatic term at 10 Å. The SHIK setter writes a 10 Å
+DAT cutoff to match the table endpoint. The free-format key is
+`CUTOFF-TAB`. Setting the DAT cutoff alone to 8 Å drops the Wolf
+contribution from 8 to 10 Å. For a range beyond 10 Å, regenerate the
+external tables with the cutoff in Eq. (2) and specify the same distance
+in the DAT. `XMAX-FACTOR` controls the scattering distance range.
+[Original SHIK paper](https://doi.org/10.1063/1.5079663)
 
 ### External tables and the acceptance test in RMC_POT
 
@@ -106,7 +134,14 @@ In v0.1.13, `set_pair_potential(tables=...)` automatically converted eV to kJ pe
 | `Source/RMC_POT.cpp:2322–2342, 2363–2383`, `Source/FNC_POT.cpp:3613–3627` and `Source/ChiSquared.cpp:3453–3460` | Calls the trial-time merge into the main array in the LJ branch. The TABULATED test in this example uses the main energy array. The potential score sums `U / sigma²` across pair types, and uphill moves normally use `exp(-Δχ²pot / 2)`, with early rejection for large increases. |
 | `Source/RunParams.cpp:2445`, `Source/History.cpp:1308` and `Source/units.h:11` | The `E/kT` output treats the second column as kJ per atom pair. With eV or kJ/mol tables, the printed value cannot be interpreted as physical `E/kT`. |
 
-The input-generation fix requires an explicit `energy_scale` and its matching `sigma` with `tables=`. When table values are multiplied by `c`, multiplying `sigma` by `sqrt(c)` preserves `U / sigma²` apart from the threshold routing described above. The equivalents of the trial's original `sigma=3.0e-12` are `energy_scale=1.0` and `sigma=0.237009665774` for eV, or `energy_scale=96.4853321233` and `sigma=2.32807359935` for kJ/mol. The completed run tested the eV pair. `energy_scale` is the `rmc_util` argument for writing the second column. RMC_POT receives the table and the potential `sigma`. Set the experimental `SIGMA` in `[ EXP ]` independently.
+When table values are multiplied by `c`, multiplying `sigma` by
+`sqrt(c)` preserves `U / sigma²` apart from the threshold routing above.
+The equivalents of the original `sigma=3.0e-12` are `energy_scale=1.0`
+and `sigma=0.237009665774` for eV, or `energy_scale=96.4853321233`
+and `sigma=2.32807359935` for kJ/mol. The completed run used the eV pair.
+For tabulated SHIK, pass `energy_scale` and `sigma` to
+`set_tabulated_shik_potential()`. The energy scale applies to the second
+column of the table. Set experimental `SIGMA` in `[ EXP ]` independently.
 
 #### Verification of the acceptance test
 
@@ -119,6 +154,44 @@ The per-pair potential terms in `.hst` stayed constant for `04_shik_kj_per_pair`
 - **SHIK in MD.** The authors publish a LAMMPS input for sodium silicate glass. F. Lodesani and colleagues independently benchmarked SHIK for Na/K aluminosilicate glasses and reported limitations in reproducing the experimental resistivity trend with mixed alkalis. [Authors' LAMMPS example](https://github.com/compmatscirpi/SHIK-potential) · [Lodesani et al. (2020)](https://doi.org/10.1038/s41598-020-59875-7)
 
 The papers and bundled examples reviewed here did not yield a peer-reviewed application that supplied SHIK as external tables in RMC_POT TABULATED mode.
+
+<a name="lammps-shik"></a>
+
+(lammps-shik)=
+## LAMMPS SHIK (free format)
+
+Use a periodic system with a free DAT and select `rmcp_lammps_shik_agc.exe`
+as `rmc_bin` in `config.yml`. Set `CHEMICAL-SYMBOLS` in CFG type order
+and disable swap moves and other potentials. `shik.field` is a LAMMPS
+`real`-unit file referenced from the calculation's working directory.
+Specify short-range and Coulomb cutoffs [Å], fixed charges [e] per
+element, and coefficients for each pair. The charges must sum to 0 e for
+the CFG composition. The square of `sigma` has the total-energy unit
+[kcal/mol]. The program checks that the force-field file exists before
+starting RMC_POT.
+
+- Use `cutoffs SHORT COULOMB` for the short-range and Coulomb cutoffs.
+- Use one `charge ELEMENT Q` record per element.
+- Use one `pair ELEMENT1 ELEMENT2 A B C D GAMMA_SHORT GAMMA_COULOMB`
+  record per pair, including like-element pairs. Convert the coefficients
+  to `real` units. Comments start with `#`.
+
+```python
+rmc_dat.set_lammps_shik_potential(force_field="shik.field", sigma=1.0)
+```
+
+Use `set_lammps_shik_debug()` to enable `LAMMPS_SHIK_TRIAL` output.
+To switch an existing free DAT, open it with `init()` first.
+
+- To switch from tables to LAMMPS SHIK, check the current references and
+  pass `replace_tabulated=True` to `set_lammps_shik_potential()`.
+  The DAT drops the references. The table files remain available.
+- To switch from LAMMPS SHIK to tables, call
+  `set_tabulated_shik_potential()` to generate and register tables.
+  This removes the LAMMPS SHIK settings from the DAT.
+
+Select the matching `rmc_bin` after switching. The DAT retains other
+settings, including experimental datasets and constraints.
 
 <a name="thomas-zeolite"></a>
 

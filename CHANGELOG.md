@@ -7,6 +7,23 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.19 (2026-12-25)
+
+- Generate and register SHIK pair tables in fixed or free DATs with
+  `set_tabulated_shik_potential()`. Use `set_lammps_shik_potential()` in a
+  free DAT for the LAMMPS SHIK build of RMC_POT. `set_pair_potential()`
+  remains available for arbitrary external pair tables.
+  [Setup examples](docs/en/potentials.md#shik-zeolite)
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Switch between tabulated and LAMMPS SHIK in an existing free DAT.
+  A missing LAMMPS SHIK force-field file stops the run before RMC_POT
+  starts. [Switching instructions](docs/en/potentials.md#lammps-shik)
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Register external pair tables immediately after creating a free DAT
+  with `init()`. When adding a table with a master or scalable weight,
+  the editor supplies the `m` or `s` prefix that RMC_POT reads.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.18 (2026-12-25)
 
 - Expanded the dedicated API for fixed-format constraints, maximum moves and

@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # from rmc_dft.config import Config
 from rmc_util.config import Config
+from rmc_util.potential_shik import ShikPotential
 from x_logger import XLogger
 
 FREE_DAT_TEMPLATE: str = """{version}
@@ -2469,6 +2470,87 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_shik_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        replace_tabulated: bool = False,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT で LAMMPS の shik/wolf による評価を選ぶ。
+
+        対応する RMC_POT 実行ファイルを ``config.yml`` の ``rmc_bin`` に
+        指定する。係数ファイルには ``real`` 単位系のカットオフ、固定電荷と
+        元素対別係数を記述する。相対パスの基準は計算の作業ディレクトリ。
+        既存の TABULATED から切り替える場合は、その表を確認して
+        ``replace_tabulated=True`` を指定する。表ファイルは残す。
+
+        Args:
+            enabled: True で使用し、False で選択を解除する。
+            force_field: LAMMPS SHIK 係数ファイル。省略時は保存済みの値。
+            sigma: エネルギーの重み。二乗は全系エネルギー [kcal/mol] と
+                同じ単位。省略時は保存済みの値。
+            replace_tabulated: 既存の外部二体表の参照を外して切り替えるか。
+            auto_write: 更新直後に保存するか。None はインスタンスの設定。
+
+        Raises:
+            ValueError: 係数パスや重みが欠けているか不正、または設定が競合する。
+        """
+        if enabled:
+            nb_type = self._single_value("NBPOT", "NB-TYPE").strip().upper()
+            if nb_type == "TABULATED" and not replace_tabulated:
+                raise ValueError(
+                    "既存の外部二体表を確認し、切り替える場合は replace_tabulated=True を指定してください。"
+                )
+            if force_field is None:
+                force_field = self._single_value("GENERAL", "LAMMPS-SHIK-FILE")
+            if sigma is None:
+                sigma = self._single_value("GENERAL", "LAMMPS-SHIK-SIGMA", "0")
+            filename = str(force_field)
+            if not filename or filename != filename.strip():
+                raise ValueError("LAMMPS SHIK の係数ファイルのパスを指定してください。")
+            if any(character in filename for character in "![]\r\n\x00"):
+                raise ValueError(
+                    "LAMMPS SHIK の係数ファイル名に DAT の区切り文字は使えません。"
+                )
+            weight = float(sigma)
+            squared_weight = weight * weight
+            if weight <= 0 or squared_weight <= 0 or not isfinite(squared_weight):
+                raise ValueError("LAMMPS SHIK の重みの二乗は有限の正数を指定してください。")
+
+        # 切替先の検証と保存が済むまで、現在の設定を復元できるようにする。
+        previous_sections = self._sections
+        self._sections = [(name, values.copy()) for name, values in previous_sections]
+        try:
+            if enabled:
+                if replace_tabulated:
+                    self.clear_pair_potential(auto_write=False)
+                self._validate_lammps_shik_compatibility()
+                self._set_value("GENERAL", "LAMMPS-SHIK-FILE", filename)
+                self._set_value("GENERAL", "LAMMPS-SHIK-SIGMA", repr(weight))
+            self._set_value("GENERAL", "LAMMPS-SHIK", int(enabled))
+            if self._resolve_auto_write(auto_write):
+                self.write()
+        except Exception:
+            self._sections = previous_sections
+            raise
+        self._logger.info(f"[rmc_pot_dat_free] LAMMPS SHIK enabled={enabled}")
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_shik_debug(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """自由形式 DAT の LAMMPS SHIK 試行詳細出力を切り替える。"""
+        self._set_value("GENERAL", "LAMMPS-SHIK-DEBUG", int(bool(enabled)))
+        if self._resolve_auto_write(auto_write):
+            self.write()
+
     def _get_reaxff_dat_value(self, key: str, alias: str, default: str = "") -> str:
         for values in reversed(self._find_sections("GENERAL")):
             for name, entries in reversed(list(values.items())):
@@ -2654,13 +2736,48 @@ class RmcPotDatFree:
                 active.append(backend)
         return active
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def _is_lammps_shik_enabled(self) -> bool:
+        return self._single_value("GENERAL", "LAMMPS-SHIK").split()[:1] == ["1"]
+
+    def _validate_lammps_shik_compatibility(self) -> None:
+        """LAMMPS SHIK と排他的な構成を保存前に検出する。"""
+        if self._active_reaxff_backends():
+            raise ValueError("LAMMPS SHIK と ReaxFF は併用できません。")
+        for name in ("NBPOT", "BPOT", "AENET", "NOPER"):
+            if self._find_sections(name):
+                raise ValueError(f"LAMMPS SHIK と [{name}] は併用できません。")
+        if self.get_swap_settings()[0] != 0:
+            raise ValueError("LAMMPS SHIK を使う場合は swap を無効にしてください。")
+
     def _validate_reaxff_compatibility(self) -> None:
         """ReaxFF と併用できない入力を検出する。"""
+        if self._is_lammps_shik_enabled():
+            raise ValueError("ReaxFF と LAMMPS SHIK は併用できません。")
         for name in ("NBPOT", "BPOT", "AENET", "NOPER"):
             if self._find_sections(name):
                 raise ValueError(f"ReaxFF と [{name}] は併用できません。")
         if self.get_swap_settings()[0] != 0:
             raise ValueError("ReaxFF を使う場合は swap を無効にしてください。")
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def validate_lammps_shik_input(self) -> None:
+        """LAMMPS SHIK が有効なら作業ディレクトリから参照する係数を確認する。
+
+        Raises:
+            ValueError: 有効な LAMMPS SHIK の係数ファイル名が指定されていない。
+            FileNotFoundError: 指定先に係数ファイルが存在しない。
+        """
+        if not self._is_lammps_shik_enabled():
+            return
+        filename = self._single_value("GENERAL", "LAMMPS-SHIK-FILE")
+        if not filename:
+            raise ValueError("LAMMPS-SHIK = 1 には LAMMPS-SHIK-FILE が必要です。")
+        field_path = Path(filename)
+        if not field_path.is_file():
+            raise FileNotFoundError(
+                f"LAMMPS SHIK の係数ファイルがありません: {field_path.absolute()}"
+            )
 
     def validate_mode_configuration(
         self,
@@ -2673,8 +2790,8 @@ class RmcPotDatFree:
         AENET と競合するセクションを検査する。
 
         Args:
-            check_input_files: True の場合、構成名と同名の ``.fnc`` または ``.top``
-                が必要な設定では、そのパスの存在も確認する。
+            check_input_files: True の場合、設定に応じて ``.fnc``、``.top``、
+                LAMMPS SHIK の係数ファイルの存在も確認する。
 
         Raises:
             ValueError: 未対応の FNC モード、または併用できない設定がある場合。
@@ -2711,9 +2828,13 @@ class RmcPotDatFree:
             raise ValueError("PuReMD と LAMMPS は併用できません。")
         if backends:
             self._validate_reaxff_compatibility()
+        if self._is_lammps_shik_enabled():
+            self._validate_lammps_shik_compatibility()
 
         if not check_input_files:
             return
+
+        self.validate_lammps_shik_input()
 
         if fnc_mode != "NONE":
             fnc_path = Path(f"{self._cfg_name}.fnc")
@@ -4645,6 +4766,55 @@ class RmcPotDatFree:
             "partials": entries,
         }
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_tabulated_shik_potential(
+        self,
+        *,
+        atom_counts: Mapping[str, int],
+        sigma: float,
+        energy_scale: float = 1.0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """CFG の原子数から SHIK の二体表を作り、自由形式 DAT に登録する。
+
+        既存 DAT の TABULATED を SHIK の表参照に置き換え、LAMMPS SHIK の
+        キーを取り除く。LJ を使用している場合はエラーにする。
+        原子対の番号には DAT の元素順を使う。未設定なら Config の元素順を使う。
+
+        Args:
+            atom_counts: CFG の Na、Si、Al、O の元素別原子数。
+            sigma: 全ペア共通の重み。二乗は出力表のエネルギーと同じ単位。
+            energy_scale: eV で計算した表のエネルギーに掛ける倍率。
+            auto_write: DAT を即時保存するか。表ファイルはその場で書き出す。
+        """
+        shik = ShikPotential(atom_counts)
+        self._check_tabulated_pair_potential()
+        previous_sections = self._sections
+        self._sections = [(name, values.copy()) for name, values in previous_sections]
+        try:
+            # 表形式を読む実行ファイル向けに LAMMPS SHIK の設定を解除する。
+            for general in self._find_sections("GENERAL"):
+                for key in (
+                    "LAMMPS-SHIK",
+                    "LAMMPS-SHIK-FILE",
+                    "LAMMPS-SHIK-SIGMA",
+                    "LAMMPS-SHIK-DEBUG",
+                ):
+                    general.pop(key, None)
+            self.validate_mode_configuration()
+            self._set_pair_potential(
+                tables=shik.make_potential(),
+                cutoff=shik.cutoff,
+                sigma=sigma,
+                energy_scale=energy_scale,
+                auto_write=auto_write,
+                prefer_existing=False,
+            )
+        except Exception:
+            self._sections = previous_sections
+            raise
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_pair_potential(
         self,
         partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]] = None,
@@ -4658,7 +4828,8 @@ class RmcPotDatFree:
     ) -> None:
         """表形式の非結合二体ポテンシャルを ``[ NBPOT ]`` に設定する。
 
-        原子系の自由形式入力向け。RMC_POT の設定は ``FNC-TYPE = NONE``
+        元素対と距離に依存する任意の外部表を編集する。RMC_POT の設定は
+        ``FNC-TYPE = NONE``
         とし、``[ BPOT ]`` や ``[ AENET ]`` との併用はできない。
 
         Args:
@@ -4666,7 +4837,8 @@ class RmcPotDatFree:
                 ``partial_index`` は RMC_POT の 1 始まりの部分対番号。
                 ``sigma_mode`` は ``normal``、``master``、``scalable`` のいずれか。
                 ``sigma`` は数値、または接頭辞 ``m``、``s``、``ms`` を付けた
-                文字列（例 ``"ms0.5"``）で指定できる。
+                文字列（例 ``"ms0.5"``）で指定できる。接頭辞を省略すると
+                新規登録時に ``sigma_mode`` に応じて補う。
             tables: 計算済みの (距離 [Å], エネルギー [eV]) の点列を、
                 辞書順の元素ペアごとに指定する。距離は昇順で等間隔の 2 点以上。
                 ペア番号は ``CHEMICAL-SYMBOLS`` の原子種順で決まる。
@@ -4734,15 +4906,41 @@ class RmcPotDatFree:
             マニュアル I.Q.1.3 には bis(methylthio)methane のエネルギーを
             外部表から評価した例がある。
         """
+        self._set_pair_potential(
+            partials,
+            tables=tables,
+            sigma=sigma,
+            energy_scale=energy_scale,
+            cutoff=cutoff,
+            temperature=temperature,
+            auto_write=auto_write,
+            prefer_existing=self._prefer_existing_pair_potential,
+        )
+
+    def _set_pair_potential(
+        self,
+        partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]] = None,
+        *,
+        tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]] = None,
+        sigma: Optional[float] = None,
+        energy_scale: Optional[float] = None,
+        cutoff: Optional[Union[int, float]] = None,
+        temperature: Union[int, float] = 298.0,
+        auto_write: Optional[bool] = None,
+        prefer_existing: bool,
+    ) -> None:
         self._validate_aenet_compatibility(adding="NBPOT")
         if self._active_reaxff_backends():
             raise ValueError("ReaxFF と TABULATED は併用できません。")
+        if self._is_lammps_shik_enabled():
+            raise ValueError("LAMMPS SHIK と TABULATED は併用できません。")
         if self.get_fnc_switch() != 0:
             raise ValueError(
                 "tabulated pair potential は FNC / BPOT と併用しないでください。"
             )
         existing = None
-        if self._prefer_existing_pair_potential:
+        saved = {}
+        if prefer_existing:
             existing = self.get_pair_potential_settings()
             if existing is None:
                 raise ValueError("継続計算に必要な [ NBPOT ] TABULATED がありません。")
@@ -4750,6 +4948,9 @@ class RmcPotDatFree:
                 path = Path(entry["filename"])
                 if not path.is_file() or path.stat().st_size == 0:
                     raise FileNotFoundError(f"継続計算に必要な表がありません: {path}")
+                saved[entry["partial_index"]] = (
+                    entry["sigma_mode"], entry["sigma_prefix"], entry["sigma"], path,
+                )
 
         files = []
         configured_elements = None
@@ -4782,11 +4983,11 @@ class RmcPotDatFree:
         cutoff_value: Optional[float] = None
         if cutoff is not None:
             cutoff_value = float(cutoff)
-            if cutoff_value <= 0.0:
-                raise ValueError("cutoff は 0 より大きい値を指定してください。")
+            if not isfinite(cutoff_value) or cutoff_value <= 0.0:
+                raise ValueError("cutoff は有限の正数を指定してください。")
         temperature_value = float(temperature)
-        if temperature_value <= 0.0:
-            raise ValueError("temperature は 0 より大きい値を指定してください。")
+        if not isfinite(temperature_value) or temperature_value <= 0.0:
+            raise ValueError("temperature は有限の正数を指定してください。")
 
         section: Dict[str, List[str]] = {"NB-TYPE": ["TABULATED"]}
         if cutoff_value is not None:
@@ -4809,6 +5010,8 @@ class RmcPotDatFree:
             filename_value = str(filename).strip()
             if not filename_value:
                 raise ValueError("pair potential filename は空にできません。")
+            if any(char.isspace() or char in "![]\x00" for char in filename_value):
+                raise ValueError("表ファイル名に空白や DAT の区切り文字は使えません。")
             mode = self._normalize_sigma_mode(sigma_mode)
             key = {
                 "normal": "IND_SIGMA_FILE",
@@ -4833,14 +5036,19 @@ class RmcPotDatFree:
                     raise ValueError(
                         f"potential sigma を解釈できません: {sigma!r}"
                     ) from exc
-                if sigma_numeric <= 0.0:
-                    raise ValueError("sigma は 0 より大きい値を指定してください。")
             else:
                 sigma_numeric = float(sigma)
-                if sigma_numeric <= 0.0:
-                    raise ValueError("sigma は 0 より大きい値を指定してください。")
                 sigma_token = self._fmt_number(sigma_numeric)
                 sigma_numeric = float(sigma_token)
+            if not isfinite(sigma_numeric) or sigma_numeric <= 0.0:
+                raise ValueError("sigma は有限の正数を指定してください。")
+
+            # 本体はキー名だけでなく、数値の m または s 接頭辞で重みの方式を決める。
+            saved_entry = saved.get(partial_value)
+            if not sigma_prefix and (saved_entry is None or saved_entry[1]):
+                sigma_prefix = {"normal": "", "master": "m", "scalable": "s"}[mode]
+                if sigma_prefix:
+                    sigma_token = f"{sigma_prefix}{sigma_token.lstrip('+')}"
 
             requested[partial_value] = (
                 mode, sigma_prefix, sigma_numeric, Path(filename_value),
@@ -4850,13 +5058,6 @@ class RmcPotDatFree:
             )
 
         if existing is not None:
-            saved = {
-                entry["partial_index"]: (
-                    entry["sigma_mode"], entry["sigma_prefix"],
-                    entry["sigma"], Path(entry["filename"]),
-                )
-                for entry in existing["partials"]
-            }
             if (
                 len(saved) != len(existing["partials"])
                 or existing["cutoff"] != cutoff_value
@@ -4865,9 +5066,6 @@ class RmcPotDatFree:
             ):
                 raise ValueError("継続計算の [ NBPOT ] 設定と指定された表が一致しません。")
             return
-
-        for path, points in files:
-            self.write_pair_potential_file(path, points)
 
         previous_sections = self._sections
         self._sections = [
@@ -4882,6 +5080,8 @@ class RmcPotDatFree:
                     "CHEMICAL-SYMBOLS",
                     " ".join(configured_elements),
                 )
+            for path, points in files:
+                self.write_pair_potential_file(path, points)
             if self._resolve_auto_write(auto_write):
                 self.write()
         except Exception:
@@ -4892,6 +5092,7 @@ class RmcPotDatFree:
             f"partials={len(partials)}, cutoff={cutoff_value}"
         )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def clear_pair_potential(
         self,
         *,
@@ -4910,16 +5111,19 @@ class RmcPotDatFree:
         sections = self._find_sections("NBPOT")
         if not sections:
             return
-        nb_type = self._single_value("NBPOT", "NB-TYPE", "LJ").strip().upper()
-        if nb_type != "TABULATED":
-            raise ValueError(
-                "現在の [NBPOT] は TABULATED ではありません。LJ 設定は削除しません。"
-            )
+        self._check_tabulated_pair_potential()
         self._sections = [
             (name, values) for name, values in self._sections if name != "NBPOT"
         ]
         if self._resolve_auto_write(auto_write):
             self.write()
+
+    def _check_tabulated_pair_potential(self) -> None:
+        nb_type = self._single_value("NBPOT", "NB-TYPE", "LJ").strip().upper()
+        if self._find_sections("NBPOT") and nb_type != "TABULATED":
+            raise ValueError(
+                "現在の [NBPOT] は TABULATED ではありません。LJ 設定は削除しません。"
+            )
 
     @classmethod
     def write_pair_potential_file(

@@ -1123,10 +1123,27 @@ Returns:
 Raises:
     ValueError: 表の参照設定が欠落または不正な場合。
 
+### `set_tabulated_shik_potential(self, *, atom_counts: Mapping[str, int], sigma: float, energy_scale: float = 1.0, auto_write: Optional[bool] = None) -> None`
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+CFG の Na、Si、Al、O の原子数から SHIK の二体表を生成し、
+`[ NBPOT ] / NB-TYPE = TABULATED` に登録します。エネルギーは eV で
+計算し、出力時に `energy_scale` を掛けます。`sigma` は全ペア共通の
+重みです。既存の自由 DAT では LAMMPS SHIK のキーを除去します。
+
+### `set_lammps_shik_potential(self, enabled: bool = True, *, force_field: Optional[Union[str, Path]] = None, sigma: Optional[float] = None, replace_tabulated: bool = False, auto_write: Optional[bool] = None) -> None`
+
+自由 DAT の LAMMPS SHIK を有効または無効にします。有効化時に
+`force_field` と `sigma` を省略すると保存済みの値を使います。
+既存 DAT の TABULATED の参照を解除して切り替える場合は
+`replace_tabulated=True` を指定します。`set_lammps_shik_debug()`
+で試行の詳細出力を選びます。 {ref}`係数ファイルと切替手順 <lammps-shik>`
+
 (tabulated-pair-potential)=
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
-表形式の非結合二体ポテンシャルを ``[ NBPOT ]`` に設定する。
+元素対と距離で決まる任意の外部表を ``[ NBPOT ]`` に登録する。
 
 原子系の自由形式入力向け。RMC_POT の設定は ``FNC-TYPE = NONE``
 とし、``[ BPOT ]`` や ``[ AENET ]`` との併用はできない。
@@ -1136,7 +1153,8 @@ Args:
         ``partial_index`` は RMC_POT の 1 始まりの部分対番号。
         ``sigma_mode`` は ``normal``、``master``、``scalable`` のいずれか。
         ``sigma`` は数値、または接頭辞 ``m``、``s``、``ms`` を付けた
-        文字列（例 ``"ms0.5"``）で指定できる。
+        文字列（例 ``"ms0.5"``）で指定できる。新規登録で接頭辞を
+        省略した場合は ``sigma_mode`` に応じて補う。
     tables: 計算済みの (距離 [Å], エネルギー [eV]) の点列を、
         辞書順の元素ペアごとに指定する。距離は昇順で等間隔の 2 点以上。
         ペア番号は ``CHEMICAL-SYMBOLS`` の原子種順で決まる。
@@ -1640,7 +1658,8 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `remove_bvs_constraint()` | 3819 | 指定した結合原子価和制約を削除する。 |
 | `clear_bvs_constraints()` | 3838 | すべての結合原子価和制約 \`\`[ BVS ]\`\` を削除する。 |
 | `get_pair_potential_settings()` | 3850 | 表形式の非結合二体ポテンシャルの参照設定を取得する。 |
-| `set_pair_potential()` | 3927 | 表形式の非結合二体ポテンシャルを \`\`[ NBPOT ]\`\` に設定する。 |
+| `set_tabulated_shik_potential()` | 4770 | SHIK の二体表を生成して自由 DAT に登録する。 |
+| `set_pair_potential()` | 4818 | 任意の外部二体表を自由 DAT に登録する。 |
 | `clear_pair_potential()` | 4228 | 表形式の非結合二体ポテンシャル設定を削除する。 |
 | `write_pair_potential_file()` | 4258 | 距離とエネルギーの表を RMC_POT の形式で保存する。 |
 | `get_cos_constraints()` | 4301 | 結合角分布制約を取得する。 |
@@ -2611,7 +2630,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `temperature` | `Union[int, float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3927`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4818`。
 
 ### `RmcPotDatFree.clear_pair_potential`
 

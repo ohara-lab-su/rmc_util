@@ -16,7 +16,9 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 | --- | --- |
 | **組み込みの古典ポテンシャル** | `[ BPOT ]` と TOP/ITP で調和結合・角度、周期・調和・Ryckaert–Bellemans 二面角を指定できます。`[ NBPOT ] / NB-TYPE = LJ` は Lennard–Jones と Coulomb、近接対の除外・1–4 相互作用を扱います。`rmc_util` では `RmcPotDatTop`、`set_fnc_switch(4)`、`set_lj_potential()` を使います。 [RMC_POT 原論文](https://doi.org/10.1002/jcc.23058)・[公式マニュアル I.Q.1.1–1.2](https://www.szfki.hu/~nphys/rmc%2B%2B/RMC_POT_user_guide.pdf) |
 | **外部文献の係数を標準項に割り当てる** | {ref}`Thomas の入力例 <thomas-zeolite>`は、文献の係数を `NB-TYPE = LJ` の標準 LJ＋Coulomb と `[ BPOT ]` の調和結合・角度に割り当てます。TOP に指定した結合を試行中の評価に使います。 |
-| **任意の有限範囲の二体距離表** | `[ NBPOT ] / NB-TYPE = TABULATED` に等間隔の距離–エネルギー表を指定します。{ref}`SHIK の例 <shik-zeolite>`には表を評価するクラスがあります。既存の表は `set_pair_potential(partials=...)`、Python で評価済みの点列は `tables=` で登録できます。他の解析式も、各元素対で距離だけに依存する範囲なら同じ形式で渡せます。 |
+| **任意の有限範囲の二体距離表** | `set_pair_potential(partials=...)` で既存の表を登録し、`tables=` で計算済みの点列を登録します。 {ref}`外部の二体ポテンシャル表 <external-pair-tables>` |
+| **表形式の SHIK** | `set_tabulated_shik_potential()` で SHIK の二体表を生成し、固定・自由 DAT に登録します。 {ref}`表形式の SHIK <shik-zeolite>` |
+| **LAMMPS SHIK** | `set_lammps_shik_potential()` で自由 DAT に係数ファイルを指定し、対応版 RMC_POT を使います。 {ref}`LAMMPS SHIK <lammps-shik>` |
 | **学習済み AENET** | `[ AENET ]` の設定を `set_aenet_potential()` で準備できます。モデルの学習は外部で行い、AENET 対応ビルドで評価します。この入力経路は古典ポテンシャルと排他的です。 [Artrith と Urban (2016)](https://doi.org/10.1016/j.commatsci.2015.11.047) · {ref}`ANN の入力例 <ann-input>` |
 | **ReaxFF / xreac** | 単一配置の評価は Python だけで実行できます。RMC の試行中に評価する場合は、`rmc_util` の常駐 worker を呼び出す RMC_POT の `rmc_util` 対応版を使います。 [xreac の選定・実装・再現手順](xreac.md) |
 | **ReaxFF / PuReMD** | DAT で選んだ計算で、対応版の RMC_POT が PuReMD を直接呼びます。 {ref}`入力と起動例 <reaxff-puremd>` |
@@ -28,7 +30,14 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 
 `set_lj_potential()` が生成するのは、原子型別の LJ の距離パラメーターと井戸の深さから混合する入力です。RMC_POT は `LJ-C6-EACH` と `LJ-CPOW-EACH` によるペア別係数の直接入力も受け付けますが、このメソッドにはそれらを指定する引数がありません。 [v2023.1 のソース、`RunParams.cpp` 6628–6632 行](https://www.szfki.hu/~nphys/rmc%2B%2B/downloads.html)
 
+(external-pair-tables)=
 ## 外部の二体ポテンシャル表
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`set_pair_potential()` は、元素対と距離で決まる任意のエネルギー表を
+登録します。対応する標準固定 DAT ではポテンシャル番号 `10`、
+自由 DAT では `[ NBPOT ] / NB-TYPE = TABULATED` を設定します。
 
 表の1行目は点数、2行目はコメント、3行目以降は距離 [Å] とエネルギーの2列です。距離は昇順・等間隔です。
 
@@ -42,12 +51,15 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
-(shik-zeolite)=
 ## 古典ポテンシャル SHIK（固定・自由形式）
 
 **骨格の結合相手を固定せず、酸化物ガラスや融体を扱うときに選びます。** SHIK は距離だけで決まる Buckingham 型短距離項・短距離反発・Wolf 型静電項を組み合わせます。配布の生成クラスが対応するのは Na–Si–Al–O の4元素です。結晶性ゼオライトの骨格や細孔に使う場合は別途検証が必要です。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
 
-配布版 `rmc_init.py` の「古典ポテンシャル」欄に、SHIK の外部表を使う設定例があります。既存の初期構造と計算条件を使い、自由形式 `.dat` の `CHEMICAL-SYMBOLS` を `.cfg` の原子種順（この例では Si、Al、O、Na）に合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と `[ AENET ]` は外します。配布例を編集する場合は SiO₂ 用の AENET 設定の呼び出しもコメントアウトします。
+配布版 `rmc_init.py` の「古典ポテンシャル」で
+`set_tabulated_shik_potential()` の例を選びます。自由形式では
+`CHEMICAL-SYMBOLS` を CFG の原子種順（この例では Si、Al、O、Na）に
+合わせます。`FNC-TYPE = NONE` の原子系を使い、`[ BPOT ]` と
+`[ AENET ]` は外します。SiO₂ 用の AENET の呼び出しは無効にします。
 
 **自由形式のDATを直接編集する場合**。計算ディレクトリに表を用意し、次のように登録します。`IND_SIGMA_FILE` の3値は部分ペア番号、表と同じ尺度で選んだ重み、ファイル名です。下は Si–Si（ペア1）の行を示す抜粋です。配布例の4型では `11, 12, 13, 14, 22, 23, 24, 33, 34, 44` の順で全10ペアの表を参照します。
 
@@ -60,35 +72,49 @@ IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot
 ```
 
 ```python
-from rmc_util.potential_shik import ShikPotential
-
 # atom_counts に CFG の元素別原子数を指定する。
-shik = ShikPotential(atom_counts)
-rmc_dat.set_pair_potential(
-    tables=shik.make_potential(),
-    cutoff=shik.cutoff,
+rmc_dat.set_tabulated_shik_potential(
+    atom_counts=atom_counts,
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
-原子数は使用する `.cfg` の組成を指定します。`ShikPotential` は酸素の部分電荷を電荷中性条件で求めます。`make_potential()` は原論文の式から距離 [Å] とエネルギー [eV] の表を10ペア分生成します。`set_pair_potential()` は表を `.tabpot` に書き出し、自由形式の `[ NBPOT ]` に `NB-TYPE = TABULATED`、カットオフと各表への参照を設定します。この試験では `energy_scale=1.0` を明示し、第2列に eV の値を出力します。
+原子数は使用する CFG の組成に合わせます。このメソッドは
+`ShikPotential` で酸素の部分電荷を電荷中性条件から求め、原論文の式で
+10ペアの距離 [Å] とエネルギー [eV] を評価します。表を `.tabpot` に
+書き出し、DAT にカットオフと表の参照を設定します。例の
+`energy_scale=1.0` では第2列が eV になります。
 
-{ref}`自由形式 DAT API <tabulated-pair-potential>`
+{ref}`SHIK の DAT API <shik-dat-methods>`
 
 ### 新規計算と継続計算
 
-新規計算では `prefer_existing=False` を使い、`use_free_format=True` で自由形式、`False` で固定形式を選びます。`rmc_init.py` が DAT を新規生成し、`set_pair_potential(tables=...)` が表を出力します。`CHEMICAL-SYMBOLS` が未設定なら、`config.yml` の `element_info` に記載した CFG の原子種順でキーとペア参照を書きます。`tabulate()` は既存スクリプト向けの互換名です。
-
-保存済みの DAT と表を使う継続計算では `prefer_existing=True` を指定します。指定した設定が保存済みの自由形式 `[ NBPOT ]` または固定形式の番号 `10` のレコードと一致し、参照表が揃っていればそれを使います。設定の欠損・不一致や、参照表の欠損・空ファイルはエラーになります。この場合、既存の表を自動生成で補いません。
+新規計算では `prefer_existing=False` を使い、`use_free_format=True` で
+自由形式、`False` で固定形式を選びます。自由形式で
+`CHEMICAL-SYMBOLS` が未設定なら、`config.yml` の `element_info` の順で
+元素記号とペア参照を書きます。継続計算で保存済みの DAT と表をそのまま
+使う場合は `init()` で開き、SHIK の setter は省きます。
 
 ### 固定形式のSHIK
 
-`set_pair_potential(tables=...)` は両形式で同じSHIK表を出力します。固定形式ではポテンシャル番号 `10`、カットオフ [Å]、温度 [K]、表の数に続き、表ごとのファイル名・1始まりのペア番号・重みを位置指定レコードで書きます。 `config.yml` の `element_info` を CFG の型順に揃え、`cutoff=shik.cutoff` を明示します。標準固定形式のXRD 1件または実験データなし、前置拘束レコードなし、FNCなしが現在のPython編集対象です。共通近接レコードを必要としない標準ビルドを使用します。既存の自由形式例でSNCなどを使う計算は自由形式を選びます。
+`set_tabulated_shik_potential()` は両形式で同じ SHIK 表を出力します。
+固定 DAT はポテンシャル番号 `10`、カットオフ [Å]、温度 [K]、表の数に
+続き、ファイル名・1始まりのペア番号・重みを位置指定レコードで書きます。
+`config.yml` の `element_info` を CFG の型順に合わせてください。
+Python で編集できる標準固定形式は、XRD 1件または実験データなし、
+前置拘束レコードなし、FNC なしです。共通近接レコードを要求しない
+標準ビルドを使います。SNC などを使う場合は自由形式を選びます。
 
 ### SHIK の表とカットオフ
 
-原論文の第 2.1 節では短距離項を 8 Å、Wolf 型静電項を 10 Å で打ち切ります。配布例の `cutoff=shik.cutoff` は DAT のカットオフに 10 Å を書き、SHIK 表の終点と揃えます。自由形式では `CUTOFF-TAB = 10` です。DAT 側だけを 8 Å に下げると、表に残っている 8–10 Å の Wolf 型静電項が評価から外れます。10 Å より大きく指定しても、既存の表で使える距離は 10 Å までです。Wolf 項の作用範囲を変える場合は、式 (2) の打ち切り距離を変えて表を再生成し、`CUTOFF-TAB` にも同じ距離を指定します。散乱側の距離範囲は `XMAX-FACTOR` で指定します。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
+原論文の第 2.1 節では短距離項を 8 Å、Wolf 型静電項を 10 Å で打ち切ります。
+専用メソッドは DAT のカットオフを表の終点の 10 Å に揃えます。自由形式では
+`CUTOFF-TAB = 10` です。既存の表を参照したまま DAT の値を 8 Å に下げると、
+8–10 Å の Wolf 型静電項が評価から外れます。10 Å を超える距離を使うには、
+式 (2) の打ち切り距離に合わせて外部表を再生成し、DAT にも同じ値を指定します。
+散乱側の距離範囲は `XMAX-FACTOR` で指定します。
+[SHIK 原論文](https://doi.org/10.1063/1.5079663)
 
 ### RMC_POT の外部表と受理判定
 
@@ -106,7 +132,14 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 | `Source/RMC_POT.cpp:2322–2342, 2363–2383`、`Source/FNC_POT.cpp:3613–3627`、`Source/ChiSquared.cpp:3453–3460` | 試行時に別配列を主配列へ合算する呼び出しは LJ の分岐にある。今回の TABULATED の判定項は主配列のエネルギーを使う。判定項はペア種ごとの `U / sigma²` の和で、増加する試行は通常経路で `exp(-Δχ²pot / 2)` に従って判定される。大きな増加には早期棄却がある。 |
 | `Source/RunParams.cpp:2445`、`Source/History.cpp:1308`、`Source/units.h:11` | `E/kT` の表示は第2列を原子ペアあたりの kJ として扱う。eV や kJ/mol の表で出るこの表示は物理的な `E/kT` として扱えない。 |
 
-入力生成側の修正で、`tables=` には `energy_scale` と対応する `sigma` を明示します。表の値を `c` 倍するとき、`sigma` を `sqrt(c)` 倍すると、しきい値による振り分けを別にすれば `U / sigma²` は同じです。旧試行の `sigma=3.0e-12` から換算した値は、eV で `energy_scale=1.0` と `sigma=0.237009665774`、kJ/mol で `energy_scale=96.4853321233` と `sigma=2.32807359935` です。完了ランで確認したのは eV の組です。`energy_scale` は `rmc_util` が第2列を書き出すときの引数です。RMC_POT には表とポテンシャル用の `sigma` を渡し、`[ EXP ]` の実験用 `SIGMA` は別に設定します。
+表の値を `c` 倍するとき、`sigma` を `sqrt(c)` 倍すると、しきい値による
+振り分けを除けば `U / sigma²` は同じです。旧試行の `sigma=3.0e-12`
+から換算した値は、eV で `energy_scale=1.0` と `sigma=0.237009665774`、
+kJ/mol で `energy_scale=96.4853321233` と `sigma=2.32807359935` です。
+完了ランで確認したのは eV の組です。表形式の SHIK では
+`set_tabulated_shik_potential()` に `energy_scale` と `sigma` を指定します。
+`energy_scale` は表の第2列に適用されます。`[ EXP ]` の実験用 `SIGMA`
+は別に設定します。
 
 #### 受理判定の動作確認
 
@@ -119,6 +152,44 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 - **SHIK の MD 実例**。原著者が Na シリケートガラスの LAMMPS 入力を公開しています。F. Lodesani らは Na/K アルミノケイ酸塩ガラスで SHIK を独立に比較し、混合アルカリ組成での電気抵抗率の実験傾向の再現に限界を報告しました。 [著者の LAMMPS 例](https://github.com/compmatscirpi/SHIK-potential) · [Lodesani ら (2020)](https://doi.org/10.1038/s41598-020-59875-7)
 
 今回調べた公開文献と付属例では、SHIK の表を RMC_POT の TABULATED に入力した査読済みの適用例は確認できませんでした。
+
+<a name="lammps-shik"></a>
+
+(lammps-shik)=
+## LAMMPS SHIK（自由形式）
+
+周期系の自由 DAT を使い、`config.yml` の `rmc_bin` に
+`rmcp_lammps_shik_agc.exe` を指定します。CFG の型順で
+`CHEMICAL-SYMBOLS` を指定し、交換移動と他のポテンシャルを外します。
+`shik.field` は計算作業ディレクトリから参照する LAMMPS `real` 単位系の
+ファイルです。短距離・クーロンのカットオフ [Å]、元素ごとの固定電荷
+[e]、各元素対の係数を指定します。固定電荷の総和は CFG の組成で 0 e
+にします。`sigma` の二乗は全系エネルギーと同じ単位 [kcal/mol] です。
+実行前に係数ファイルの存在を確認します。
+
+- `cutoffs SHORT COULOMB` に短距離・クーロンのカットオフを書きます。
+- 元素ごとに `charge ELEMENT Q` を1行ずつ書きます。
+- 同種ペアを含む各元素対に
+  `pair ELEMENT1 ELEMENT2 A B C D GAMMA_SHORT GAMMA_COULOMB` を1行ずつ
+  書きます。係数は `real` 単位系に換算し、コメントは `#` で始めます。
+
+```python
+rmc_dat.set_lammps_shik_potential(force_field="shik.field", sigma=1.0)
+```
+
+必要に応じて `set_lammps_shik_debug()` で `LAMMPS_SHIK_TRIAL` の出力を
+有効にします。既存の自由 DAT を切り替える場合は、`init()` で開いてから
+次の操作を行います。
+
+- 表形式から LAMMPS SHIK へ切り替えるときは、現在の表参照を確認し、
+  `set_lammps_shik_potential()` に `replace_tabulated=True` を渡します。
+  DAT から表の参照を外します。表ファイルは再利用できます。
+- LAMMPS SHIK から表形式へ切り替えるときは、
+  `set_tabulated_shik_potential()` で表を生成して登録します。
+  DAT から LAMMPS SHIK の設定を取り除きます。
+
+切り替え後は `rmc_bin` を選んだ方式に対応する実行ファイルに合わせます。
+実験データや拘束など、他の設定値は引き継ぎます。
 
 <a name="thomas-zeolite"></a>
 
