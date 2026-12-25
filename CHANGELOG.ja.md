@@ -7,6 +7,14 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.20 (2026-12-25)
+
+- 日英の README と `ShikPotential` の説明に、SHIK の式と係数の出典、
+  RMC_POT 用の外部二体表の生成、LAMMPS の `shik/wolf` による直接評価の
+  違いを明記した。同じ力場を採用したときに共通する解析式と、カットオフの
+  処理・表の補間によって評価値に差が出る理由を説明した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.19 (2026-12-25)
 
 - SHIK の二体表は `set_tabulated_shik_potential()` で生成し、固定・自由 DAT

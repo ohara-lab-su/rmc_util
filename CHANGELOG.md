@@ -7,6 +7,15 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.20 (2026-12-25)
+
+- Document the SHIK equations and parameter sources, the external pair
+  tables generated for RMC_POT, and direct evaluation by LAMMPS
+  `shik/wolf`. The READMEs and `ShikPotential` documentation explain the
+  shared equations for matching force fields and how cutoff treatment and
+  table interpolation can affect the energies.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.19 (2026-12-25)
 
 - Generate and register SHIK pair tables in fixed or free DATs with

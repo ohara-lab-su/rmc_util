@@ -179,7 +179,7 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 
 標準機能を使う場合は Python が RMC_POT の入力を準備し、試行中のエネルギー評価は RMC_POT が行います。配布版 `rmc_init.py` の設定例から、目的に合う入力を選べます。
 
-SHIK は骨格の結合相手を固定しない距離依存の二体表です。Thomas は既知の骨格を TOP の調和結合・角度で保ち、RMC_POT 標準の LJ＋Coulomb を使います。配布 Thomas 例は Urey–Bradley 項を省いた近似です。 `ThomasPotential.make_bonds_from_cfg()` で結合表だけを作って確認でき、候補範囲内で完成できないときは不足した原子番号を確認できます。 [SHIK 原論文](https://doi.org/10.1063/1.5079663) · [Thomas 原論文](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047)
+SHIK は骨格の結合相手を固定しない二体ポテンシャルで、二体表と LAMMPS による直接評価を選べます。Thomas は既知の骨格を TOP の調和結合・角度で保ち、RMC_POT 標準の LJ＋Coulomb を使います。配布 Thomas 例は Urey–Bradley 項を省いた近似です。 `ThomasPotential.make_bonds_from_cfg()` で結合表だけを作って確認でき、候補範囲内で完成できないときは不足した原子番号を確認できます。 [SHIK 原論文](https://doi.org/10.1063/1.5079663) · [Thomas 原論文](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET 原論文](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
 xreac では単一配置を Python で評価できます。試行ごとの評価には、`rmc_util` の常駐 worker を呼ぶ xreac 対応版の RMC_POT を使います。 [xreac の選定・実装・再現手順](README_xreac.ja.md)
 
@@ -256,6 +256,26 @@ RMC_POT の LAMMPS 版は総電荷 0 e と `qeq/reaxff` を使います。
 [古典ポテンシャルの設定ガイド](docs/ja/potentials.md#reaxff-の設定) · [PuReMD の実装と原版からの復元](docs/ja/puremd.md)
 
 ### 二体表と学習済みポテンシャル
+
+**SHIK の力場とエネルギー評価**
+
+LAMMPS の `shik/wolf` に表生成と同じ SHIK 力場
+（単位をそろえた短距離係数と部分電荷）を指定した場合、
+両方式は同じ SHIK の解析式に基づきます。
+
+- **表形式の SHIK**では、`rmc_util` が Na–Si–Al–O の各元素ペアについて、
+  SHIK の短距離項（式1）と Wolf 型静電項（式2）を 0.01 Å 刻みで評価します。
+  陽イオン電荷と短距離係数は原論文の表1・2から取り、酸素電荷は CFG の組成から
+  電荷中性条件（式3）で求めます。生成する `.tabpot` は RMC_POT の外部二体
+  ポテンシャル表です。RMC_POT は計算中に各原子間距離で表を線形補間します。
+  [Sundararaman ら (2019)](https://doi.org/10.1063/1.5079663)
+  · [Si 系の係数の出典 (2018)](https://doi.org/10.1063/1.5023707)
+- **LAMMPS SHIK** では、RMC_POT が係数と電荷を LAMMPS の `shik/wolf` に渡し、
+  LAMMPS が各原子間距離で同じ形の短距離項と Wolf 型静電項を解析式から直接
+  評価します。入力は力場係数ファイルです。LAMMPS では短距離項をカットオフで
+  ゼロになるようにシフトし、設定に応じて平滑化します。表形式では短距離項を
+  シフトせずに打ち切り、表の値を補間するため、係数をそろえても両方式の
+  エネルギーは完全には一致しません。
 
 SHIK 専用の設定メソッドは `rmc-util` 0.2.19 以降で使えます。
 表形式の SHIK は固定・自由 DAT の両方で `set_tabulated_shik_potential()`
