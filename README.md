@@ -166,7 +166,7 @@ The following free-format `.dat` structural constraints can be configured from P
 
 For stock features, Python prepares the inputs and RMC_POT evaluates the energies during trial moves. Select an input in the bundled `rmc_init.py` according to the calculation.
 
-SHIK uses distance-dependent pair tables without a fixed bond list. Thomas preserves known framework connectivity using harmonic TOP bonds and angles and built-in LJ and Coulomb terms. The bundled Thomas example omits the Urey–Bradley term. Use `ThomasPotential.make_bonds_from_cfg()` to inspect the bond list and identify atoms missing their required bonds. [SHIK paper](https://doi.org/10.1063/1.5079663) · [Thomas paper](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047)
+SHIK is a pair potential without a fixed bond list, available through pair tables or direct evaluation in LAMMPS. Thomas preserves known framework connectivity using harmonic TOP bonds and angles and built-in LJ and Coulomb terms. The bundled Thomas example omits the Urey–Bradley term. Use `ThomasPotential.make_bonds_from_cfg()` to inspect the bond list and identify atoms missing their required bonds. [SHIK paper](https://doi.org/10.1063/1.5079663) · [Thomas paper](https://doi.org/10.1016/j.micromeso.2020.110119) · [AENET paper](https://doi.org/10.1016/j.commatsci.2015.11.047)
 
 For xreac, single-point evaluation runs in Python. The xreac build of RMC_POT calls the persistent `rmc_util` worker during trials. [xreac selection, implementation and reproduction](README_xreac.md)
 
@@ -246,6 +246,30 @@ reaching the limit. Trial diagnostics are labeled `LAMMPS_TRIAL`.
 [Classical-potential setup guide](docs/en/potentials.md#configure-reaxff) · [PuReMD implementation and reconstruction](docs/en/puremd.md)
 
 ### Pair tables and pretrained potentials
+
+**SHIK force field and energy evaluation**
+
+When LAMMPS `shik/wolf` uses the same SHIK force field as the table
+generator, with matching short-range coefficients and partial charges in
+consistent units, both routes are based on the same analytical SHIK equations.
+
+- **Tabulated SHIK.** For each Na–Si–Al–O element pair, `rmc_util` evaluates
+  the SHIK short-range term (Eq. 1) and Wolf electrostatic term (Eq. 2) in
+  0.01 Å steps. It takes the cation charges and short-range coefficients from
+  Tables 1 and 2 of the paper and derives the oxygen charge from the CFG
+  composition using charge neutrality (Eq. 3). The resulting `.tabpot`
+  files are external pair-potential tables for RMC_POT. During a run,
+  RMC_POT linearly interpolates the tables at each interatomic distance.
+  [Sundararaman et al. (2019)](https://doi.org/10.1063/1.5079663)
+  · [Source of the Si-system parameters (2018)](https://doi.org/10.1063/1.5023707)
+- **LAMMPS SHIK.** RMC_POT passes the coefficients and charges to LAMMPS
+  `shik/wolf`, which directly evaluates the same functional forms for the
+  short-range and Wolf electrostatic terms at each interatomic distance.
+  This route takes a force-field coefficient file. LAMMPS shifts the
+  short-range term to zero at the cutoff and applies smoothing when
+  configured. The tabulated route truncates the short-range term without a
+  shift and interpolates the table values, so matching coefficients do not
+  give identical energies.
 
 The dedicated SHIK methods are available in `rmc-util` 0.2.19 and later.
 Use `set_tabulated_shik_potential()` for SHIK tables in fixed- or free-format
