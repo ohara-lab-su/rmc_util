@@ -42,6 +42,7 @@ RMC_POT で古典ポテンシャルを使うときは、力場の項を標準の
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
+(shik-zeolite)=
 ## 古典ポテンシャル SHIK（固定・自由形式）
 
 **骨格の結合相手を固定せず、酸化物ガラスや融体を扱うときに選びます。** SHIK は距離だけで決まる Buckingham 型短距離項・短距離反発・Wolf 型静電項を組み合わせます。配布の生成クラスが対応するのは Na–Si–Al–O の4元素です。結晶性ゼオライトの骨格や細孔に使う場合は別途検証が必要です。 [SHIK 原論文](https://doi.org/10.1063/1.5079663)
@@ -121,6 +122,7 @@ v0.1.13 の `set_pair_potential(tables=...)` は eV から原子ペアあたり�
 
 <a name="thomas-zeolite"></a>
 
+(thomas-zeolite)=
 (thomas-zeolite)=
 ## 古典ポテンシャル Thomas（自由形式）
 

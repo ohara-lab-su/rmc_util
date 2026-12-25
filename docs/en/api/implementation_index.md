@@ -1,502 +1,631 @@
-# API Definition Index
-
-Classes, functions, methods, and their definition locations are listed by RMC_UTIL module. See each module’s API reference for details.
-
-
-
-## [`config`](config.md)
-
-
-- Class `Config` (line 13)
-  - `__init__()` (line 88)
-  - `load_yaml()` (line 107)
-
-## [`install`](install.md)
-
-
-- Function `find_installed_scripts()` (line 35)
-- Function `install_scripts()` (line 62)
-- Function `main()` (line 126)
-
-## Classical potentials
-
-- `rmc_util.potential_shik.ShikPotential.make_potential()` creates SHIK distance–energy tables.
-- `rmc_util.potential_reaxff.ReaxffPotential` returns whole-cell energy and charges via `evaluate_cfg()` and `evaluate()`. [`rmc_util.runners.reaxff_worker`](../xreac.md)
-- `rmc_util.potential_thomas.ThomasPotential` selects periodic bonds with `make_bonds_from_cfg()` and assigns force-field types with `from_cfg()` or `from_file()`. The `make_potential()` method prepares TOP and LJ settings.
-
-See [Classical potentials](../potentials.md) for setup and scope.
-
-## [`rmc_pot`](rmc_pot.md)
-
-
-- Class `RmcPot` (line 28)
-  - `__init__()` (line 34)
-  - `rmc_dat()` (line 114)
-  - `set_cfg_name()` (line 117)
-  - `set_tag()` (line 132)
-  - `get_tag()` (line 148)
-  - `init()` (line 167)
-  - `preprocess()` (line 181)
-  - `postprocess()` (line 261)
-  - `check_fnc_cutoff_consistency()` (line 342)
-  - `run()` (line 740)
-  - `ensure_vasp5_format()` (line 850)
-  - `cfg2poscar()` (line 874)
-
-## [`rmc_pot_dat`](rmc_pot_dat.md)
-
-
-- Class `RmcPotDat` (line 24)
-  - `__init__()` (line 37)
-  - `set_free_format()` (line 67)
-  - `set_cfg_name()` (line 83)
-  - `init()` (line 94)
-  - `is_free_format()` (line 562)
-- Function `main()` (line 587)
-
-## [`rmc_pot_dat_fixed`](rmc_pot_dat_fixed.md)
-
-
-- Class `RmcPotDatFixed` (line 68)
-  - `__init__()` (line 83)
-  - `set_cfg_name()` (line 187)
-  - `create_dat_file()` (line 196)
-  - `load()` (line 263)
-  - `write()` (line 295)
-  - `set_element_info()` (line 447)
-  - `get_comment()` (line 463)
-  - `set_comment()` (line 474)
-  - `get_density()` (line 485)
-  - `set_density()` (line 510)
-  - `get_cutoffs()` (line 521)
-  - `set_cutoffs()` (line 544)
-  - `get_maximum_moves()` (line 617)
-  - `get_max_moves()` (line 641)
-  - `set_maximum_moves()` (line 651)
-  - `get_r_spacing()` (line 680)
-  - `set_r_spacing()` (line 708)
-  - `get_moveout_option()` (line 719)
-  - `set_moveout_option()` (line 765)
-  - `get_num_config_to_collect()` (line 801)
-  - `set_num_config_to_collect()` (line 842)
-  - `get_print_interval()` (line 880)
-  - `set_print_interval()` (line 916)
-  - `get_time_and_save()` (line 947)
-  - `set_time_and_save()` (line 984)
-  - `get_data_flags()` (line 1027)
-  - `set_data_flags()` (line 1068)
-  - `get_exp_filename()` (line 1117)
-  - `set_exp_filename()` (line 1181)
-  - `get_exp_range()` (line 1237)
-  - `set_exp_range()` (line 1283)
-  - `get_scale_factor()` (line 1321)
-  - `set_scale_factor()` (line 1325)
-  - `get_sigma_factor()` (line 1341)
-  - `set_sigma_factor()` (line 1369)
-  - `get_amplitude_scaling()` (line 1385)
-  - `set_amplitude_scaling()` (line 1395)
-  - `get_constant_background()` (line 1405)
-  - `set_constant_background()` (line 1412)
-  - `get_linear_background()` (line 1425)
-  - `set_linear_background()` (line 1432)
-  - `get_quadratic_background()` (line 1445)
-  - `set_quadratic_background()` (line 1452)
-  - `get_angle_constraint_count()` (line 1465)
-  - `set_angle_constraint_count()` (line 1478)
-  - `get_coord_constraint_count()` (line 1487)
-  - `set_coord_constraint_count()` (line 1500)
-  - `get_avg_coord_constraint_count()` (line 1509)
-  - `set_avg_coord_constraint_count()` (line 1522)
-  - `get_potential_flag()` (line 1531)
-  - `set_potential_flag()` (line 1544)
-  - `get_fnc_switch()` (line 1553)
-  - `get_fnc_options()` (line 1577)
-  - `set_fnc_switch()` (line 1637)
-  - `get_fnc_distance_ranges()` (line 1732)
-  - `set_fnc_distance_ranges()` (line 1795)
-  - `get_initial_bin_shift()` (line 1875)
-  - `set_initial_bin_shift()` (line 1888)
-  - `get_xmax_used()` (line 1897)
-  - `set_xmax_used()` (line 1910)
-  - `get_num_atoms_per_move()` (line 1919)
-  - `set_num_atoms_per_move()` (line 1942)
-  - `get_history_buffer_size()` (line 1952)
-  - `set_history_buffer_size()` (line 1965)
-  - `get_display_update_interval()` (line 1974)
-  - `set_display_update_interval()` (line 1983)
-  - `get_custom_move_flag()` (line 1992)
-  - `set_custom_move_flag()` (line 2001)
-  - `get_load_histogram_flag()` (line 2010)
-  - `set_load_histogram_flag()` (line 2019)
-  - `get_max_atoms_per_cell()` (line 2028)
-  - `set_max_atoms_per_cell()` (line 2037)
-  - `get_swap_settings()` (line 2046)
-  - `set_swap_settings()` (line 2059)
-  - `get_thread_count()` (line 2079)
-  - `set_thread_count()` (line 2088)
-  - `get_local_invariance()` (line 2097)
-  - `set_local_invariance()` (line 2122)
-  - `get_non_periodic()` (line 2159)
-  - `set_non_periodic()` (line 2184)
-  - `get_vibrational_amplitudes()` (line 2278)
-  - `set_vibrational_amplitudes()` (line 2295)
-- Function `main()` (line 2345)
-
-## [`rmc_pot_dat_fnc`](rmc_pot_dat_fnc.md)
-
-
-- Class `FncNeighbour` (line 22)
-- Class `RmcPotDatFnc` (line 34)
-  - `__init__()` (line 42)
-  - `path()` (line 94)
-  - `initialize()` (line 102)
-  - `load()` (line 131)
-  - `write()` (line 208)
-  - `set_title()` (line 257)
-  - `get_title()` (line 267)
-  - `get_atom_count()` (line 275)
-  - `set_distance_range()` (line 283)
-  - `set_distance_ranges()` (line 315)
-  - `get_distance_ranges()` (line 349)
-  - `set_atom_neighbours()` (line 357)
-  - `get_atom_neighbours()` (line 388)
-  - `add_neighbour()` (line 403)
-  - `add_pair()` (line 438)
-  - `add_pairs()` (line 465)
-  - `remove_pair()` (line 487)
-  - `clear_atom_neighbours()` (line 513)
-  - `add_template_instance()` (line 541)
-  - `add_template_instances()` (line 569)
-  - `add_group_complete_graph()` (line 591)
-  - `validate()` (line 617)
-  - `as_pairs()` (line 653)
-- Function `main()` (line 757)
-
-## [`rmc_pot_dat_free`](rmc_pot_dat_free.md)
-
-
-- Class `RmcPotDatFree` (line 55)
-  - `__init__()` (line 75)
-  - `create_dat_file()` (line 173)
-  - `load()` (line 243)
-  - `write()` (line 299)
-  - `initialize_qn_constraints()` (line 615)
-  - `set_cfg_name()` (line 690)
-  - `set_element_info()` (line 701)
-  - `get_comment()` (line 820)
-  - `set_comment()` (line 828)
-  - `get_density()` (line 846)
-  - `set_density()` (line 864)
-  - `get_cutoffs()` (line 892)
-  - `set_cutoffs()` (line 915)
-  - `get_maximum_moves()` (line 1026)
-  - `get_max_moves()` (line 1041)
-  - `set_maximum_moves()` (line 955)
-  - `get_r_spacing()` (line 973)
-  - `set_r_spacing()` (line 985)
-  - `get_moveout_option()` (line 999)
-  - `set_moveout_option()` (line 1011)
-  - `get_num_config_to_collect()` (line 1025)
-  - `set_num_config_to_collect()` (line 1034)
-  - `get_print_interval()` (line 1047)
-  - `set_print_interval()` (line 1056)
-  - `get_time_and_save()` (line 1069)
-  - `set_time_and_save()` (line 1080)
-  - `get_data_flags()` (line 1103)
-  - `set_data_flags()` (line 1111)
-  - `get_exp_filename()` (line 1188)
-  - `set_exp_filename()` (line 1220)
-  - `get_exp_range()` (line 1289)
-  - `set_exp_range()` (line 1318)
-  - `get_scale_factor()` (line 1357)
-  - `set_scale_factor()` (line 1376)
-  - `get_sigma_factor()` (line 1397)
-  - `set_sigma_factor()` (line 1415)
-  - `get_amplitude_scaling()` (line 1487)
-  - `set_amplitude_scaling()` (line 1499)
-  - `get_constant_background()` (line 1518)
-  - `set_constant_background()` (line 1526)
-  - `get_linear_background()` (line 1545)
-  - `set_linear_background()` (line 1553)
-  - `get_quadratic_background()` (line 1572)
-  - `set_quadratic_background()` (line 1580)
-  - `get_angle_constraint_count()` (line 1599)
-  - `set_angle_constraint_count()` (line 1607)
-  - `get_coord_constraint_count()` (line 1642)
-  - `set_coord_constraint_count()` (line 1650)
-  - `get_avg_coord_constraint_count()` (line 1685)
-  - `set_avg_coord_constraint_count()` (line 1693)
-  - `get_potential_flag()` (line 1730)
-  - `set_potential_flag()` (line 1742)
-  - `get_fnc_switch()` (line 1780)
-  - `get_fnc_options()` (line 1812)
-  - `set_fnc_switch()` (line 1889)
-  - `validate_mode_configuration()` (line 1976)
-  - `get_fnc_distance_ranges()` (line 2083)
-  - `set_fnc_distance_ranges()` (line 2146)
-  - `get_initial_bin_shift()` (line 2226)
-  - `set_initial_bin_shift()` (line 2235)
-  - `get_xmax_used()` (line 2248)
-  - `set_xmax_used()` (line 2257)
-  - `get_num_atoms_per_move()` (line 2268)
-  - `set_num_atoms_per_move()` (line 2280)
-  - `get_history_buffer_size()` (line 2312)
-  - `set_history_buffer_size()` (line 2321)
-  - `get_display_update_interval()` (line 2334)
-  - `set_display_update_interval()` (line 2343)
-  - `get_custom_move_flag()` (line 2356)
-  - `set_custom_move_flag()` (line 2366)
-  - `get_load_histogram_flag()` (line 2403)
-  - `set_load_histogram_flag()` (line 2412)
-  - `get_max_atoms_per_cell()` (line 2425)
-  - `set_max_atoms_per_cell()` (line 2434)
-  - `get_swap_settings()` (line 2457)
-  - `set_swap_settings()` (line 2470)
-  - `get_thread_count()` (line 2502)
-  - `set_thread_count()` (line 2511)
-  - `get_angle_constraints()` (line 2661)
-  - `set_angle_constraint()` (line 2782)
-  - `remove_angle_constraint()` (line 2928)
-  - `clear_angle_constraints()` (line 2948)
-  - `get_coord_constraints()` (line 2965)
-  - `add_coord_constraint()` (line 3055)
-  - `set_coord_constraint()` (line 3096)
-  - `remove_coord_constraint()` (line 3209)
-  - `clear_coord_constraints()` (line 3229)
-  - `get_qn_constraints()` (line 3246)
-  - `remove_qn_constraint()` (line 3353)
-  - `add_qn_constraint()` (line 3373)
-  - `set_qn_constraint()` (line 3426)
-  - `clear_qn_constraints()` (line 3561)
-  - `get_bvs_constraints()` (line 3576)
-  - `set_bvs_constraint()` (line 3672)
-  - `remove_bvs_constraint()` (line 3819)
-  - `clear_bvs_constraints()` (line 3838)
-  - `get_pair_potential_settings()` (line 3850)
-  - `set_pair_potential()` (line 3927)
-  - `clear_pair_potential()` (line 4228)
-  - `write_pair_potential_file()` (line 4258)
-  - `get_cos_constraints()` (line 4301)
-  - `set_cos_constraint()` (line 4308)
-  - `get_snc_constraints()` (line 4323)
-  - `set_snc_constraint()` (line 4330)
-  - `get_lj_potential()` (line 4345)
-  - `set_lj_potential()` (line 4364)
-  - `get_custom_move()` (line 4460)
-  - `set_custom_move()` (line 4475)
-  - `get_local_invariance()` (line 4507)
-  - `set_local_invariance()` (line 4534)
-  - `get_non_periodic()` (line 4587)
-  - `set_non_periodic()` (line 4605)
-  - `get_vibrational_amplitudes()` (line 4636)
-  - `set_vibrational_amplitudes()` (line 4654)
-  - `get_common_neighbor_constraints()` (line 4680)
-  - `set_common_neighbor_constraint()` (line 4695)
-  - `get_ann_potential_settings()` (line 4764)
-  - `set_ann_potential()` (line 4771)
-  - `get_aenet_settings()` (line 4806)
-  - `set_aenet_potential()` (line 4895)
-  - `add_aenet_potential_file()` (line 5005)
-  - `remove_aenet_potential_file()` (line 5067)
-  - `clear_aenet_potential()` (line 5117)
-- Function `main()` (line 5139)
-
-## [`rmc_pot_dat_top`](rmc_pot_dat_top.md)
-
-
-- Class `TopologySection` (line 21)
-- Class `RmcPotDatTop` (line 33)
-  - `__init__()` (line 56)
-  - `path()` (line 93)
-  - `clear()` (line 101)
-  - `load()` (line 110)
-  - `write()` (line 130)
-  - `add_raw_line()` (line 149)
-  - `add_comment()` (line 159)
-  - `add_include()` (line 171)
-  - `add_ifdef()` (line 180)
-  - `add_ifndef()` (line 189)
-  - `add_else()` (line 198)
-  - `add_endif()` (line 206)
-  - `add_section()` (line 214)
-  - `get_sections()` (line 234)
-  - `get_last_section()` (line 249)
-  - `add_section_line()` (line 263)
-  - `remove_sections()` (line 289)
-  - `begin_molecule_type()` (line 303)
-  - `add_atom()` (line 326)
-  - `add_virtual_atom()` (line 368)
-  - `add_pair()` (line 399)
-  - `add_bond()` (line 426)
-  - `add_angle()` (line 457)
-  - `add_periodic_dihedral()` (line 490)
-  - `add_harmonic_dihedral()` (line 524)
-  - `add_rb_dihedral()` (line 556)
-  - `add_exclusion()` (line 586)
-  - `add_virtual_site2()` (line 608)
-  - `add_virtual_site3()` (line 634)
-  - `add_virtual_site4()` (line 669)
-  - `set_system()` (line 702)
-  - `set_molecules()` (line 714)
-  - `add_molecule_template()` (line 734)
-  - `add_explicit_network_molecule()` (line 807)
-  - `validate_rmc_index_progression()` (line 848)
-  - `validate()` (line 871)
-- Class `RmcPotDatItp` (line 1073)
-- Function `main()` (line 1077)
-
-## [`rmc_pot_fit`](rmc_pot_fit.md)
-
-<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
-- Class `RmcPotFit` (line 15)
-  - `__init__()` (line 18)
-  - `read_fit()` (line 55)
-  - `get_column()` (line 140)
-  - `get_S_calc()` (line 163)
-  - `get_S_exp()` (line 169)
-  - `get_S_exp_original()` (line 178)
-  - `as_dict()` (line 184)
-
-## [`rmc_pot_hst`](rmc_pot_hst.md)
-
-
-- Class `RmcPotHst` (line 39)
-  - `__init__()` (line 41)
-  - `read_chi2()` (line 202)
-  - `detect_convergence()` (line 231)
-  - `detect_convergence_set1()` (line 327)
-  - `get_num_rmc_loops()` (line 368)
-  - `get_generated()` (line 382)
-  - `get_tried()` (line 413)
-  - `get_accepted()` (line 441)
-  - `get_time()` (line 469)
-  - `get_tried_per_generated()` (line 497)
-  - `get_accepted_per_tried()` (line 525)
-  - `get_chi2_tot()` (line 553)
-  - `get_chi2_set1()` (line 575)
-
-## [`rmc_pot_log`](rmc_pot_log.md)
-
-
-- Class `RmcPotLog` (line 19)
-  - `__init__()` (line 21)
-  - `load_log()` (line 65)
-  - `set_cfg_name()` (line 99)
-  - `get_cfg_name()` (line 109)
-  - `is_finished()` (line 521)
-  - `get_num_rmc_block()` (line 552)
-  - `get_num_rmc_loop()` (line 560)
-  - `get_generated()` (line 584)
-  - `get_tried()` (line 594)
-  - `get_accepted()` (line 604)
-  - `get_chi2_tot()` (line 614)
-  - `get_chi2_dataset()` (line 636)
-  - `get_rw()` (line 657)
-  - `get_tried_per_generated()` (line 663)
-  - `get_accepted_per_tried()` (line 677)
-  - `clear()` (line 695)
-  - `remove_file()` (line 740)
-  - `collect_result()` (line 759)
-  - `backup_result()` (line 762)
-
-## [`rmc_pot_ppcf`](rmc_pot_ppcf.md)
-
-
-- Class `RmcPotPpcf` (line 16)
-  - `__init__()` (line 17)
-  - `load()` (line 42)
-  - `get_r()` (line 82)
-  - `get_gij()` (line 85)
-  - `get_single()` (line 88)
-  - `get_labels()` (line 94)
-
-## [`rmc_pot_snc`](rmc_pot_snc.md)
-
-
-- Class `RmcPotSnc` (line 14)
-  - `__init__()` (line 17)
-  - `load()` (line 27)
-  - `get_qn_counts()` (line 69)
-  - `get_common_qn_counts()` (line 82)
-
-## [`runners_run_rmc`](runners_run_rmc.md)
-
-
-- Function `run_rmc()` (line 11)
-
-## [`util_cfg2poscar`](util_cfg2poscar.md)
-
-- Function [`cif2vasp()`](util_cfg2poscar.md#cif2vasp) (`util/cif2vasp.py`, line 96)
-
-
-- Function `parse_elements()` (line 47)
-- Function `make_vasp_elements_line()` (line 92)
-- Function `cfg2poscar()` (line 166)
-
-## [`util_ensure_vasp5_format`](util_ensure_vasp5_format.md)
-
-
-- Function `ensure_vasp5_format()` (line 10)
-
-## [`util_find_next_log_index`](util_find_next_log_index.md)
-
-
-- Function `next_log_dir_name()` (line 11)
-- Function `find_next_log_index()` (line 94)
-
-## [`util_gromacs_top_to_rmc_top`](util_gromacs_top_to_rmc_top.md)
-
-
-- Class `TopologyConvertError` (line 47)
-- Class `GroAtom` (line 51)
-  - `__init__()` (line 54)
-- Class `MoleculeType` (line 60)
-  - `__init__()` (line 63)
-- Class `TopologyInfo` (line 69)
-  - `__init__()` (line 72)
-- Function `read_text_lines()` (line 109)
-- Function `write_text_lines()` (line 115)
-- Function `read_gro()` (line 125)
-- Function `expand_local_includes()` (line 176)
-- Function `parse_topology_info()` (line 239)
-- Function `build_rmc_index_map()` (line 310)
-- Function `replace_force_field_include()` (line 378)
-- Function `convert_topology_lines()` (line 430)
-- Function `convert_gromacs_top_to_rmc_top()` (line 489)
-- Function `build_arg_parser()` (line 515)
-- Function `main()` (line 544)
-
-## [`util_poscar2cfg`](util_poscar2cfg.md)
-
-
-- Function `contcar2cfg()` (line 42)
-- Function `poscar2cfg()` (line 67)
-- Function `vasp2cfg()` (line 98)
-
-## [`util_zeolite`](util_zeolite.md)
-
-
-- Class `ZeoliteCutoffs` (line 48)
-  - `range_for_t()` (line 60)
-- Class `ZeoliteRmcConfig` (line 70)
-- Function `load_zeolite_rmc_config_from_dat()` (line 137)
-- Function `load_zeolite_rmc_config_from_init()` (line 259)
-- Function `rmc_config_to_cutoffs()` (line 330)
-- Function `find_rmc_parameter_source()` (line 343)
-- Function `load_zeolite_rmc_config()` (line 376)
-- Class `ZeoliteCriteria` (line 395)
-- Class `PeriodicEdge` (line 413)
-- Function `validate_framework_elements()` (line 452)
-- Function `build_to_bonds()` (line 482)
-- Function `coordination_distributions()` (line 542)
-- Function `bond_length_statistics()` (line 652)
-- Function `angle_statistics()` (line 679)
-- Function `periodic_network_statistics()` (line 753)
-- Function `build_tt_graph()` (line 834)
-- Function `shortest_ring_statistics()` (line 901)
-- Function `loewenstein_statistics()` (line 955)
-- Function `framework_density()` (line 992)
-- Function `evaluate_zeolite_like()` (line 998)
-- Function `analyze_zeolite()` (line 1031)
+# Implementation index
 
+Find definitions by module. See the [Sphinx API](generated/modules.rst) for signatures, return types and docstrings.
+
+## `rmc_util`
+
+`src/rmc_util/__init__.py`
+
+Collects package entry points.
+
+## `rmc_util.config`
+
+`src/rmc_util/config.py`
+
+- `Config` (L14)
+  - `resolve_plot_cfg_name()` (L91)
+  - `__init__()` (L135)
+  - `load_yaml()` (L154)
+
+## `rmc_util.install`
+
+`src/rmc_util/install.py`
+
+- `find_installed_scripts` (L36)
+- `install_scripts` (L63)
+- `main` (L128)
+
+## `rmc_util.potential_reaxff`
+
+`src/rmc_util/potential_reaxff.py`
+
+- `ReaxffPotential` (L107)
+  - `__init__()` (L134)
+  - `evaluate()` (L143)
+  - `evaluate_cfg()` (L191)
+
+## `rmc_util.potential_shik`
+
+`src/rmc_util/potential_shik.py`
+
+- `ShikPotential` (L8)
+  - `__init__()` (L76)
+  - `make_potential()` (L99)
+
+## `rmc_util.potential_thomas`
+
+`src/rmc_util/potential_thomas.py`
+
+- `ThomasPotential` (L16)
+  - `__init__()` (L68)
+  - `make_bonds_from_cfg()` (L123)
+  - `from_cfg()` (L211)
+  - `from_file()` (L227)
+  - `make_potential()` (L236)
+
+## `rmc_util.rmc_pot`
+
+`src/rmc_util/rmc_pot.py`
+
+- `RmcPot` (L25)
+  - `__init__()` (L31)
+  - `rmc_dat()` (L111)
+  - `set_cfg_name()` (L115)
+  - `set_tag()` (L135)
+  - `get_tag()` (L151)
+  - `init()` (L170)
+  - `preprocess()` (L180)
+  - `postprocess()` (L264)
+  - `check_fnc_cutoff_consistency()` (L305)
+  - `run()` (L703)
+  - `ensure_vasp5_format()` (L835)
+
+## `rmc_util.rmc_pot_dat`
+
+`src/rmc_util/rmc_pot_dat.py`
+
+- `RmcPotDat` (L24)
+  - `__init__()` (L48)
+  - `set_free_format()` (L80)
+  - `set_cfg_name()` (L96)
+  - `init()` (L107)
+  - `set_last_gen()` (L198)
+  - `set_exp_filename()` (L222)
+  - `set_xray_weights()` (L283)
+  - `set_calculated_xray_weights()` (L354)
+  - `set_density_from_sphere_radius()` (L518)
+  - `set_sphere_radius()` (L537)
+  - `is_free_format()` (L615)
+- `main` (L646)
+
+## `rmc_util.rmc_pot_dat_fixed`
+
+`src/rmc_util/rmc_pot_dat_fixed.py`
+
+- `RmcPotDatFixed` (L69)
+  - `__init__()` (L84)
+  - `set_cfg_name()` (L175)
+  - `create_dat_file()` (L184)
+  - `load()` (L251)
+  - `write()` (L283)
+  - `set_element_info()` (L437)
+  - `get_comment()` (L453)
+  - `set_comment()` (L464)
+  - `get_density()` (L475)
+  - `set_density()` (L500)
+  - `get_cutoffs()` (L511)
+  - `set_cutoffs()` (L534)
+  - `get_maximum_moves()` (L617)
+  - `get_max_moves()` (L641)
+  - `set_maximum_moves()` (L648)
+  - `get_r_spacing()` (L677)
+  - `set_r_spacing()` (L705)
+  - `get_moveout_option()` (L717)
+  - `set_moveout_option()` (L763)
+  - `get_num_config_to_collect()` (L799)
+  - `set_num_config_to_collect()` (L840)
+  - `set_collection_step_factor()` (L879)
+  - `set_moveout_fraction()` (L887)
+  - `get_print_interval()` (L896)
+  - `set_print_interval()` (L932)
+  - `get_time_and_save()` (L963)
+  - `set_run_time()` (L1001)
+  - `set_time_and_save()` (L1008)
+  - `get_data_flags()` (L1062)
+  - `set_data_flags()` (L1103)
+  - `get_exp_filename()` (L1170)
+  - `set_exp_filename()` (L1236)
+  - `get_exp_range()` (L1300)
+  - `set_exp_range()` (L1336)
+  - `set_exp_q_range()` (L1368)
+  - `set_exp_r_spacing()` (L1389)
+  - `set_exp_rfactor()` (L1408)
+  - `set_nonlinear_fit()` (L1426)
+  - `set_spectral_update_intervals()` (L1442)
+  - `set_output_options()` (L1456)
+  - `set_r_switch_power()` (L1473)
+  - `get_scale_factor()` (L1485)
+  - `set_scale_factor()` (L1489)
+  - `get_sigma_factor()` (L1505)
+  - `set_partial_coeffs()` (L1538)
+  - `set_sigma_factor()` (L1556)
+  - `get_amplitude_scaling()` (L1598)
+  - `set_amplitude_scaling()` (L1608)
+  - `get_constant_background()` (L1637)
+  - `set_constant_background()` (L1645)
+  - `get_linear_background()` (L1659)
+  - `set_linear_background()` (L1667)
+  - `get_quadratic_background()` (L1681)
+  - `set_quadratic_background()` (L1689)
+  - `add_experiment()` (L1703)
+  - `get_angle_constraint_count()` (L1782)
+  - `set_angle_constraint_count()` (L1786)
+  - `set_angle_constraint()` (L1790)
+  - `set_angle_bin_width()` (L1832)
+  - `get_coord_constraint_count()` (L1842)
+  - `set_coord_constraint_count()` (L1846)
+  - `set_coord_constraint()` (L1850)
+  - `get_avg_coord_constraint_count()` (L1883)
+  - `set_avg_coord_constraint_count()` (L1887)
+  - `add_average_coord_constraint()` (L1891)
+  - `set_lj_potential()` (L1937)
+  - `get_pair_potential_settings()` (L2026)
+  - `set_pair_potential()` (L2056)
+  - `clear_pair_potential()` (L2215)
+  - `set_lammps_potential()` (L2228)
+  - `set_lammps_debug()` (L2243)
+  - `set_puremd_debug()` (L2255)
+  - `set_puremd_qeq_failure()` (L2268)
+  - `set_puremd_charge_model()` (L2280)
+  - `set_puremd_potential()` (L2291)
+  - `get_potential_flag()` (L2310)
+  - `set_potential_flag()` (L2328)
+  - `get_fnc_switch()` (L2345)
+  - `get_fnc_options()` (L2369)
+  - `set_fnc_switch()` (L2429)
+  - `get_fnc_distance_ranges()` (L2528)
+  - `set_fnc_distance_ranges()` (L2591)
+  - `get_initial_bin_shift()` (L2671)
+  - `set_initial_bin_shift()` (L2684)
+  - `get_xmax_used()` (L2695)
+  - `set_xmax_used()` (L2708)
+  - `get_num_atoms_per_move()` (L2721)
+  - `set_num_atoms_per_move()` (L2744)
+  - `get_history_buffer_size()` (L2756)
+  - `set_history_buffer_size()` (L2769)
+  - `get_display_update_interval()` (L2780)
+  - `set_display_update_interval()` (L2789)
+  - `get_custom_move_flag()` (L2800)
+  - `set_custom_move_flag()` (L2809)
+  - `get_load_histogram_flag()` (L2820)
+  - `set_load_histogram_flag()` (L2829)
+  - `get_max_atoms_per_cell()` (L2840)
+  - `set_max_atoms_per_cell()` (L2849)
+  - `get_swap_settings()` (L2860)
+  - `set_swap_settings()` (L2873)
+  - `set_bonded_potential()` (L2886)
+  - `set_local_invariance_spacing()` (L2890)
+  - `get_thread_count()` (L2894)
+  - `set_thread_count()` (L2903)
+  - `get_local_invariance()` (L2914)
+  - `set_local_invariance()` (L2939)
+  - `set_local_invariance_intervals()` (L2976)
+  - `get_non_periodic()` (L2983)
+  - `set_non_periodic()` (L3010)
+  - `get_vibrational_amplitudes()` (L3111)
+  - `set_vibrational_amplitudes()` (L3128)
+- `main` (L3173)
+
+## `rmc_util.rmc_pot_dat_fnc`
+
+`src/rmc_util/rmc_pot_dat_fnc.py`
+
+- `FncNeighbour` (L23)
+- `RmcPotDatFnc` (L35)
+  - `__init__()` (L43)
+  - `path()` (L95)
+  - `initialize()` (L103)
+  - `load()` (L132)
+  - `write()` (L209)
+  - `set_title()` (L258)
+  - `get_title()` (L268)
+  - `get_atom_count()` (L276)
+  - `set_distance_range()` (L284)
+  - `set_distance_ranges()` (L316)
+  - `get_distance_ranges()` (L350)
+  - `set_atom_neighbours()` (L358)
+  - `get_atom_neighbours()` (L389)
+  - `add_neighbour()` (L404)
+  - `add_pair()` (L439)
+  - `add_pairs()` (L466)
+  - `remove_pair()` (L488)
+  - `clear_atom_neighbours()` (L514)
+  - `add_template_instance()` (L542)
+  - `add_template_instances()` (L570)
+  - `add_group_complete_graph()` (L592)
+  - `validate()` (L618)
+  - `as_pairs()` (L654)
+- `main` (L758)
+
+## `rmc_util.rmc_pot_dat_free`
+
+`src/rmc_util/rmc_pot_dat_free.py`
+
+- `RmcPotTabulatedTable` (L56)
+  - `prepare()` (L60)
+  - `write()` (L123)
+- `RmcPotDatFree` (L151)
+  - `__init__()` (L175)
+  - `create_dat_file()` (L267)
+  - `load()` (L287)
+  - `write()` (L354)
+  - `initialize_qn_constraints()` (L683)
+  - `set_cfg_name()` (L777)
+  - `set_element_info()` (L788)
+  - `get_comment()` (L911)
+  - `set_comment()` (L919)
+  - `get_density()` (L937)
+  - `set_density()` (L955)
+  - `get_cutoffs()` (L981)
+  - `set_cutoffs()` (L1004)
+  - `get_maximum_moves()` (L1029)
+  - `get_max_moves()` (L1044)
+  - `set_maximum_moves()` (L1051)
+  - `get_r_spacing()` (L1069)
+  - `set_r_spacing()` (L1081)
+  - `get_moveout_option()` (L1095)
+  - `set_moveout_option()` (L1107)
+  - `get_num_config_to_collect()` (L1121)
+  - `set_num_config_to_collect()` (L1130)
+  - `set_collection_step_factor()` (L1143)
+  - `set_moveout_fraction()` (L1154)
+  - `get_print_interval()` (L1165)
+  - `set_print_interval()` (L1174)
+  - `get_time_and_save()` (L1187)
+  - `set_time_and_save()` (L1202)
+  - `set_run_time()` (L1233)
+  - `get_data_flags()` (L1258)
+  - `set_data_flags()` (L1266)
+  - `add_experiment()` (L1334)
+  - `get_exp_filename()` (L1450)
+  - `set_exp_filename()` (L1482)
+  - `get_exp_range()` (L1553)
+  - `set_exp_range()` (L1582)
+  - `set_exp_q_range()` (L1622)
+  - `set_exp_r_spacing()` (L1646)
+  - `set_exp_rfactor()` (L1664)
+  - `set_nonlinear_fit()` (L1680)
+  - `set_spectral_update_intervals()` (L1704)
+  - `set_output_options()` (L1724)
+  - `set_r_switch_power()` (L1751)
+  - `get_scale_factor()` (L1765)
+  - `set_scale_factor()` (L1784)
+  - `get_sigma_factor()` (L1805)
+  - `set_partial_coeffs()` (L1827)
+  - `set_sigma_factor()` (L1844)
+  - `get_amplitude_scaling()` (L1925)
+  - `set_amplitude_scaling()` (L1937)
+  - `get_constant_background()` (L1967)
+  - `set_constant_background()` (L1975)
+  - `get_linear_background()` (L1994)
+  - `set_linear_background()` (L2002)
+  - `get_quadratic_background()` (L2021)
+  - `set_quadratic_background()` (L2029)
+  - `get_angle_constraint_count()` (L2048)
+  - `set_angle_constraint_count()` (L2056)
+  - `get_coord_constraint_count()` (L2091)
+  - `set_coord_constraint_count()` (L2099)
+  - `get_avg_coord_constraint_count()` (L2134)
+  - `set_avg_coord_constraint_count()` (L2142)
+  - `get_potential_flag()` (L2179)
+  - `set_potential_flag()` (L2191)
+  - `get_fnc_switch()` (L2229)
+  - `get_fnc_options()` (L2261)
+  - `set_fnc_switch()` (L2338)
+  - `set_lammps_potential()` (L2426)
+  - `set_lammps_debug()` (L2461)
+  - `set_puremd_debug()` (L2497)
+  - `set_puremd_qeq_failure()` (L2519)
+  - `set_puremd_charge_model()` (L2551)
+  - `set_puremd_potential()` (L2580)
+  - `validate_mode_configuration()` (L2665)
+  - `get_fnc_distance_ranges()` (L2776)
+  - `set_fnc_distance_ranges()` (L2839)
+  - `get_initial_bin_shift()` (L2919)
+  - `set_initial_bin_shift()` (L2928)
+  - `get_xmax_used()` (L2941)
+  - `set_xmax_used()` (L2950)
+  - `get_num_atoms_per_move()` (L2961)
+  - `set_num_atoms_per_move()` (L2970)
+  - `get_history_buffer_size()` (L3001)
+  - `set_history_buffer_size()` (L3011)
+  - `get_display_update_interval()` (L3025)
+  - `set_display_update_interval()` (L3034)
+  - `get_custom_move_flag()` (L3047)
+  - `set_custom_move_flag()` (L3057)
+  - `get_load_histogram_flag()` (L3094)
+  - `set_load_histogram_flag()` (L3103)
+  - `get_max_atoms_per_cell()` (L3116)
+  - `set_max_atoms_per_cell()` (L3125)
+  - `get_swap_settings()` (L3148)
+  - `set_swap_settings()` (L3160)
+  - `get_thread_count()` (L3208)
+  - `set_thread_count()` (L3217)
+  - `get_angle_constraints()` (L3367)
+  - `set_angle_constraint()` (L3489)
+  - `remove_angle_constraint()` (L3632)
+  - `clear_angle_constraints()` (L3652)
+  - `get_coord_constraints()` (L3669)
+  - `add_coord_constraint()` (L3759)
+  - `set_coord_constraint()` (L3800)
+  - `add_average_coord_constraint()` (L3906)
+  - `remove_coord_constraint()` (L3946)
+  - `clear_coord_constraints()` (L3966)
+  - `get_qn_constraints()` (L3983)
+  - `remove_qn_constraint()` (L4084)
+  - `add_qn_constraint()` (L4104)
+  - `set_qn_constraint()` (L4157)
+  - `clear_qn_constraints()` (L4287)
+  - `get_bvs_constraints()` (L4302)
+  - `set_bvs_constraint()` (L4399)
+  - `remove_bvs_constraint()` (L4542)
+  - `clear_bvs_constraints()` (L4561)
+  - `get_pair_potential_settings()` (L4573)
+  - `set_pair_potential()` (L4648)
+  - `clear_pair_potential()` (L4895)
+  - `write_pair_potential_file()` (L4925)
+  - `get_cos_constraints()` (L4956)
+  - `set_cos_constraint()` (L4963)
+  - `get_snc_constraints()` (L4978)
+  - `set_snc_constraint()` (L4985)
+  - `get_lj_potential()` (L5000)
+  - `set_lj_potential()` (L5019)
+  - `set_bonded_potential()` (L5135)
+  - `get_custom_move()` (L5154)
+  - `set_custom_move()` (L5169)
+  - `get_local_invariance()` (L5201)
+  - `set_local_invariance()` (L5228)
+  - `get_non_periodic()` (L5286)
+  - `set_non_periodic()` (L5304)
+  - `get_vibrational_amplitudes()` (L5336)
+  - `set_vibrational_amplitudes()` (L5354)
+  - `get_common_neighbor_constraints()` (L5380)
+  - `set_common_neighbor_constraint()` (L5395)
+  - `get_ann_potential_settings()` (L5459)
+  - `set_ann_potential()` (L5466)
+  - `get_aenet_settings()` (L5490)
+  - `set_aenet_potential()` (L5576)
+  - `add_aenet_potential_file()` (L5683)
+  - `remove_aenet_potential_file()` (L5745)
+  - `clear_aenet_potential()` (L5801)
+- `main` (L5823)
+
+## `rmc_util.rmc_pot_dat_top`
+
+`src/rmc_util/rmc_pot_dat_top.py`
+
+- `TopologySection` (L22)
+- `RmcPotDatTop` (L34)
+  - `__init__()` (L57)
+  - `path()` (L94)
+  - `clear()` (L102)
+  - `load()` (L111)
+  - `write()` (L131)
+  - `add_raw_line()` (L150)
+  - `add_comment()` (L160)
+  - `add_include()` (L172)
+  - `add_ifdef()` (L181)
+  - `add_ifndef()` (L190)
+  - `add_else()` (L199)
+  - `add_endif()` (L207)
+  - `add_section()` (L215)
+  - `get_sections()` (L235)
+  - `get_last_section()` (L250)
+  - `add_section_line()` (L264)
+  - `remove_sections()` (L290)
+  - `begin_molecule_type()` (L304)
+  - `add_atom()` (L327)
+  - `add_virtual_atom()` (L369)
+  - `add_pair()` (L400)
+  - `add_bond()` (L427)
+  - `add_angle()` (L458)
+  - `add_periodic_dihedral()` (L491)
+  - `add_harmonic_dihedral()` (L525)
+  - `add_rb_dihedral()` (L557)
+  - `add_exclusion()` (L587)
+  - `add_virtual_site2()` (L609)
+  - `add_virtual_site3()` (L635)
+  - `add_virtual_site4()` (L670)
+  - `set_system()` (L703)
+  - `set_molecules()` (L715)
+  - `add_molecule_template()` (L735)
+  - `add_explicit_network_molecule()` (L808)
+  - `validate_rmc_index_progression()` (L849)
+  - `validate()` (L872)
+- `RmcPotDatItp` (L1100)
+- `main` (L1104)
+
+## `rmc_util.rmc_pot_fit`
+
+`src/rmc_util/rmc_pot_fit.py`
+
+- `RmcPotFit` (L15)
+  - `__init__()` (L18)
+  - `read_fit()` (L55)
+  - `get_column()` (L140)
+  - `get_S_calc()` (L163)
+  - `get_S_exp()` (L169)
+  - `get_S_exp_original()` (L178)
+  - `as_dict()` (L184)
+
+## `rmc_util.rmc_pot_hst`
+
+`src/rmc_util/rmc_pot_hst.py`
+
+- `RmcPotHst` (L41)
+  - `__init__()` (L43)
+  - `read_chi2()` (L204)
+  - `detect_convergence()` (L221)
+  - `detect_convergence_set1()` (L317)
+  - `get_num_rmc_loops()` (L358)
+  - `get_generated()` (L372)
+  - `get_tried()` (L403)
+  - `get_accepted()` (L431)
+  - `get_time()` (L459)
+  - `get_tried_per_generated()` (L487)
+  - `get_accepted_per_tried()` (L515)
+  - `get_chi2_tot()` (L543)
+  - `get_chi2_set1()` (L565)
+
+## `rmc_util.rmc_pot_log`
+
+`src/rmc_util/rmc_pot_log.py`
+
+- `RmcPotLog` (L19)
+  - `__init__()` (L21)
+  - `load_log()` (L65)
+  - `set_cfg_name()` (L99)
+  - `get_cfg_name()` (L109)
+  - `is_finished()` (L521)
+  - `get_num_rmc_block()` (L552)
+  - `get_num_rmc_loop()` (L560)
+  - `get_generated()` (L584)
+  - `get_tried()` (L594)
+  - `get_accepted()` (L604)
+  - `get_chi2_tot()` (L614)
+  - `get_chi2_dataset()` (L636)
+  - `get_rw()` (L657)
+  - `get_tried_per_generated()` (L663)
+  - `get_accepted_per_tried()` (L677)
+  - `clear()` (L695)
+  - `remove_file()` (L740)
+  - `collect_result()` (L759)
+  - `backup_result()` (L762)
+
+## `rmc_util.rmc_pot_ppcf`
+
+`src/rmc_util/rmc_pot_ppcf.py`
+
+- `RmcPotPpcf` (L16)
+  - `__init__()` (L17)
+  - `load()` (L42)
+  - `get_r()` (L82)
+  - `get_gij()` (L85)
+  - `get_single()` (L88)
+  - `get_labels()` (L94)
+
+## `rmc_util.rmc_pot_snc`
+
+`src/rmc_util/rmc_pot_snc.py`
+
+- `RmcPotSnc` (L14)
+  - `__init__()` (L17)
+  - `load()` (L27)
+  - `get_qn_counts()` (L69)
+  - `get_common_qn_counts()` (L82)
+
+## `rmc_util.runners`
+
+`src/rmc_util/runners/__init__.py`
+
+Collects package entry points.
+
+## `rmc_util.runners.reaxff_worker`
+
+`src/rmc_util/runners/reaxff_worker.py`
+
+- `main` (L78)
+
+## `rmc_util.runners.run_rmc`
+
+`src/rmc_util/runners/run_rmc.py`
+
+- `run_rmc` (L12)
+
+## `rmc_util.util`
+
+`src/rmc_util/util/__init__.py`
+
+Collects package entry points.
+
+## `rmc_util.util.cfg2poscar`
+
+`src/rmc_util/util/cfg2poscar.py`
+
+- `parse_elements` (L45)
+- `make_vasp_elements_line` (L100)
+- `read_atomic_cfg_structure` (L145)
+- `cfg2poscar` (L172)
+
+## `rmc_util.util.cif2vasp`
+
+`src/rmc_util/util/cif2vasp.py`
+
+- `cif2vasp` (L98)
+
+## `rmc_util.util.ensure_vasp5_format`
+
+`src/rmc_util/util/ensure_vasp5_format.py`
+
+- `ensure_vasp5_format` (L10)
+
+## `rmc_util.util.find_next_log_index`
+
+`src/rmc_util/util/find_next_log_index.py`
+
+- `next_log_dir_name` (L11)
+- `find_next_log_index` (L94)
+
+## `rmc_util.util.gromacs_top_to_rmc_top`
+
+`src/rmc_util/util/gromacs_top_to_rmc_top.py`
+
+- `TopologyConvertError` (L48)
+- `GroAtom` (L52)
+  - `__init__()` (L55)
+- `MoleculeType` (L61)
+  - `__init__()` (L64)
+- `TopologyInfo` (L70)
+  - `__init__()` (L73)
+- `read_text_lines` (L110)
+- `write_text_lines` (L116)
+- `read_gro` (L126)
+- `expand_local_includes` (L177)
+- `parse_topology_info` (L240)
+- `build_rmc_index_map` (L311)
+- `replace_force_field_include` (L379)
+- `convert_topology_lines` (L431)
+- `convert_gromacs_top_to_rmc_top` (L490)
+- `build_arg_parser` (L516)
+- `main` (L545)
+
+## `rmc_util.util.poscar2cfg`
+
+`src/rmc_util/util/poscar2cfg.py`
+
+- `contcar2cfg` (L40)
+- `poscar2cfg` (L68)
+- `vasp2cfg` (L97)
+
+## `rmc_util.util.zeolite`
+
+`src/rmc_util/util/zeolite.py`
+
+- `ZeoliteCutoffs` (L47)
+  - `range_for_t()` (L59)
+- `ZeoliteRmcConfig` (L69)
+- `load_zeolite_rmc_config_from_dat` (L136)
+- `load_zeolite_rmc_config_from_init` (L258)
+- `rmc_config_to_cutoffs` (L329)
+- `find_rmc_parameter_source` (L342)
+- `load_zeolite_rmc_config` (L375)
+- `ZeoliteCriteria` (L394)
+- `PeriodicEdge` (L412)
+- `validate_framework_elements` (L451)
+- `build_to_bonds` (L481)
+- `coordination_distributions` (L541)
+- `bond_length_statistics` (L651)
+- `angle_statistics` (L678)
+- `periodic_network_statistics` (L752)
+- `build_tt_graph` (L833)
+- `shortest_ring_statistics` (L900)
+- `loewenstein_statistics` (L954)
+- `framework_density` (L991)
+- `evaluate_zeolite_like` (L997)
+- `analyze_zeolite` (L1030)
+
+## `rmc_util.version`
+
+`src/rmc_util/version.py`
+
+- `version` (L10)

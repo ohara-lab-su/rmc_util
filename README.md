@@ -23,6 +23,17 @@ The coupled workflow is distributed as `rmc_dft`, and the VASP tools extracted f
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+## Find your next step
+
+| Goal | Instructions |
+| --- | --- |
+| Recreate a DAT through Python | [Nine CCl₄ and Ar examples](docs/en/tutorial/dat_cases.md) |
+| Choose a fixed- or free-format method | [Arguments, call order and format differences](docs/en/api/dat_methods.md) |
+| Connect Packmol, VASP and RMC–DFT | [Integration examples](docs/en/guide/integrations.md) |
+| Look up classes and exact signatures | [Manual and Sphinx API reference](docs/en/api/index.md) |
+| Review changes by version | [Changelog](CHANGELOG.md) |
+
+
 ### Installation
 
 With Python 3.10 or later, install the package published on PyPI using the following command.
@@ -386,70 +397,12 @@ fixed-format line operations and free-format key and section operations are
 internal to the format classes. See the [changelog](CHANGELOG.md) for the
 affected names.
 
-### Editing DAT files directly
+### Transfer input conditions to Python
 
-The fixed-format line positions below refer to the bundled one-XRD input. Changing the number of experimental or constraint records moves subsequent lines. For free format, begin the DAT with `#003` and place the entries in the indicated sections.
+Compare fixed-format point ranges and FNC with physical Q ranges and
+minimal free input in the [worked cases](docs/en/tutorial/dat_cases.md).
+Match CFG type order, datasets, coefficients and constraints before choosing methods.
 
-Select the relevant calls in the bundled `rmc_init.py`. When switching between FeSiB, Li₃PO₄, SiO₂, zeolite, and LiSPC, replace the title, number density, pair-ordered cutoffs, type-ordered move limits, data file, and point range together. If several calls set the same field, the last call replaces that value. In free format, also specify the chemical symbols in CFG type order.
-
-| Example to use | What to change in `rmc_init.py` |
-| --- | --- |
-| Create or reuse a DAT | For a new DAT, use `init(use_free_format=..., prefer_existing=False)`. To reuse a DAT, enable the opening `init()` and `return True` example. Place any setters between them. If using `auto_write=False`, also place `write()` there. |
-| X-ray file with weights | Set `set_exp_filename()` and `set_exp_range()` together. Use `set_xray_weights()` for file coefficients or `set_calculated_xray_weights(True)` for RMC_POT calculation in free format. Use the X-ray table to choose subtraction and background settings. |
-| Non-periodic | Disable the periodic `set_density()` and `set_r_spacing(0.025)` calls and enable the non-periodic radius, bin width, shift, and xmax examples. Disable FNC, TOP, and potentials. |
-| Distance FNC or TOP | Choose `set_fnc_switch(3)` or `set_fnc_switch(4)`. The `set_fnc_distance_ranges()` example applies to the distance FNC input. |
-| SHIK | Enable the SHIK block in fixed or free format. |
-| AENET, Thomas, or PuReMD | Select free format and enable the chosen block. |
-| Angle, coordination, or Qn / SNC | Select the free-format calls and use different `index` values for distinct constraints of the same kind. For fixed-format angle or coordination constraints, edit the records shown below directly. |
-
-| Setting | Fixed DAT | Free DAT | Python |
-| --- | --- | --- | --- |
-| Title and atom types | Title on line 1. No chemical-symbol record. | `[ GENERAL ] TITLE` and `CHEMICAL-SYMBOLS = Si O` | `set_comment("SiO2 sample")` and, in free format, `set_element_info(["Si", "O"])`. Follow the CFG type order. |
-| Number density [atoms/Å³] | Line 2 | `[ GENERAL ] NDENS` | `set_density(0.0665715652)` |
-| Cutoffs and maximum displacements [Å] | Upper-triangle pair cutoffs on line 3, maximum displacements in type order on line 4 | `[ GENERAL ] CUT-OFF` and `MAX-MOVES` | `set_cutoffs([2.40, 1.25, 2.10])` for Si–Si, Si–O, O–O. `set_maximum_moves([0.01, 0.01])` for Si, O. |
-| Radial bin width, shift, and xmax | Lines 5, 24, and 25 | `[ GENERAL ] R-SPACING`, `BIN-SHIFT`, `XMAX-FACTOR` | `set_r_spacing(0.025)`, `set_initial_bin_shift(0)`, `set_xmax_used(1.0)`. The bin width is in Å. See below for the non-periodic values. |
-| Moves away from cutoff violations | `.true.` or `.false.` on line 6 | `[ GENERAL ] MOVEOUT = 1` or `0` | `set_moveout_option(True)` allows moves away from a too-close pair. |
-| Run time and save interval [min] | `15 1` on line 9 | `[ GENERAL ] RUN-TIME = 15`, `SAVE-TIME = 1` | `set_time_and_save(15, 1)` |
-| Dataset types | `0 0 1 0` on line 10 (GR, ND, XRD, EXAFS counts), followed by the dataset records | One `[ EXP ]` per dataset, using `TYPE = XRD` or the corresponding type | `set_data_flags([0, 0, 1, 0])` edits only the count record in fixed format. It retains the first dataset per selected type in free format. |
-| Measurement file and point range | Lines 11 and 12 in the standard one-XRD layout | `[ EXP ] DATAFILE`, `POINT-RANGE` | `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`. Point indices are one-based and inclusive. |
-| Subtraction constant and residual weight | Constant on line 13, sigma on line 14 | `[ EXP ] CONST-SUBTRACT`, `SIGMA` | `set_scale_factor(1.0)` subtracts a constant. `set_sigma_factor(0.05)` controls the dataset's residual contribution. |
-| Atoms moved in one move | `1` on line 26 | Ordinary single-atom moves need no entry. Custom moves use `[ CUSTMOVE ] NMOVED-ATOMS`. | `set_num_atoms_per_move(1)` leaves a standard free-format DAT without a custom-move block. |
-| History buffer and save multiplier | Lines 27 and 28 | `[ GENERAL ] HST_BUFFSIZE`, `HST-STEP-FACTOR` | `set_history_buffer_size(200)`, `set_display_update_interval(1)`. The factor is relative to `SAVE-TIME`. |
-| Swapping unlike atoms | Line 32 has the fraction and flags in unlike-pair order. With two types, `0.1 1` specifies a 10% swap fraction. | `[ SWAP ] FRACT = 0.1` and `PAIRS = ALL`. Remove the section to disable swaps. | `set_swap_settings(0.0, 0)` disables swaps. Use `set_swap_settings(0.1, 1)` in free format. The fixed setter casts the fraction to an integer. Edit a fixed DAT for fractional rates and individual pair flags. |
-
-See [basic settings and complete DAT examples](docs/en/tutorial/input_editing.md) for precedence between Config and explicit settings and for editing multiple datasets, and [history and move examples](docs/en/tutorial/input_editing.md#history-swap-settings) for history and swaps.
-
-To enter the one-XRD example directly, put the count and experiment block on lines 10 through 18 of a fixed DAT. Include the run settings on the first nine lines and the constraint and history records from line 19 onward.
-
-```text
-0 0 1 0 ! GR, ND, XRD, EXAFS counts
-sample.xsq
-1 588
-1.0     ! Constant to subtract from observations
-0.05    ! SIGMA
-.false. ! Amplitude renormalization
-.true.  ! Constant background
-.false. ! Linear background
-.false. ! Quadratic background
-```
-
-In a free DAT, write the same dataset in `[ EXP ]`.
-
-```text
-[ EXP ]
-TYPE = XRD
-DATAFILE = sample.xsq
-POINT-RANGE = 1 588
-READ-COEFFS = 1
-CONST-SUBTRACT = 1.0
-SIGMA = 0.05
-RENORM = 0
-POLY-BACK-FLAGS = 1 0 0 0
-```
-
-To edit an existing one-XRD DAT in Python, open it with `rmc_dat.init()` and call `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`, and `set_sigma_factor(0.05)`.
-
-The [DAT editing guide](docs/en/tutorial/input_editing.md) covers experimental inputs, FNC, topology, constraints, and potentials with their Python equivalents.
 
 ### Partial scattering weights in X-ray data files
 

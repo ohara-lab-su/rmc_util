@@ -21,7 +21,7 @@ Column 1 contains q [Å⁻¹],
 column 2 contains the experimentally measured S(q),
 and columns 3 onward contain weighting factors.
 
-```math
+```{math}
 coeff_{ii} = \frac{c_i^2 \overline{b_i}^2}{\sum_{i} \sum_{j} c_i c_j \overline{b_i b_j}} \qquad , \qquad 
 coeff_{ij} = \frac{c_i c_j \overline{b_i b_j}}{\sum_{i} \sum_{j} c_i c_j \overline{b_i b_j}}
 ```

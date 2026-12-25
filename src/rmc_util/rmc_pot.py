@@ -230,6 +230,10 @@ class RmcPot:
                 return False
 
         ##################################################
+        # 実験データを使わない場合は CFG と DAT の確認で前処理を完了する。
+        if not any(self._rmc_dat.get_data_flags()):
+            return True
+
         # RmcPotDat から実験データのファイル名を取得(実験データ)
         exp_name = self._rmc_dat.get_exp_filename()
 

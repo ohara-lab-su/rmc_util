@@ -7,6 +7,21 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.18 (2026-12-25)
+
+- Expanded the dedicated API for fixed-format constraints, maximum moves and
+  Lennard-Jones parameters, and for adding experimental datasets in both DAT
+  formats.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Free-format DAT files can start without a template. Runs without experimental
+  datasets or automatic convergence skip reading experimental history.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Reorganized the English and Japanese manuals with nine examples from CCl₄ and
+  Ar inputs, a DAT API guide, and Packmol, VASP, and RMC–DFT walkthroughs. The
+  Pages build installs the package so Sphinx can generate the API reference from
+  source.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.17 (2026-12-24)
 
 - Read maximum move distances with `get_maximum_moves()` in either DAT

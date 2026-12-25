@@ -29,7 +29,7 @@ Python API and the deployed calculation and analysis scripts.
 
 The 0.2.1 wheel installs bilingual documentation, `example/test_reaxff_worker.py` and the patch and SHA-256 checksums under `share/rmc_util/reproduction/xreac/`. The documents and example are relative to `share/rmc_util/`, or to the unpacked source root for an sdist. These files are separate from the templates copied by `rmc_util install`. Follow the [xreac installation and recovery instructions](../xreac.md) to supply xreac 0.10.0 and the parameter file. To evaluate trials, run `make AGC=0` in the patched copy and set `rmc_bin` to `rmcp_xreac_agc.exe`. The table below describes the upstream build.
 
-<a id="rmc-pot-build-options"></a>
+(rmc-pot-build-options)=
 
 ## RMC_POT compile options
 
@@ -43,7 +43,7 @@ Unpack the Linux distribution sources for RMC_POT v2023.1 and run the appropriat
 
 In the supplied Makefile, passing an option with `=0` enables the feature. When changing options in the same `Source/` directory, run `make clean` first to remove the previous object files. To use the bundled launcher, set `rmc_bin` in `config.yml` to the path of the resulting executable.
 
-- **Non-periodic runs.** Check for `_NO_PERIODIC option is ON` at startup. Both fixed and free DAT formats are supported. [Radius and density settings](input.md#noper)
+- **Non-periodic runs.** Check for `_NO_PERIODIC option is ON` at startup. Both fixed and free DAT formats are supported. [Radius and density settings](input.md#noper-calculation)
 - **Qn / SNC runs.** Check for `_ADVANCED_GEOM_CONST option is ON` at startup. Use `[ SNC ]` in a free-format DAT or `set_qn_constraint()` in Python. This build also enables common-neighbor and bond-valence sum constraints. [SNC in DAT and Python](../tutorial/constraints.md#snc-dat)
 - **AENET runs.** Check for `AENET option is ON` at startup. The supplied Makefile uses `LIB_AENET` to link `libaenet.a`, `liblbfgsb.a`, the Fortran runtime, and BLAS. The v2023.1 AENET build requires `[ AENET ]`. [AENET in DAT and Python](../tutorial/constraints.md#aenet-dat)
 

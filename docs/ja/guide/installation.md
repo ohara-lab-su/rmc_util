@@ -28,7 +28,7 @@ python setup.py install
 
 0.2.1 の wheel は `share/rmc_util/` に日英の文書、`example/test_reaxff_worker.py`、`reproduction/xreac/` の差分と SHA-256 を配置します。ソース配布物では展開先の直下にあります。これらは `rmc_util install` の雛形とは別に使います。[xreac の導入と復元手順](../xreac.md) に従って xreac 0.10.0 と係数を用意します。試行時に評価する場合は、次の表の原版と区別して、差分を適用したコピーで `make AGC=0` を実行し、`rmcp_xreac_agc.exe` を `rmc_bin` に指定します。
 
-<a id="rmc-pot-build-options"></a>
+(rmc-pot-build-options)=
 
 ## RMC_POT のコンパイルオプション
 
@@ -42,7 +42,7 @@ Linux 用 RMC_POT v2023.1 の配布ソースを展開し、その `Source/` で�
 
 配布 Makefile ではオプションを `=0` 付きで指定すると機能が有効になります。同じ `Source/` で構成を切り替える場合は、先に `make clean` で旧オブジェクトを除去します。配布ランチャーを使う場合は、生成した実行ファイルのパスを `config.yml` の `rmc_bin` に設定します。
 
-- **非周期**では、起動時に `_NO_PERIODIC option is ON` を確認します。入力は固定・自由の両形式に対応します。 [球半径・数密度の設定](input.md#noper)
+- **非周期**では、起動時に `_NO_PERIODIC option is ON` を確認します。入力は固定・自由の両形式に対応します。 [球半径・数密度の設定](input.md#noper-calculation)
 - **Qn / SNC** では、起動時に `_ADVANCED_GEOM_CONST option is ON` を確認します。自由形式 DAT の `[ SNC ]` を使い、Python では `set_qn_constraint()` が対応します。このビルドは共通近接原子拘束と結合原子価和拘束も有効にします。 [SNC の DAT と Python](../tutorial/constraints.md#snc-dat)
 - **AENET** では、起動時に `AENET option is ON` を確認します。配布 Makefile の `LIB_AENET` で `libaenet.a`、`liblbfgsb.a`、Fortran ランタイムと BLAS を指定します。v2023.1 の AENET ビルドには `[ AENET ]` が必要です。 [AENET の DAT と Python](../tutorial/constraints.md#aenet-dat)
 

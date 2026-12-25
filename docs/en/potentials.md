@@ -42,6 +42,7 @@ Standard LJ and external tables are separate `NB-TYPE` choices. In v2023.1, tabu
 <a name="shik-zeolite"></a>
 
 (shik-zeolite)=
+(shik-zeolite)=
 ## Classical SHIK potential (fixed and free format)
 
 **Choose SHIK for oxide glasses or melts when no bond list is prescribed.** SHIK combines distance-dependent Buckingham and short-range repulsion terms with Wolf electrostatics. The bundled generator covers the four-element Na–Si–Al–O system. Crystalline zeolite frameworks and their pores require separate validation. [SHIK paper](https://doi.org/10.1063/1.5079663)
@@ -121,6 +122,7 @@ The papers and bundled examples reviewed here did not yield a peer-reviewed appl
 
 <a name="thomas-zeolite"></a>
 
+(thomas-zeolite)=
 (thomas-zeolite)=
 ## Classical Thomas force field (free format)
 

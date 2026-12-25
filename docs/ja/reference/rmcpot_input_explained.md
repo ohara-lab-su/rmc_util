@@ -21,7 +21,7 @@ Dataset measured at BL04B2
 2列目は実験で得られたS(q)値、
 3列目以降は重み因子を示しています。
 
-```math
+```{math}
 coeff_{ii} = \frac{c_i^2 \overline{b_i}^2}{\sum_{i} \sum_{j} c_i c_j \overline{b_i b_j}} \qquad , \qquad 
 coeff_{ij} = \frac{c_i c_j \overline{b_i b_j}}{\sum_{i} \sum_{j} c_i c_j \overline{b_i b_j}}
 ```

@@ -1,5 +1,8 @@
 # `rmc_util.rmc_pot_dat`
 
+用途、形式、呼び出し順は [DAT の用途別 API](dat_methods.md) を参照。
+
+
 ソース: `src/rmc_util/rmc_pot_dat.py`
 
 ## クラス `RmcPotDat`
@@ -37,13 +40,15 @@ Notes:
 初期化前はラッパーが保持する名前だけを変更する。初期化後は内部実装にも
 同じ名前を反映する。
 
-### `init(self, *, use_free_format: Optional[bool]=None, prefer_existing: bool=True)`
+### `init(self, *, use_free_format: Optional[bool]=None, prefer_existing: bool=True, use_template: bool=True)`
 
 *.dat を読み込むか、各形式クラスの初期値から新規作成する。
 
 Args:
     use_free_format: 明示する形式。既存 DAT と異なる場合は ValueError。
         None なら、既存の形式または新規作成時の既定形式を使う。
+    use_template: 自由形式の新規作成で既定のセクションと初期値を使用する。
+        False は必要な設定を明示して組み立てる場合に使う。
     prefer_existing: 新規計算では False を指定する。既存ファイルは
         .bak_init に退避し、指定形式の初期値で作り直す。
         True は既存 DAT を優先する。表ポテンシャルを指定する場合は

@@ -7,6 +7,16 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.18 (2026-12-25)
+
+- 固定形式の拘束・最大移動距離・LJ 入力と、固定・自由形式の実験データ追加を用途別 API で扱えるようにした。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 自由形式 DAT をテンプレートなしで新規作成できる。実験データも自動収束判定もない計算で、実験の履歴の読込みを省く。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 日英マニュアルを再構成し、実際の CCl₄・Ar 入力に基づく9例、DAT の用途別 API、Packmol・VASP・RMC–DFT
+  連携手順を追加した。Pages の Sphinx ビルドで配布パッケージを導入し、API をソースから生成する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.17 (2026-12-24)
 
 - 固定・自由 DAT の最大移動距離を `get_maximum_moves()` で取得できる。

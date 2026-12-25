@@ -927,6 +927,7 @@ class RmcPotDatTop:
                     molecules.append((tokens[0], int(tokens[1])))
 
         if self._path.suffix.lower() == ".top":
+            molecule_types.extend(self._validate_included_molecule_types())
             if system_count != 1:
                 raise ValueError("TOPには[system]が1つ必要です。")
             if not molecules:
@@ -936,6 +937,31 @@ class RmcPotDatTop:
                     raise ValueError("未定義のmolecule typeです: %s" % name)
                 if count < 1:
                     raise ValueError("molecule countは1以上です。")
+
+    def _validate_included_molecule_types(self) -> List[str]:
+        """TOP に含まれるローカル ITP の分子型を読む。"""
+        names = []
+        visited = {self._path.resolve()}
+        pending = [(self._path.parent, self._items)]
+        while pending:
+            parent, items = pending.pop()
+            for item in items:
+                if isinstance(item, TopologySection):
+                    if item.name == "moleculetype":
+                        for line in self._data_lines(item):
+                            names.append(self._tokens(line, keep_after_semicolon=True)[0])
+                    continue
+                fields = item.strip().split(maxsplit=1)
+                if len(fields) != 2 or fields[0] != "#include":
+                    continue
+                filename = fields[1].split(";", 1)[0].strip().strip('"<>')
+                path = (parent / filename).resolve()
+                if path in visited or not path.is_file():
+                    continue
+                visited.add(path)
+                include = RmcPotDatItp(str(path), auto_write=False, logger=self._logger)
+                pending.append((path.parent, include._items))
+        return names
 
     def _validate_local_indices(self, section: TopologySection, serials: set) -> None:
         """local indices を検証する。

@@ -1,5 +1,8 @@
 # `rmc_util.rmc_pot_dat`
 
+See [DAT methods by task](dat_methods.md) for formats, arguments and call order.
+
+
 Source: `src/rmc_util/rmc_pot_dat.py`
 
 ## Class `RmcPotDat`
@@ -38,13 +41,15 @@ Changes the configuration name used for reading and writing.
 Before initialization, changes only the name held by the wrapper. After initialization,
 propagates the same name to the internal implementation.
 
-### `init(self, *, use_free_format: Optional[bool]=None, prefer_existing: bool=True)`
+### `init(self, *, use_free_format: Optional[bool]=None, prefer_existing: bool=True, use_template: bool=True)`
 
 Reads a *.dat file or creates a new one from the initial values of the respective format class.
 
 Args:
     use_free_format: Explicit format. Raises ValueError if it conflicts with the existing DAT.
         None uses the existing format or the default for a new DAT.
+    use_template: Populate a new free DAT with default sections and values.
+        Set it to False to supply the needed settings explicitly.
     prefer_existing: Set False for a new calculation. It backs up any existing
         file to .bak_init and recreates it using the selected format's defaults.
         True prioritizes an existing DAT. A tabulated-potential continuation

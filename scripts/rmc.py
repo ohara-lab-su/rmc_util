@@ -45,7 +45,7 @@ if __name__ == "__main__":
     # 退避する場合は postprocess=True に切り替える。
     # 固定の退避先を使う場合は、未使用の場所を log_dir_rmc で指定する。
     try:
-        run_rmc(
+        run_ok = run_rmc(
             config=config,
             rmc_log=rmc_log,
             rmc_dat=rmc_dat,
@@ -56,6 +56,8 @@ if __name__ == "__main__":
             msg=msg,
             logger=logger,
         )
+        if not run_ok:
+            sys.exit(1)
     except KeyboardInterrupt:
         logger.warning("[rmc] Exit by Ctrl+C.")
         sys.exit(130)
