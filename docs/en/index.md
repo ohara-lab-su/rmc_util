@@ -13,18 +13,12 @@ In the current workflow, `rmc_dft` alternates RMC_POT and VASP, while `rmc_util`
 
 The coupled workflow is distributed as `rmc_dft`, and the VASP tools are available separately as `vasp_util`. [rmc_dft on PyPI](https://pypi.org/project/rmc-dft/) · [vasp_util on PyPI](https://pypi.org/project/vasp-util/) · [Ohara Lab software](https://ohara-lab-su.github.io/)
 
-Version 0.1.28 makes immediate and deferred DAT saving consistent across both formats. {ref}`DAT saving and call order <rmc-dat-save-order>`
+## Find your next step
 
-Version 0.1.27 defaults to CIF atom-site order for element blocks when converting to POSCAR. Use `--sort` for the previous alphabetical order. [Structure conversion commands](guide/installation.md#structure-conversion)
-
-[Structure conversion](guide/installation.md#structure-conversion) · {ref}`X-ray setup examples <xray-weights>` · [FNC setup](guide/constraints.md#fnc-dat-api) · [Non-periodic calculations](guide/input.md#noper-calculation)
-
-<!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
-
-**v0.2.4** selects how a compatible RMC_POT executable responds to a PuReMD QEq warning.
-[Compatible executables and setup](puremd.md)
-
-**v0.2.1** `rmc_util` now includes a periodic ReaxFF evaluator and persistent worker using xreac 0.10.0. We modified RMC_POT++ v2023.1 in C++ to create an rmc_util-compatible build that evaluates whole-cell energies during RMC trials. [xreac selection, implementation and reproduction](xreac.md)
+- [Start with worked inputs](tutorial/dat_cases.md) for fixed and free CCl₄ and Ar DAT files.
+- [Choose a DAT method](api/dat_methods.md) by task, format and call order.
+- [Connect the packages](guide/integrations.md) from Packmol through VASP and coupled RMC–DFT.
+- [Changelog](https://github.com/ohara-lab-su/rmc_util/blob/main/CHANGELOG.md)
 
 ```{toctree}
 :maxdepth: 2

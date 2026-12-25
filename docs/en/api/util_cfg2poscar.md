@@ -72,7 +72,7 @@ Return type annotation: `str`. Definition location: `cfg2poscar.py:92`.
 
 Return type annotation: `bool`. Definition location: `cfg2poscar.py:166`.
 
-<a id="cif2vasp"></a>
+(cif2vasp)=
 
 ## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None, *, sort_elements=False)`
 

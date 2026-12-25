@@ -2,90 +2,8 @@
 
 `RmcPotDat` provides a common Python interface for fixed-format and free-format `.dat` files.
 
-## Edit DAT files directly
-
-This example uses periodic SiO₂ and one XRD dataset. Place `sample.cfg`, `sample.xsq`, and either of the following versions of `sample.dat` in the working directory, then run `rmcp.exe sample`. The CFG type order is Si, O. After its count and title, the experimental file contains `Q, F(Q), c11, c12, c22`. This DAT uses points 1 through 588. Set the density, distances, and point range for your sample.
-
-### Fixed format
-
-The four counts on physical line 10 give GR, ND, XRD and EXAFS datasets. The next eight lines are the XRD block, followed by the constraint counts. This layout is for the standard build without extra fixed-format records. Include the thread count at the end.
-
-```text
-SiO2 XRD
-0.0665715652 ! Number density [atoms / Å^3]
-2.40 1.25 2.10 ! Cutoffs Si-Si, Si-O, O-O [Å]
-0.01 0.01 ! Maximum moves Si, O [Å]
-0.025 ! Radial bin width [Å]
-.false. ! MOVEOUT
-0 ! Configurations to collect
-5000 ! Progress interval [moves]
-15 1 ! Run time and save interval [min]
-0 0 1 0 ! GR, ND, XRD, EXAFS counts
-sample.xsq
-1 588 ! First and last data points
-1.0 ! Constant to subtract
-0.05 ! Sigma
-.false. ! Amplitude renormalization
-.true. ! Constant background
-.false. ! Linear background
-.false. ! Quadratic background
-0 ! COS constraints
-0 ! COORD constraints
-0 ! AVCOORD constraints
-0 ! Nonbonded potential off
-0 ! FNC / topology off
-0 ! Bin shift
-1 ! xmax factor
-1 ! Atoms per move
-200 ! History buffer
-10 ! History save multiplier
-0 ! Custom move off
-0 ! Histogram reload off
-5 ! Maximum atoms per grid cell
-0 0 ! Swap fraction and pair flag
-4 ! Threads
-```
-
-### Free format
-
-Set run parameters in `[ GENERAL ]` and describe the measurement in `[ EXP ]`.
-
-```text
-#003
-[ GENERAL ]
-TITLE = SiO2 XRD
-CHEMICAL-SYMBOLS = Si O
-NDENS = 0.0665715652
-CUT-OFF = 2.40 1.25 2.10
-MAX-MOVES = 0.01 0.01
-R-SPACING = 0.025
-MOVEOUT = 0
-PRINT-STEP = 5000
-RUN-TIME = 15
-SAVE-TIME = 1
-FNC-TYPE = NONE
-BIN-SHIFT = 0
-XMAX-FACTOR = 1
-HST-BUFFSIZE = 200
-HST-STEP-FACTOR = 10
-RELOAD = 0
-ATOMS-IN-GRIDCELL = 5
-THREADS = 4
-
-[ EXP ]
-TYPE = XRD
-DATAFILE = sample.xsq
-POINT-RANGE = 1 588
-CONST-SUBTRACT = 1.0
-SIGMA = 0.05
-READ-COEFFS = 1
-RENORM = 0
-POLY-BACK-FLAGS = 1 0 0 0
-```
-
-Use `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`, and `set_sigma_factor(0.05)` for the corresponding Python settings. For distance FNC, use switch 3 and `sample.fnc` in fixed format, `FNC-TYPE = MOVE_IN` in free format, or `set_fnc_switch(3)` in Python. For topology, use fixed switch 4, free-format `[ BPOT ]`, or `set_fnc_switch(4)`. [Input specification](../reference/rmcpot_input_explained.md)
-
-Free-format angle, coordination and SNC constraints use `[ COS ]`, `[ COORD ]`, and `[ SNC ]`, with `set_angle_constraint()`, `set_coord_constraint()`, and `set_qn_constraint()` in Python. For classical potentials, use free-format `[ NBPOT ]` and `set_lj_potential()` or `set_pair_potential()`. [Structural constraints](constraints.md) · [Potentials](../potentials.md)
+The [worked cases](dat_cases.md) show format selection and the Python
+settings that correspond to existing DAT inputs.
 
 ## Generate a DAT with Python
 
@@ -129,7 +47,7 @@ For complete parameter examples, including different atom-type counts and struct
 
 For a non-periodic sphere, see the [radius and density calculations](../guide/input.md#noper-calculation) and the [fixed DAT, free DAT, and Python mapping](../guide/input.md#noper-dat-python).
 
-<a id="xray-dat"></a>
+(xray-dat)=
 
 (xray-weights)=
 ## Use partial scattering weights from an X-ray data file
@@ -137,44 +55,6 @@ For a non-periodic sphere, see the [radius and density calculations](../guide/in
 For an X-ray F(Q) fit in RMC_POT v2023.1, put the point count on line 1, a title on line 2, and `Q [Å⁻¹]  observation  w11  w12 ...` on each subsequent line. For `t` atom types, there are `t(t+1)/2` weights per row. The order is `11, 12, 22` for two types and `11, 12, 13, 22, 23, 33` for three. Match the CFG type count and order to those used to prepare the weights. For example, a two-type file prepared in Ni, Fe order has weights for Ni–Ni, Ni–Fe, and Fe–Fe in that order.
 
 At each Q, RMC_POT calculates `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]`. It uses the supplied weights directly, without applying concentrations again, doubling mixed-type terms, or renormalizing. Ordinary normalized weights sum to 1 on each row. `SIGMA` controls the dataset's residual contribution. For ordinary χ², the sum of squared residuals is divided by `SIGMA²`. This file format has no field for a pointwise measurement uncertainty.
-
-### Edit a fixed DAT directly
-
-For one X-ray dataset in a standard build, start at physical line 10. Continue with the constraint and run records in the complete DAT. If there are preceding datasets, check the counts and the actual position of the X-ray block.
-
-```text
-0 0 1 0          ! GR, ND, XRD, EXAFS counts
-Ni3Fe1_08W.xsq
-1 1065          ! First and last points, 1-based and inclusive
-1.0             ! Constant to subtract from the observations
-0.01            ! Example SIGMA
-.false.         ! Amplitude renormalization
-.false.         ! Constant background
-.false.         ! Linear background
-.false.         ! Quadratic background
-```
-
-Fixed-format X-ray F(Q) always reads the weights from the experimental file. The fixed block has no coefficient-mode record.
-
-### Edit a free DAT directly
-
-Add the following to the target `[ EXP ]` in a `#003` file. Choose `SIGMA` for the data and constraints you are fitting. The value here is an example.
-
-```text
-[ EXP ]
-TYPE = XRD
-DATAFILE = Ni3Fe1_08W.xsq
-READ-COEFFS = 1
-POINT-RANGE = 1 1065
-CONST-SUBTRACT = 1.0
-SIGMA = 0.01
-RENORM = 0
-POLY-BACK-FLAGS = 0 0 0 0
-```
-
-When `READ-COEFFS` is omitted, `#002` reads file weights and `#003` calculates weights internally. Set `1` to read the file or `0` to calculate. For internal calculation, supply `CHEMICAL-SYMBOLS` in CFG type order under `[ GENERAL ]`. RMC_POT uses the type concentrations in the CFG and its atomic scattering factor table. With `0`, RMC_POT skips the right-hand columns of an F(Q) file, so two columns suffice. `FPRIME-INDEX_FPRIME` supplies a fixed anomalous dispersion correction for internal calculation and is incompatible with external F(Q) weights. In I(Q) mode, `READ-COEFFS = 1` expects unnormalized atomic scattering factors, one per type.
-
-The DAT selects how coefficients are obtained and supplies the chemical symbols. When calculation is selected, RMC_POT computes the coefficients at each Q during the run from atomic scattering factors and the CFG type concentrations.
 
 ### Use file weights with Python
 
@@ -231,7 +111,7 @@ Call `dat.set_calculated_xray_weights(False)` and `dat.write()` to return to the
 
 **Check a run.** Inspect the applied weights and shifted observations in `.expt`. For the same dataset and output time, take the rowwise dot product of the `.expt` weights with the `.pfq` partial values and compare it with the calculated total in `.fit`. Align Q and pair order, and allow for output rounding. See manual sections I.A (E2–E4), II.C, and II.E.3, and the v2023.1 `ExptsData.cpp`, `CalcData.cpp`, and `ChiSquared.cpp` implementations.
 
-<a id="fnc-top-settings"></a>
+(fnc-top-settings)=
 
 ## Switch between distance FNC and TOP
 

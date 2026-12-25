@@ -36,7 +36,7 @@ Python setters save immediately with the default `auto_write=True`. Use `auto_wr
 
 Use the non-periodic executable from the [build guide](installation.md#rmc-pot-build-options) for spherical samples. To run it directly, use `rmcp_nop.exe sample`.
 
-<a id="noper-calculation"></a>
+(noper-calculation)=
 
 ### Radius and number-density calculation examples
 
@@ -65,7 +65,7 @@ The sphere is centered at `(0, 0, 0)` in reduced CFG coordinates. With `RECENTRE
 
 For zero bin shift, choose an integer `R / Δr`. With a fractional bin shift, match it to the fractional part of `R / Δr`. The executable can adjust the bin width when these values disagree. For example, a 25 Å radius and a 0.1 Å bin width with zero shift give 250 bins. Equation E31 in the manual includes the bin width. In v2023.1, the full box length is set to `4R`. CFG coordinates are expressed in units of the half-box length, so a change in box size affects interatomic distances in Å before coordinate scaling. For the first run, check the effective radius, box size, bin width, and any changes to the configuration in the log. Verify the non-periodic startup banner and normal termination separately.
 
-<a id="noper-dat-python"></a>
+(noper-dat-python)=
 
 ### Radius and density in fixed DAT, free DAT, and Python
 

@@ -24,7 +24,7 @@ FNC preserves molecular connectivity by restricting distances between pairs iden
 
 In free-format `*.dat`, `FNC-TYPE` uses `NONE`, `NORMAL`, `ADJUST`, or `MOVE_IN`. If an older Python version saved `MOVE-IN`, call `set_fnc_switch(3)` to write the spelling used by v2023.1. See the [FNC API](../api/rmc_pot_dat_fnc.md) for RMC_UTIL file operations.
 
-<a id="fnc-dat-api"></a>
+(fnc-dat-api)=
 
 ### Shared Python API for fixed and free DAT
 

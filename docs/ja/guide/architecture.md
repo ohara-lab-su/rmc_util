@@ -1,6 +1,6 @@
 # ソフトウェア構成と責務
 
-<a id="rmc-dft-design"></a>
+(rmc-dft-design)=
 
 ## RMC–DFT の目的と設計
 

@@ -29,6 +29,17 @@ RMC_POT 用 FNC ファイルの生成に対応しています。
 
 <!-- modified by Kengo NAKADA (kengo.nakada@gmail.com) -->
 
+## 目的から探す
+
+| 目的 | 作業手順 |
+| --- | --- |
+| 既存 DAT を Python で書き換える | [CCl₄・Ar の9例](docs/ja/tutorial/dat_cases.md) |
+| 固定・自由形式のメソッドを選ぶ | [引数・設定順・形式差](docs/ja/api/dat_methods.md) |
+| Packmol・VASP・RMC–DFT とつなぐ | [連携手順とコード](docs/ja/guide/integrations.md) |
+| クラスと全シグネチャを引く | [手動 API 解説と Sphinx API](docs/ja/api/index.md) |
+| リリースの変更内容を調べる | [変更履歴](CHANGELOG.ja.md) |
+
+
 ## インストール
 
 Python 3.10 以上では、PyPI で公開されているパッケージを次のコマンドでインストールできます。
@@ -396,70 +407,12 @@ rmc_dat.write()
 自由形式の汎用キー・セクション操作は形式別クラスの内部処理です。
 旧名の一覧は [変更履歴](CHANGELOG.ja.md) を参照してください。
 
-### DAT を直接編集する
+### 入力ファイルを Python の設定に移す
 
-固定形式の物理行は、以下では配布版の X 線1件の入力を基準にします。実験データや拘束の件数を変更すると後続の行が移動します。自由形式では先頭に `#003` を置き、下表のセクションに値を書きます。
+固定入力の点番号・係数・FNC、自由入力の Q 範囲や最小構成を、
+[同じ試料の Python 実例](docs/ja/tutorial/dat_cases.md) で比較できます。
+変換時は CFG の型順、実験ファイル、係数と拘束を対応付けてから専用メソッドを選びます。
 
-配布版 `rmc_init.py` のコメント例は、条件ごとに有効な呼び出しを選んで使います。FeSiB、Li₃PO₄、SiO₂、ゼオライト、LiSPC を切り替える場合は、表題、数密度、cutoff のペア順、移動幅の型順、実験ファイルと使用点範囲を一組として置き換えます。試行条件の異なる同じ setter を複数有効にすると、後の呼び出しがその値を書き換えます。自由形式では元素記号も CFG 型順に設定します。
-
-| 選ぶ例 | `rmc_init.py` で変更する箇所 |
-| --- | --- |
-| 新規作成・既存 DAT の利用 | 新規は `init(use_free_format=..., prefer_existing=False)` を使います。既存を使う場合は先頭の `init()` と `return True` の例を有効にし、編集する setter はその間に置きます。`auto_write=False` の場合は `write()` もその間に置きます。 |
-| X 線重み付きファイル | `set_exp_filename()` と `set_exp_range()` を組で指定し、右列の利用を `set_xray_weights()`、自由形式での計算を `set_calculated_xray_weights(True)` で選びます。減算定数と背景補正は X 線の表に従います。 |
-| 非周期 | 周期用の `set_density()` と `set_r_spacing(0.025)` を外し、非周期の半径・ビン幅・シフト・xmax の例を有効にします。FNC・TOP・ポテンシャルを外します。 |
-| 距離 FNC または TOP | `set_fnc_switch(3)` または `set_fnc_switch(4)` を選びます。距離範囲の変更例 `set_fnc_distance_ranges()` は距離 FNC を選んだ場合に使います。 |
-| SHIK | 固定・自由形式で SHIK の設定を有効にします。 |
-| AENET、Thomas、PuReMD | 自由形式で対象のブロックを一つ選びます。 |
-| 角度・配位数・Qn / SNC | 自由形式で対象の呼び出しを選び、同じ制約種別の別設定には異なる `index` を使います。固定形式の角度・配位数は下の物理レコードを直接編集します。 |
-
-| 設定 | 固定 DAT | 自由 DAT | Python |
-| --- | --- | --- | --- |
-| 表題・原子型 | 1行目に表題。元素記号欄はない。 | `[ GENERAL ] TITLE`、`CHEMICAL-SYMBOLS = Si O` | `set_comment("SiO2 sample")`、自由で `set_element_info(["Si", "O"])`。元素の順序は CFG の型順。 |
-| 数密度 [原子/Å³] | 2行目 | `[ GENERAL ] NDENS` | `set_density(0.0665715652)` |
-| cutoff・最大移動幅 [Å] | 3行目に上三角ペア順の cutoff、4行目に型順の最大幅 | `[ GENERAL ] CUT-OFF`、`MAX-MOVES` | `set_cutoffs([2.40, 1.25, 2.10])` は Si–Si、Si–O、O–O。`set_maximum_moves([0.01, 0.01])` は Si、O。 |
-| 動径ビン幅・シフト・xmax | 5・24・25行目 | `[ GENERAL ] R-SPACING`、`BIN-SHIFT`、`XMAX-FACTOR` | `set_r_spacing(0.025)`、`set_initial_bin_shift(0)`、`set_xmax_used(1.0)`。ビン幅は Å。非周期例は下記。 |
-| cutoff 違反から離れる移動 | 6行目 `.true.` または `.false.` | `[ GENERAL ] MOVEOUT = 1` または `0` | `set_moveout_option(True)` は近すぎる対が離れる方向の移動を許す設定。 |
-| 実行時間・保存間隔 [分] | 9行目 `15 1` | `[ GENERAL ] RUN-TIME = 15`、`SAVE-TIME = 1` | `set_time_and_save(15, 1)` |
-| データ種別 | 10行目 `0 0 1 0`（GR、ND、XRD、EXAFS の件数）と実験ブロック | 実験ごとに `[ EXP ]` と `TYPE = XRD` など | `set_data_flags([0, 0, 1, 0])`。固定は件数行だけを変更。自由は選択した種別の先頭1件ずつを残す。 |
-| 実験ファイル・範囲 | 標準 X 線1件では11・12行目 | `[ EXP ] DATAFILE`、`POINT-RANGE` | `set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`。点番号は1始まりで両端を含む。 |
-| 実験値から引く定数・残差の重み | 13行目に定数、14行目に σ | `[ EXP ] CONST-SUBTRACT`、`SIGMA` | `set_scale_factor(1.0)` は定数の減算。`set_sigma_factor(0.05)` は実験残差の重みを指定する。 |
-| 1回の移動で動かす原子数 | 26行目 `1` | 通常の1原子移動では設定なし。カスタム移動は `[ CUSTMOVE ] NMOVED-ATOMS` | `set_num_atoms_per_move(1)`。通常の自由 DAT でカスタム移動を追加しない。 |
-| 履歴のバッファ・保存倍率 | 27・28行目 | `[ GENERAL ] HST_BUFFSIZE`、`HST-STEP-FACTOR` | `set_history_buffer_size(200)`、`set_display_update_interval(1)`。保存倍率は `SAVE-TIME` に対する倍率。 |
-| 異種原子の交換 | 32行目に交換割合と異種ペア順の許可フラグ。例 `0.1 1` は2型で交換を10%指定。 | `[ SWAP ] FRACT = 0.1`、`PAIRS = ALL`。オフはセクションを外す。 | `set_swap_settings(0.0, 0)` で無効。`set_swap_settings(0.1, 1)` は自由で使う。現行の固定 setter は割合を整数化するため、小数の割合とペア別指定は固定 DAT を直接編集。 |
-
-全体の DAT 例、Config と明示設定の優先順位、複数データセットを編集するときの注意は [基本設定と DAT 全体例](docs/ja/tutorial/input_editing.md)、履歴と交換は [履歴・移動の設定例](docs/ja/tutorial/input_editing.md#history-swap-settings) を参照してください。
-
-上の X 線1件を手書きする場合、固定 DAT の10〜18行目に件数と実験ブロックを置きます。先頭9行の計算条件と、19行目以降に続く拘束・履歴などの行も揃えます。
-
-```text
-0 0 1 0 ! GR, ND, XRD, EXAFS の件数
-sample.xsq
-1 588
-1.0     ! 実験値から引く定数
-0.05    ! SIGMA
-.false. ! 振幅の再規格化
-.true.  ! 定数背景
-.false. ! 一次背景
-.false. ! 二次背景
-```
-
-自由 DAT では同じデータを `[ EXP ]` に指定します。
-
-```text
-[ EXP ]
-TYPE = XRD
-DATAFILE = sample.xsq
-POINT-RANGE = 1 588
-READ-COEFFS = 1
-CONST-SUBTRACT = 1.0
-SIGMA = 0.05
-RENORM = 0
-POLY-BACK-FLAGS = 1 0 0 0
-```
-
-Python で既存の XRD 1件を編集する場合は `rmc_dat.init()` で開き、`set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`、`set_sigma_factor(0.05)` を呼びます。
-
-実験データ、FNC、トポロジー、構造拘束、ポテンシャルの書き方と対応する Python API は [DAT 編集のガイド](docs/ja/tutorial/input_editing.md) を参照してください。
 
 ### X 線データの右列にある部分散乱重み
 

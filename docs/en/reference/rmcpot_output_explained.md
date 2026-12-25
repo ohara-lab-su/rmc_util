@@ -51,8 +51,8 @@ Meaning of the principal columns
 
 
 From line 13 onward, the calculated and experimental F(Q) values are listed against Q.
-```math
-F(Q) = S(Q) - 1 
+```{math}
+F(Q) = S(Q) - 1
 ```
 Note that the F(Q) used here is the commonly displayed structure factor S(Q) minus one.
 When plotting the results, use

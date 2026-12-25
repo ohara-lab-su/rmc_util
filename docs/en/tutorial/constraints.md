@@ -4,7 +4,7 @@ Prepare any FNC/topology files required by the structural model. The `RmcPot.che
 
 See the [RmcPot API](../api/rmc_pot.md) and the [input format reference](../reference/rmcpot_input_explained.md).
 
-<a id="snc-dat"></a>
+(snc-dat)=
 
 ## SNC / Qn: network connectivity
 
@@ -75,7 +75,7 @@ rmc_dat.set_qn_constraint(
 
 To exclude Al–O–Al connectivity from the second-neighbor candidates, use `second_neighbors=[(1, 1.40, 1.90)]` for the Al-centered SNC. This selects allowed second-neighbor species; it does not fix individual atom indices as FNC does. See RMC_POT manual I.O.2 and free-format `[ SNC ]`.
 
-<a id="aenet-dat"></a>
+(aenet-dat)=
 
 (ann-input)=
 ## ANN potential (free format)

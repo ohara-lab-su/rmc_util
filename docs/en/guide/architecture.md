@@ -1,6 +1,6 @@
 # Software Architecture and Responsibilities
 
-<a id="rmc-dft-design"></a>
+(rmc-dft-design)=
 
 ## RMC–DFT goals and design
 

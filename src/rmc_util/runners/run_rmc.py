@@ -127,6 +127,11 @@ def run_rmc(
             logger.error("**Error**: RMC_POT execution failed.")
             return False
 
+        # 実験のない計算の履歴には、実験系列の χ² 列がない。
+        if not auto_converge and not any(rmc_dat.get_data_flags()):
+            logger.info("[rmc] END of RMC")
+            return True
+
         # インスタンス生成時にログ読み込みする
         hst = RmcPotHst(cfg_name=f"{config.cfg_name}")  # sample.cfg → sample.hst
 

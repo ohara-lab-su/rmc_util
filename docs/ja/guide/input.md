@@ -36,7 +36,7 @@ Python の setter は既定の `auto_write=True` で即時保存します。最�
 
 非周期の球状試料には、[ビルドガイド](installation.md#rmc-pot-build-options)で選んだ非周期版を使います。直接実行する場合は `rmcp_nop.exe sample` を使います。
 
-<a id="noper-calculation"></a>
+(noper-calculation)=
 
 ### 半径と数密度の計算例
 
@@ -65,7 +65,7 @@ Python の setter は既定の `auto_write=True` で即時保存します。最�
 
 ビンシフトが0なら `R / Δr` を整数にします。シフトを使う場合は `R / Δr` の小数部分をシフトと揃えます。揃っていない場合は本体がビン幅を補正します。たとえば半径25 Å、ビン幅0.1 Å、シフト0なら250ビンです。マニュアル I.R の式 E31 はビン幅を含みますが、v2023.1 は全箱長を `4R` に揃えます。CFG の換算座標は半箱長を単位とするため、箱寸法が変わると、座標補正前の原子間距離 [Å] も変わります。初回はログで有効な半径、箱寸法、ビン幅と配置変更の有無を確認し、開始時の非周期バナーと正常終了を別々に確認します。
 
-<a id="noper-dat-python"></a>
+(noper-dat-python)=
 
 ### 半径・数密度の固定 DAT・自由 DAT・Python の対応
 

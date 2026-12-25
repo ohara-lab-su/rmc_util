@@ -24,7 +24,7 @@ FNC は原子番号で定義した近接原子の組について、距離が許�
 
 自由形式 `*.dat` の `FNC-TYPE` は `NONE`、`NORMAL`、`ADJUST`、`MOVE_IN` を使います。旧版の Python が保存した `MOVE-IN` を含む DAT は、`set_fnc_switch(3)` で v2023.1 用の表記に更新できます。RMC_UTIL 側の FNC ファイル操作は [API](../api/rmc_pot_dat_fnc.md) を参照してください。
 
-<a id="fnc-dat-api"></a>
+(fnc-dat-api)=
 
 ### 固定・自由形式に共通の Python API
 

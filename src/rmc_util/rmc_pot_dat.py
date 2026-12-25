@@ -109,6 +109,7 @@ class RmcPotDat:
         *,
         use_free_format: Optional[bool] = None,
         prefer_existing: bool = True,
+        use_template: bool = True,
     ) -> None:
         """*.dat を読み込むか、各形式クラスの初期値から新規作成する。
 
@@ -119,6 +120,8 @@ class RmcPotDat:
                 自由形式の表ポテンシャルを登録するときは、True で保存済みの
                 表設定と参照ファイルが必要。False の場合は既存ファイルを
                 バックアップし、指定形式の初期値で作り直す。
+            use_template: 自由形式を新規生成する際に既定の設定を格納する。
+                False は設定項目を持たない自由形式 DAT を準備する。
 
         Notes:
             Config は新規 DAT の初期値として使う。既存 DAT は読み込んだ値を保持し、
@@ -175,8 +178,13 @@ class RmcPotDat:
                 auto_write=self._auto_write,
                 prefer_existing=prefer_existing,
                 _create_new=not prefer_existing,
+                _use_template=use_template,
             )
         else:
+            if not use_template:
+                self._logger.warning(
+                    f"[rmc_pot_dat] The fixed format requires its initial records: {target_path}"
+                )
             self._impl = RmcPotDatFixed(
                 config=self._config,
                 logger=self._logger,

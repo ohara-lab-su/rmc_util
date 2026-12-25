@@ -445,8 +445,8 @@ class RmcPotDatFixed:
         自由形式と同じ起動スクリプトから呼ばれた場合に、黙って無視せず
         固定形式では非対応であることを明示する互換メソッド。
         """
-        self._logger.error(
-            "[rmc_pot_dat_fixed] 固定形式には CHEMICAL-SYMBOLS に対応する欄がありません"
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] CHEMICAL-SYMBOLS requires a free-format DAT."
         )
         return False
 
@@ -711,7 +711,8 @@ class RmcPotDatFixed:
         """5 行目 r spacing を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_r_spacing = {dr}")
         self._config.rmc_r_spacing = float(dr)
-        self._set_line(5, dr, auto_write=auto_write)
+        tokens = self._get_line(5).split()
+        self._set_line(5, self._fixed_mixed_record([dr, *tokens[1:]]), auto_write=auto_write)
 
     def get_moveout_option(self) -> bool:
         """
@@ -872,7 +873,25 @@ class RmcPotDatFixed:
         if num_config < 0:
             raise ValueError(f"num_config は 0 以上を指定してください: {num_config}")
 
-        self._set_line(7, str(int(num_config)), auto_write=auto_write)
+        values = self._get_line(7).split()
+        self._set_line(7, [str(int(num_config)), *values[1:]], auto_write=auto_write)
+
+    def set_collection_step_factor(
+        self, factor: int, *, auto_write: Optional[bool] = None
+    ) -> None:
+        """途中保存の何回ごとに配置を収集するかを設定する。"""
+        if type(factor) is not int or factor < 0:
+            raise ValueError("配置の収集間隔は 0 以上の整数で指定してください。")
+        self._set_line(7, [self.get_num_config_to_collect(), factor], auto_write=auto_write)
+
+    def set_moveout_fraction(
+        self, fraction: float, *, auto_write: Optional[bool] = None
+    ) -> bool:
+        """固定形式で指定できない移動候補の割合について警告する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] TOOCLOSE-FRACTION requires a free-format DAT."
+        )
+        return False
 
     def get_print_interval(self) -> int:
         """
@@ -979,6 +998,13 @@ class RmcPotDatFixed:
             raise ValueError(f"9 行目に数値以外の値があります: {toks!r}") from exc
 
     # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_run_time(
+        self, time_limit_min: float, *, auto_write: Optional[bool] = None
+    ) -> None:
+        """実行時間 [分] を設定し、既存の保存間隔を維持する。"""
+        _, save_interval = self.get_time_and_save()
+        self.set_time_and_save(time_limit_min, save_interval, auto_write=auto_write)
+
     def set_time_and_save(
         self,
         time_limit_min: float,
@@ -1078,13 +1104,15 @@ class RmcPotDatFixed:
         self,
         flags: Sequence[int],
         *,
+        partial_coeffs: Optional[Sequence[float]] = None,
         auto_write: Optional[bool] = None,
-    ) -> None:
+    ) -> Optional[bool]:
         """固定形式 DAT の10行目に各種実験データの件数を設定する。
 
         g(r)、中性子 S(Q)、X 線 F(Q)、EXAFS χ(k) の順に指定する。
         たとえば (0, 0, 1, 0) は X 線 F(Q) のみを比較対象にする。
-        件数行だけを書き換えるため、対応する実験ブロックの挿入・削除は呼び出し側で行う。
+        部分係数を指定すると、標準 XRD 1 件を ND 1 件に切り替えるか、
+        既存の ND 1 件の係数を更新する。省略時は件数欄を更新する。
 
         Args:
             flags: データ種ごとの0（なし）または1（1件）を指定した4要素の列。
@@ -1103,8 +1131,41 @@ class RmcPotDatFixed:
             raise ValueError(f"flags には 0 または 1 のみ指定可能です: {values!r}")
 
         self._logger.info(f"[rmc_pot_dat] flags: {values!r}")
+        if partial_coeffs is not None:
+            coeffs = [float(value) for value in partial_coeffs]
+            if not coeffs or not all(isfinite(value) for value in coeffs):
+                raise ValueError("部分散乱係数には有限な数値列を指定してください。")
+            current = self.get_data_flags()
+            if values != [0, 1, 0, 0] or current not in ((0, 0, 1, 0), (0, 1, 0, 0)):
+                self._logger.warning(
+                    "[rmc_pot_dat_fixed] ND coefficients require a single XRD or ND record."
+                )
+                return False
+            if current == (0, 0, 1, 0):
+                float(self._get_line(14).split()[0])
+                self._insert_line(
+                    14,
+                    coeffs,
+                    comment="partial coefficients",
+                    auto_write=False,
+                )
+            else:
+                self.set_partial_coeffs(coeffs, auto_write=False)
+        current = self.get_data_flags()
+        if values == [0, 0, 0, 0]:
+            if current not in ((0, 0, 0, 0), (0, 0, 1, 0)):
+                raise ValueError("固定形式の実験レコードを安全に除去できません。")
+            if current == (0, 0, 1, 0):
+                del self._lines[10:18]
+            self._config.rmc_data_flags = values
+            self._set_line(10, values, auto_write=auto_write)
+            return None
         self._config.rmc_data_flags = values
-        self._set_line(10, [str(v) for v in values], auto_write=auto_write)
+        tokens = self._get_line(10).split()
+        self._set_line(10, [str(v) for v in values] + tokens[4:], auto_write=auto_write)
+        if partial_coeffs is not None:
+            return True
+        return None
 
     def get_exp_filename(self, *, exp_index: int = 0) -> str:
         """
@@ -1304,6 +1365,123 @@ class RmcPotDatFixed:
         self._config.rmc_exp_range = (int(start), int(end))
         self._set_line(12, f"{int(start)} {int(end)}", auto_write=auto_write)
 
+    def set_exp_q_range(
+        self,
+        start: float,
+        end: float,
+        *,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """固定形式では点番号で使用範囲を指定する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] Q-RANGE requires a free-format DAT. "
+            "Use set_exp_range() to select points in a fixed-format DAT."
+        )
+        return False
+
+    def _single_nd_record_offset(self) -> int:
+        """標準 ND 1 件の追加係数行による後続レコードのずれを返す。"""
+        if self.get_data_flags() == (0, 1, 0, 0):
+            return 1
+        return 0
+
+    def set_exp_r_spacing(
+        self,
+        spacing: float,
+        *,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """実験レコード固有の動径ビン幅 [Å] を設定する。 固定形式の制約はログに表示する。"""
+        if exp_index != 0 or self.get_data_flags() != (0, 1, 0, 0):
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] Per-experiment spacing requires a single ND record."
+            )
+            return False
+        if not isfinite(spacing) or spacing <= 0:
+            raise ValueError("動径ビン幅は有限な正数で指定してください。")
+        points = self._get_line(12).split()
+        self._set_line(12, points[:2] + [self._fmt_number(spacing)], auto_write=auto_write)
+        return True
+
+    def set_exp_rfactor(
+        self,
+        enabled: bool,
+        *,
+        exp_index: int = 0,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """実験データの残差の評価に R-factor を使うか指定する。 固定形式の制約はログに表示する。"""
+        if exp_index != 0 or self.get_data_flags() not in ((0, 1, 0, 0), (0, 0, 1, 0)):
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] R-factor requires a single ND or XRD record."
+            )
+            return False
+        line = 14 + self._single_nd_record_offset()
+        values = self._get_line(line).split()
+        self._set_line(line, [values[0], self._to_bool_token(enabled)], auto_write=auto_write)
+        return True
+
+    def set_nonlinear_fit(
+        self,
+        *,
+        damping: float,
+        damping_factor: float,
+        failure_limit: int,
+        max_iterations: int,
+        tolerance: float,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """非線形最小二乗法の減衰係数と停止条件を設定する。 固定形式の制約はログに表示する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] set_nonlinear_fit requires a free-format DAT."
+        )
+        return False
+
+    def set_spectral_update_intervals(
+        self,
+        *,
+        exafs_shift: int,
+        iq_background: int,
+        axs_shift: int,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """EXAFS、I(Q)、AXS の補正を更新する試行間隔を設定する。 固定形式の制約はログに表示する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] set_spectral_update_intervals requires a free-format DAT."
+        )
+        return False
+
+    def set_output_options(
+        self,
+        *,
+        debug: Optional[bool] = None,
+        write_log: Optional[bool] = None,
+        log_nonlinear_steps: Optional[bool] = None,
+        write_exafs_coefficients: Optional[bool] = None,
+        create_legacy_out: Optional[bool] = None,
+        average_partial_pcf: Optional[bool] = None,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """指定したログ・出力項目の有効化と無効化を設定する。 固定形式の制約はログに表示する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] set_output_options requires a free-format DAT."
+        )
+        return False
+
+    def set_r_switch_power(
+        self,
+        power: int,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """対応ビルドで g(r) 補正に使う r の指数を設定する。 固定形式の制約はログに表示する。"""
+        self._logger.warning(
+            "[rmc_pot_dat_fixed] set_r_switch_power requires a free-format DAT."
+        )
+        return False
+
     def get_scale_factor(self) -> float:
         """標準の X 線1件の配置で、物理13行目の実験値から引く定数を返す。"""
         return float(self._get_line(13).split()[0])
@@ -1326,7 +1504,7 @@ class RmcPotDatFixed:
 
     def get_sigma_factor(self) -> float:
         """
-        14 行目（standard deviation / temperature factor）を取得する。
+        標準の X 線または先頭の中性子実験の標準偏差を取得する。
 
         Notes:
             - メトロポリス法で使用する標準偏差 σ（温度因子）を表す。
@@ -1338,7 +1516,11 @@ class RmcPotDatFixed:
             float: 標準偏差（σ）。
         """
         try:
-            toks = self._get_line(14).split()
+            line = 14
+            gr_count, nd_count, _, _ = self.get_data_flags()
+            if not gr_count and nd_count:
+                line = 15
+            toks = self._get_line(line).split()
             if toks:
                 return float(toks[0])
         except (IndexError, ValueError):
@@ -1349,31 +1531,76 @@ class RmcPotDatFixed:
 
         raise ValueError(
             "sigma factor が未設定です。"
-            " .dat の 14 行目にもなく、config.rmc_sigma_factor も None です。"
+            " .dat の実験レコードにもなく、config.rmc_sigma_factor も None です。"
         )
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_partial_coeffs(
+        self,
+        coefficients: Sequence[float],
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """先頭の実験に CFG の部分対順で定数散乱係数を設定する。"""
+        values = [float(value) for value in coefficients]
+        if not values or not all(isfinite(value) for value in values):
+            raise ValueError("部分散乱係数には有限な数値列を指定してください。")
+        gr_count, nd_count, _, _ = self.get_data_flags()
+        if gr_count or not nd_count:
+            raise ValueError("先頭の実験に既存の ND レコードが必要です。")
+        line = 14
+        # 既存ブロックの sigma を確認してから係数レコードを更新する。
+        float(self._get_line(line + 1).split()[0])
+        self._set_line(line, values, auto_write=auto_write)
 
     def set_sigma_factor(
         self,
         sigma: float,
         *,
+        sigma_mode: str = "normal",
         auto_write: Optional[bool] = None,
-    ) -> None:
-        """
-        X 線1件の配布テンプレートの14行目に標準偏差を設定する。
-
-        Args:
-            sigma (float): 標準偏差（σ）。
-            auto_write (bool | None): True で即時保存。
-        """
-        self._config.rmc_sigma_factor = float(sigma)
-        self._set_line(14, self._fmt_number(sigma), auto_write=auto_write)
+    ) -> Optional[bool]:
+        """先頭の標準 XRD または ND の重みと基準系列を設定する。"""
+        mode = sigma_mode.strip().lower()
+        if mode not in ("normal", "master", "scalable"):
+            raise ValueError(f"不明な sigma_mode: {sigma_mode}")
+        flags = self.get_data_flags()
+        single_record = flags in ((0, 0, 1, 0), (0, 1, 0, 0))
+        if mode != "normal" and not single_record:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] This sigma mode requires a single XRD or ND record."
+            )
+            return False
+        weight = float(sigma)
+        if mode == "master":
+            weight = abs(weight)
+        elif mode == "scalable":
+            weight = -abs(weight)
+        line = 14
+        if not flags[0] and flags[1]:
+            line = 15
+        current = self._get_line(line).split()
+        if line == 15:
+            float(current[0])
+        header = self._get_line(10).split()
+        if mode == "master":
+            self._set_line(10, header[:4] + ["1"], auto_write=False)
+        elif single_record and header[4:5] == ["1"]:
+            self._set_line(10, header[:4] + ["-1"], auto_write=False)
+        self._config.rmc_sigma_factor = weight
+        self._set_line(
+            line,
+            [self._fmt_number(weight), *current[1:]],
+            auto_write=auto_write,
+        )
+        return None
 
     def get_amplitude_scaling(self) -> bool:
-        """標準の X 線1件の DAT で実験曲線の振幅倍率のフィットが有効か返す。
+        """標準 XRD・ND で実験曲線の振幅倍率のフィットが有効か返す。
 
-        物理15行目の先頭値を読む。
+        振幅レコードの先頭値を読む。
         """
-        tokens = self._get_line(15).lower().split(maxsplit=1)
+        tokens = self._get_line(15 + self._single_nd_record_offset()).lower().split(maxsplit=1)
         if not tokens:
             return False
         return tokens[0] == "1" or tokens[0].startswith(".t")
@@ -1386,7 +1613,7 @@ class RmcPotDatFixed:
     ) -> bool:
         """RMC_POT が実験曲線全体に掛ける振幅倍率をフィットするか設定する。
 
-        標準の X 線1件の DAT の物理15行目を更新する。
+        標準 XRD・ND の振幅レコードを更新する。
         同じ行に三次背景項の使用指定がある場合は保持する。
 
         Args:
@@ -1396,22 +1623,24 @@ class RmcPotDatFixed:
         Returns:
             設定を更新した場合は True。
         """
-        tokens = self._get_line(15).split(maxsplit=1)
+        tokens = self._get_line(15 + self._single_nd_record_offset()).split(maxsplit=1)
         flag = self._to_bool_token(value)
         if len(tokens) == 2:
             flag = f"{flag} {tokens[1]}"
-        self._set_line(15, flag, auto_write=auto_write)
+        line = 15 + self._single_nd_record_offset()
+        self._set_line(line, flag, auto_write=auto_write)
         return True
 
     get_renorm = get_amplitude_scaling
     set_renorm = set_amplitude_scaling
 
     def get_constant_background(self) -> bool:
-        """標準の X 線1件の DAT で物理16行目の定数背景補正が有効か返す。
+        """標準 XRD・ND の定数背景補正が有効か返す。
 
         旧名 ``get_flag_16()`` は固定形式 DAT の物理16行目に由来する。
         """
-        return self._get_line(16).strip().lower().startswith(".t")
+        line = 16 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_constant_background(
         self,
@@ -1423,15 +1652,17 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
         """
-        self._set_line(16, self._to_bool_token(value), auto_write=auto_write)
+        line = 16 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
         return True
 
     def get_linear_background(self) -> bool:
-        """標準の X 線1件の DAT で物理17行目の一次背景補正が有効か返す。
+        """標準 XRD・ND の一次背景補正が有効か返す。
 
         旧名 ``get_flag_17()`` は固定形式 DAT の物理17行目に由来する。
         """
-        return self._get_line(17).strip().lower().startswith(".t")
+        line = 17 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_linear_background(
         self,
@@ -1443,15 +1674,17 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
         """
-        self._set_line(17, self._to_bool_token(value), auto_write=auto_write)
+        line = 17 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
         return True
 
     def get_quadratic_background(self) -> bool:
-        """標準の X 線1件の DAT で物理18行目の二次背景補正が有効か返す。
+        """標準 XRD・ND の二次背景補正が有効か返す。
 
         旧名 ``get_flag_18()`` は固定形式 DAT の物理18行目に由来する。
         """
-        return self._get_line(18).strip().lower().startswith(".t")
+        line = 18 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_quadratic_background(
         self,
@@ -1463,80 +1696,222 @@ class RmcPotDatFixed:
 
         旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
         """
-        self._set_line(18, self._to_bool_token(value), auto_write=auto_write)
+        line = 18 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
         return True
 
-    def get_angle_constraint_count(self) -> int:
-        """
-        19 行目（number of cos. distr of bond angles constraint）を取得する。
+    def add_experiment(
+        self, data_type, filename, sigma, *, sigma_mode="normal",
+        point_range=None, subtract=0.0, partial_coefficients=None,
+        fit_amplitude=False, background_terms=None, histogram_bin_range=None,
+        chik_power=None, fit_point_range=None, absorber_type=None,
+        backscatter_file=None, auto_write=None,
+    ):
+        """GR・ND・XRD・EXAFS の実験系列を追加する。点番号は 1 始まり。"""
+        kinds = ("GR", "ND", "XRD", "EXAFS")
+        kind = data_type.upper()
+        if kind not in kinds or not filename or point_range is None:
+            raise ValueError("実験の種類、ファイル名、使用点範囲を指定してください。")
+        weight = self._fixed_constraint_sigma(sigma, sigma_mode)
+        terms = [False, False, False]
+        if background_terms is not None:
+            if len(background_terms) > 3:
+                self._logger.warning("固定形式の背景補正は二次項まで指定できます。")
+                return False
+            terms[:len(background_terms)] = background_terms
 
-        Notes:
-            - ボンド角度分布に基づく制約数。
-              0 の場合、角度分布制約を適用しない。
+        values = [filename, point_range, subtract]
+        if kind in ("GR", "ND"):
+            if partial_coefficients is None:
+                raise ValueError("GR と ND には部分散乱係数が必要です。")
+            values.append(partial_coefficients)
+        values.extend((weight, bool(fit_amplitude)))
+        if kind in ("ND", "XRD"):
+            values.extend(bool(term) for term in terms)
+        if kind == "EXAFS":
+            if any(value is None for value in (
+                histogram_bin_range, chik_power, fit_point_range,
+                absorber_type, backscatter_file,
+            )):
+                raise ValueError("EXAFS のヒストグラム範囲、フィット範囲、吸収原子、後方散乱を指定してください。")
+            values = [
+                histogram_bin_range, chik_power, filename, point_range,
+                fit_point_range, absorber_type, backscatter_file, weight,
+                bool(fit_amplitude), bool(terms[0]),
+            ]
 
-        Returns:
-            int: 角度制約数。
-        """
-        return int(float(self._get_line(19).split()[0]))
+        counts = list(self.get_data_flags())
+        kind_index = kinds.index(kind)
+        record_lengths = (6, 9, 8, 10)
+        index = sum(counts[:kind_index + 1])
+        insertion = 10
+        for count, length in zip(counts[:kind_index + 1], record_lengths):
+            insertion += count * length
+        header = self._get_line(10).split()
+        if len(header) > 4 and index < int(header[4]):
+            header[4] = str(int(header[4]) + 1)
+        if sigma_mode == "master":
+            header[4:] = [str(index + 1)]
+        counts[kind_index] += 1
+        self._set_line(10, [str(value) for value in counts] + header[4:], auto_write=False)
+        self._lines[insertion:insertion] = [
+            (self._coerce_value(value), None) for value in values
+        ]
+        self._config.rmc_data_flags = counts
+        self._config.rmc_exp_filename = self._get_line(11)
+        if self._resolve_auto_write(auto_write):
+            self.write()
+        return index
 
-    def set_angle_constraint_count(
-        self,
-        value: int,
-        *,
-        auto_write: Optional[bool] = None,
-    ) -> None:
-        """19 行目（角度制約数）を設定する。"""
-        self._set_line(19, str(int(value)), auto_write=auto_write)
+    @staticmethod
+    def _fixed_constraint_sigma(sigma, mode):
+        """固定形式で正値は固定重み、負値は自動スケーリングを表す。"""
+        if not isfinite(sigma) or sigma <= 0:
+            raise ValueError("sigma は正の有限値を指定してください。")
+        if mode == "scalable":
+            return -sigma
+        if mode in ("normal", "master"):
+            return sigma
+        raise ValueError(f"不明な sigma_mode です: {mode}")
 
-    def get_coord_constraint_count(self) -> int:
-        """
-        20 行目（number of coordination constraints）を取得する。
+    def _angle_header_line(self):
+        """実験系列の直後にある角度制約ヘッダーの位置を返す。"""
+        gr, nd, xrd, exafs = self.get_data_flags()
+        return 11 + 6 * gr + 9 * nd + 8 * xrd + 10 * exafs
 
-        Note:
-            - 配位数に基づく制約の数。
-              0 の場合は適用しない。
+    def get_angle_constraint_count(self):
+        """結合角分布制約の数を返す。"""
+        return int(self._get_line(self._angle_header_line()).split()[0])
 
-        Returns:
-            int: 配位数制約の数。
-        """
-        return int(float(self._get_line(20).split()[0]))
+    def set_angle_constraint_count(self, value, *, auto_write=None):
+        """結合角分布制約の件数欄を変更する。"""
+        self._set_line(self._angle_header_line(), int(value), auto_write=auto_write)
 
-    def set_coord_constraint_count(
-        self,
-        value: int,
-        *,
-        auto_write: Optional[bool] = None,
-    ) -> None:
-        """20 行目（配位数制約数）を設定する。"""
-        self._set_line(20, str(int(value)), auto_write=auto_write)
+    def set_angle_constraint(
+        self, central_type, neighbor1, neighbor2, *, distribution_type="GAUSSIAN",
+        angle_degrees=None, distribution_width=None, dcosth=None,
+        sigma, sigma_mode="normal", index=0, auto_write=None,
+    ):
+        """型番号と近接距離 [Å] を指定して、結合角分布の一件を設定する。"""
+        if sigma_mode == "master":
+            self._logger.warning("固定形式の角度制約では基準系列を直接設定できません。")
+            return False
+        header_line = self._angle_header_line()
+        header = self._get_line(header_line).split()
+        count = int(header[0])
+        if not 0 <= index <= count:
+            raise ValueError("角度制約の index は既存番号または次の番号を指定してください。")
+        methods = {None: 1, "UNIFORM": 0, "GAUSSIAN": 1, "ABSENT": 2}
+        method = methods.get(distribution_type, 3)
+        type1, min1, max1 = neighbor1
+        type2, min2, max2 = neighbor2
+        width = 0.1
+        if len(header) > 1:
+            width = float(header[1])
+        if dcosth is not None:
+            if count and dcosth != width:
+                raise ValueError("固定形式では余弦空間のビン幅を制約間で共有します。")
+            width = dcosth
+        fields = [method, central_type, type1, type2, min1, min2, max1, max2]
+        if method == 3:
+            fields.append(distribution_type)
+        else:
+            if angle_degrees is None or distribution_width is None:
+                raise ValueError("目標結合角と分布幅を指定してください。")
+            fields.extend((angle_degrees, distribution_width))
+        fields.append(self._fixed_constraint_sigma(sigma, sigma_mode))
+        record = self._fixed_mixed_record(fields)
+        if index == count:
+            self._insert_line(header_line + index + 1, record, auto_write=False)
+            count += 1
+        else:
+            self._set_line(header_line + index + 1, record, auto_write=False)
+        self._set_line(header_line, [count, width], auto_write=auto_write)
+        return index
 
-    def get_avg_coord_constraint_count(self) -> int:
-        """
-        21 行目（number of average coordination constraints）を取得する。
+    def set_angle_bin_width(self, width, *, auto_write=None):
+        """角度分布に共通の余弦ビン幅を設定する。"""
+        self._set_line(
+            self._angle_header_line(), [self.get_angle_constraint_count(), width],
+            auto_write=auto_write,
+        )
 
-        Note:
-            - 平均配位数に関する制約数。
-              0 の場合は制約なし。
+    def _coord_header_line(self):
+        return self._angle_header_line() + 1 + self.get_angle_constraint_count()
 
-        Returns:
-            int: 平均配位数制約の数。
-        """
-        return int(float(self._get_line(21).split()[0]))
+    def get_coord_constraint_count(self):
+        """通常配位数制約の数を返す。"""
+        return int(self._get_line(self._coord_header_line()).split()[0])
 
-    def set_avg_coord_constraint_count(
-        self,
-        value: int,
-        *,
-        auto_write: Optional[bool] = None,
-    ) -> None:
-        """21 行目（平均配位数制約数）を設定する。"""
-        self._set_line(21, str(int(value)), auto_write=auto_write)
+    def set_coord_constraint_count(self, value, *, auto_write=None):
+        """通常配位数制約の件数欄を変更する。"""
+        self._set_line(self._coord_header_line(), int(value), auto_write=auto_write)
+
+    def set_coord_constraint(
+        self, central_type, neighbors, subconstraints, *, index=0,
+        sigma_mode="normal", write_cnc_detail=False, auto_write=None,
+    ):
+        """近接条件と配位数ごとの目標割合・重みを指定する。"""
+        if write_cnc_detail or sigma_mode == "master":
+            self._logger.warning("この配位数制約オプションは固定形式で設定できません。")
+            return False
+        header_line = self._coord_header_line()
+        header = self._get_line(header_line).split()
+        count = int(header[0])
+        if not neighbors or not subconstraints or not 0 <= index <= count:
+            raise ValueError("近接条件、配位数条件と連続する制約番号を指定してください。")
+        types, minima, maxima = zip(*neighbors)
+        targets, fractions, sigmas = zip(*subconstraints)
+        weights = [self._fixed_constraint_sigma(sigma, sigma_mode) for sigma in sigmas]
+        values = [central_type, *types, *minima, *maxima, *targets, *fractions, *weights]
+        sizes = [int(value) for value in header[1:1 + count]]
+        subsizes = [int(value) for value in header[1 + count:1 + 2 * count]]
+        if index == count:
+            sizes.append(len(neighbors))
+            subsizes.append(len(subconstraints))
+            self._insert_line(header_line + 1 + index, values, auto_write=False)
+        else:
+            sizes[index] = len(neighbors)
+            subsizes[index] = len(subconstraints)
+            self._set_line(header_line + 1 + index, values, auto_write=False)
+        self._set_line(header_line, [len(sizes), *sizes, *subsizes], auto_write=auto_write)
+        return index
+
+    def _average_coord_header_line(self):
+        return self._coord_header_line() + 1 + self.get_coord_constraint_count()
+
+    def get_avg_coord_constraint_count(self):
+        """平均配位数制約の数を返す。"""
+        return int(self._get_line(self._average_coord_header_line()).split()[0])
+
+    def set_avg_coord_constraint_count(self, value, *, auto_write=None):
+        """平均配位数制約の件数欄を変更する。"""
+        self._set_line(self._average_coord_header_line(), int(value), auto_write=auto_write)
+
+    def add_average_coord_constraint(
+        self, central_type, neighbors, coordination_number, sigma, *,
+        sigma_mode="normal", auto_write=None,
+    ):
+        """中心・近接タイプ間の平均配位数制約を一件追加する。"""
+        if len(neighbors) != 1 or sigma_mode == "master":
+            self._logger.warning("固定形式の平均配位数制約には近接タイプを一つ指定してください。")
+            return False
+        header_line = self._average_coord_header_line()
+        count = self.get_avg_coord_constraint_count()
+        atom_type, minimum, maximum = neighbors[0]
+        weight = self._fixed_constraint_sigma(sigma, sigma_mode)
+        values = [central_type, atom_type, minimum, maximum, coordination_number, weight]
+        self._insert_line(header_line + count + 1, values, auto_write=False)
+        self._set_line(header_line, count + 1, auto_write=auto_write)
+        return count
+
+    def _fixed_mixed_record(self, values):
+        """ファイル名と数値が混在するレコードを整形する。"""
+        return " ".join(self._coerce_value(value) for value in values)
 
     def _potential_record_line(self) -> int:
-        """標準の固定 DAT でポテンシャルの位置を求める。"""
-        if self.get_data_flags() == (0, 0, 0, 0):
-            return 14
-        return 22
+        """実験と拘束の可変長ブロックの後にあるポテンシャル行を返す。"""
+        return self._average_coord_header_line() + 1 + self.get_avg_coord_constraint_count()
 
     def _tabulated_potential_end(self, flag_line: int) -> int:
         """組み込み二体表のブロックの最終行を返す。"""
@@ -1552,9 +1927,101 @@ class RmcPotDatFixed:
     def _line_after_potential(self, template_line: int) -> int:
         """TABULATED の可変レコードを飛ばして後続の設定行を求める。"""
         flag_line = self._potential_record_line()
-        if self._get_line(flag_line).split()[:1] == ["10"]:
+        tokens = self._get_line(flag_line).split()
+        if tokens[:1] == ["10"]:
             return self._tabulated_potential_end(flag_line) + template_line - 22
-        return template_line
+        if tokens[:1] == ["1"] and tokens[1:2] in (["0"], ["3"]):
+            return flag_line + 6 + template_line - 22
+        return flag_line + template_line - 22
+
+    def set_lj_potential(
+        self,
+        ngr_types: int,
+        lj_sigma: Sequence[Union[int, float]],
+        lj_epsilon: Sequence[Union[int, float]],
+        *,
+        cutoff_vdw: Union[int, float] = 1.0,
+        cutoff_coul: Optional[Union[int, float]] = None,
+        vdw_sigma: Union[int, float, str] = 1.0,
+        coul_sigma: Optional[Union[int, float, str]] = None,
+        lj_power: int = 12,
+        scale_14_vdw: Union[int, float] = 1.0,
+        scale_14_coul: Optional[Union[int, float]] = None,
+        chi_lowlimit_ratio: Optional[Union[int, float]] = None,
+        sigma_mixing: str = "geometric",
+        overall_sigma: Optional[Union[int, float, str]] = None,
+        use_coulomb: bool = True,
+        write_defaults: bool = True,
+        auto_write: Optional[bool] = None,
+    ) -> bool:
+        """固定形式の LJ と Coulomb に個別の重みを指定する。"""
+        if not use_coulomb or overall_sigma is not None or chi_lowlimit_ratio is not None:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] This fixed-format LJ API requires separate vdW and Coulomb weights."
+            )
+            return False
+
+        mixing_rules = {"arithmetic": 2, "geometric": 3}
+        if sigma_mixing not in mixing_rules:
+            raise ValueError("sigma_mixing は arithmetic または geometric を指定してください。")
+        if ngr_types < 1 or len(lj_sigma) != ngr_types or len(lj_epsilon) != ngr_types:
+            raise ValueError("LJ パラメーターの個数は ngr_types と一致させてください。")
+        vdw_weight, vdw_master = self._set_lj_potential_weight(vdw_sigma)
+        if coul_sigma is None:
+            coul_sigma = vdw_weight
+        coul_weight = 0
+        coul_master = False
+        if coul_sigma != 0:
+            coul_weight, coul_master = self._set_lj_potential_weight(coul_sigma)
+        if vdw_master and coul_master:
+            raise ValueError("基準系列にできるポテンシャル重みは一つです。")
+        lead = -1
+        if vdw_master:
+            lead = 1
+        if coul_master:
+            lead = 2
+        if cutoff_coul is None:
+            cutoff_coul = cutoff_vdw
+        if scale_14_coul is None:
+            scale_14_coul = scale_14_vdw
+
+        flag_line = self._potential_record_line()
+        flag = self.get_potential_flag()
+        end = flag_line
+        if flag == 1:
+            if self._get_line(flag_line).split()[1:2] not in (["0"], ["3"]):
+                self._logger.warning("[rmc_pot_dat_fixed] Existing LJ weight mode is unsupported.")
+                return False
+            end = flag_line + 6
+        elif flag != 0:
+            self._logger.warning("[rmc_pot_dat_fixed] Existing potential is incompatible with LJ.")
+            return False
+
+        weight_mode = 0
+        if vdw_weight < 0 and coul_weight == 0:
+            weight_mode = 3
+            lead = 1
+        header = [1, weight_mode, mixing_rules[sigma_mixing], scale_14_vdw, scale_14_coul, lead]
+        if lj_power != 12:
+            header.append(lj_power)
+        values = ([cutoff_vdw, cutoff_coul], ngr_types, lj_sigma, lj_epsilon, vdw_weight, coul_weight)
+        records = [(self._coerce_value(value), None) for value in values]
+        self._set_line(flag_line, header, auto_write=False)
+        self._lines[flag_line:end] = records
+        if self._resolve_auto_write(auto_write):
+            self.write()
+        return True
+
+    def _set_lj_potential_weight(self, value: Union[int, float, str]) -> Tuple[float, bool]:
+        token = str(value).strip().lower()
+        numeric = token.lstrip("ms")
+        prefix = token[:len(token) - len(numeric)]
+        weight = float(numeric)
+        if not isfinite(weight) or weight == 0:
+            raise ValueError("ポテンシャルの重みには有限かつ非零の値を指定してください。")
+        if "s" in prefix:
+            weight = -abs(weight)
+        return weight, "m" in prefix
 
     def get_pair_potential_settings(self) -> Optional[Dict[str, Any]]:
         """固定形式の TABULATED ブロックから表・重み・カットオフを取得する。"""
@@ -2403,29 +2870,26 @@ class RmcPotDatFixed:
             raise ValueError("32 行目は 2 つの整数が必要です。")
         return int(float(toks[0])), int(float(toks[1]))
 
-    def set_swap_settings(
-        self,
-        fraction: int,
-        allow_flag: int,
-        *,
-        auto_write: Optional[bool] = None,
-    ) -> None:
-        """32 行目の交換割合と許可フラグを設定する。
-
-        このメソッドが書く値は割合と許可フラグ 1 個の 2 要素。
-        RMC_POT の固定形式では、交換を使う場合は異種原子タイプ対ごとに
-        許可フラグが必要。小数の割合や複数の許可フラグは行単位で編集する。
-
-        Args:
-            fraction: 交換試行の割合。保存時に整数へ変換する。
-            allow_flag: 最初の原子タイプ対の許可フラグ。0 は無効、1 は有効。
-            auto_write: True なら即時保存。None はインスタンス既定に従う。
-        """
+    def set_swap_settings(self, fraction, allow_flag=None, *, pairs=None, auto_write=None):
+        """異種原子対順の交換許可フラグと交換試行の割合を設定する。"""
+        if pairs is None:
+            if allow_flag is None:
+                raise ValueError("原子対の交換可否を指定してください。")
+            pairs = [allow_flag]
+        if not 0 <= fraction <= 1 or any(flag not in (0, 1) for flag in pairs):
+            raise ValueError("割合は 0～1、原子対の交換可否は 0 または 1 を指定してください。")
         self._set_line(
-            self._line_after_potential(32),
-            f"{int(fraction)} {int(allow_flag)}",
+            self._line_after_potential(32), [fraction, *[int(flag) for flag in pairs]],
             auto_write=auto_write,
         )
+
+    def set_bonded_potential(self, topology_defines, *, auto_write=None):
+        """結合ポテンシャルを使う TOP と有限の前処理条件を選択する。"""
+        self.set_fnc_switch(4, opt=topology_defines, auto_write=auto_write)
+
+    def set_local_invariance_spacing(self, spacing, *, auto_write=None):
+        """局所不変性のビン幅 [Å] を設定する。"""
+        self._set_line(5, [self.get_r_spacing(), spacing], auto_write=auto_write)
 
     def get_thread_count(self) -> int:
         """
@@ -2509,6 +2973,13 @@ class RmcPotDatFixed:
         values.extend(ratio)
         self._set_line(line_no_1based, values, auto_write=auto_write)
 
+    def set_local_invariance_intervals(self, sigma_values, ratios, *, mode=1, auto_write=None):
+        """スレッド数の直後に周期系の局所不変性設定を置く。"""
+        line = self._line_after_potential(33) + 1
+        if len(self._lines) < line:
+            self._insert_line(line, "", comment="local invariance", auto_write=False)
+        self.set_local_invariance(line, sigma_values, ratios, mode=mode, auto_write=auto_write)
+
     def get_non_periodic(
         self,
         line_no_1based: int,
@@ -2574,7 +3045,9 @@ class RmcPotDatFixed:
         radius = float(sphere_radius_angstrom)
         if not isfinite(radius) or radius <= 0:
             raise ValueError("球半径は有限の正の値 [Å] を指定してください。")
-        return [sphere_radius_angstrom, int(bool(recentre))]
+        if recentre:
+            return [sphere_radius_angstrom, 1]
+        return [sphere_radius_angstrom]
 
     def _set_sphere_radius(
         self,
@@ -2654,12 +3127,14 @@ class RmcPotDatFixed:
 
     def set_vibrational_amplitudes(
         self,
-        line_no_1based: int,
-        sigma_values: Sequence[Union[int, float]],
+        line_no_1based: Union[int, Sequence[Union[int, float]]],
+        sigma_values: Optional[Sequence[Union[int, float]]] = None,
         *,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """振動振幅補正の幅を固定形式の指定行に書き込む。
+        """振動振幅補正の幅を設定する。
+
+        値だけを渡すと、固定形式 DAT の末尾に置く。
 
         実行には RMC_POT の ``_VIBR_AMP`` ビルドが必要。
 
@@ -2671,10 +3146,28 @@ class RmcPotDatFixed:
         Raises:
             ValueError: 幅の列が空の場合。
         """
-        values = list(sigma_values)
-        if not values:
-            raise ValueError("sigma_values は1件以上必要です。")
-        self._set_line(line_no_1based, values, auto_write=auto_write)
+        if sigma_values is not None:
+            if not isinstance(line_no_1based, int):
+                raise TypeError("行番号は整数で指定してください。")
+            if not sigma_values:
+                raise ValueError("sigma_values は1件以上必要です。")
+            self._set_line(line_no_1based, list(sigma_values), auto_write=auto_write)
+            return
+        if isinstance(line_no_1based, int) or not line_no_1based:
+            raise ValueError("振動振幅を1件以上指定してください。")
+        thread_line = self._line_after_potential(33)
+        value_line = thread_line + 1
+        comment = "vibrational amplitudes [A]"
+        if len(self._lines) > thread_line and self._lines[thread_line][1] in (
+            "sphere radius [A], recentre flag", "local invariance",
+        ):
+            value_line += 1
+        if len(self._lines) == value_line - 1:
+            self._insert_line(value_line, list(line_no_1based), comment=comment, auto_write=auto_write)
+        elif len(self._lines) == value_line and self._lines[-1][1] == comment:
+            self._set_line(value_line, list(line_no_1based), auto_write=auto_write)
+        else:
+            raise ValueError("振動振幅の行を特定できません。")
 
 
 def main() -> None:

@@ -2,7 +2,7 @@
 
 角度・第一近接配位数の設定は [固定・自由 DAT と Python の例](input_editing.md#geometry-dat)、FNC と TOP は [距離拘束とトポロジーの切替](input_editing.md#fnc-top-settings) を参照してください。
 
-<a id="snc-dat"></a>
+(snc-dat)=
 
 ## SNC / Qn：ネットワーク形成
 
@@ -73,7 +73,7 @@ rmc_dat.set_qn_constraint(
 
 Al–O–Al の連結を SNC の第二近接候補から除外する場合は、Al 中心の `second_neighbors` を `[(1, 1.40, 1.90)]` とします。これは第二近接候補の指定であり、結合相手の個別原子番号を固定する FNC とは異なります。RMC_POT マニュアル I.O.2、自由形式 `[ SNC ]` を参照してください。
 
-<a id="aenet-dat"></a>
+(aenet-dat)=
 
 (ann-input)=
 ## ANNポテンシャル（自由形式）

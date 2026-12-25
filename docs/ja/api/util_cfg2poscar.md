@@ -72,7 +72,7 @@ Returns:
 
 戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:166`。
 
-<a id="cif2vasp"></a>
+(cif2vasp)=
 
 ## `rmc_util.util.cif2vasp.cif2vasp(cif_name, vasp_name=None, element_info=None, logger=None, *, sort_elements=False)`
 
