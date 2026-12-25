@@ -721,6 +721,16 @@ class RmcPot:
             cfg_name = self._cfg_name
         self._logger.info(f"[rmc_pot] == run(cfg_name={cfg_name})")
 
+        # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+        # 子プロセスが読む DAT を検査してから、ログの準備と起動に進む。
+        try:
+            RmcPotDat.validate_lammps_shik_input_file(cfg_name, logger=self._logger)
+        except (OSError, ValueError) as error:
+            self._logger.error(
+                f"[rmc_pot] RMC_POT input validation failed: {cfg_name}.dat: {error}"
+            )
+            return False
+
         # --- ログ出力準備 ---
         log_filename = f"{cfg_name}.log"
         self._logger.info(f"[rmc_pot] log_filename = {cfg_name}.log")

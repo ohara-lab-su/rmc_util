@@ -118,7 +118,29 @@ rmc_dat.write()
 | Local invariance | `set_local_invariance(mode, intervals)`. In free format, `None` omits the mode key and selects the executable's distance-based default. A supporting build is required |
 | LJ | `set_lj_potential(ngr_types=..., lj_sigma=..., lj_epsilon=..., cutoff_vdw=...)`. Sigma and cutoff in Å; epsilon in kJ/mol |
 | Flexible-molecule bonded terms | `set_bonded_potential(topology_defines)`. Supply the names used by conditional definitions in TOP |
-| Pair tables, learned potentials and ReaxFF | See [potentials](../potentials.md) and [PuReMD](../puremd.md) for the corresponding executable and input |
+| External pair tables | Use `set_pair_potential(partials=...)` for existing tables or `tables=` for computed points. Supported in standard fixed and free DATs. |
+| Tabulated SHIK | `set_tabulated_shik_potential(atom_counts=..., sigma=...)` generates and registers SHIK tables in fixed and free DATs. |
+| LAMMPS SHIK | `set_lammps_shik_potential(force_field=..., sigma=...)` requires a free DAT and the matching executable. |
+| Learned potentials and ReaxFF | See [potentials](../potentials.md) and [PuReMD](../puremd.md) for the corresponding executable and input |
+
+(shik-dat-methods)=
+### External pair tables and SHIK settings
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`set_pair_potential()` supplies arbitrary pair-table files or computed
+points to RMC_POT. For tabulated SHIK, pass CFG atom counts to
+`set_tabulated_shik_potential()`. For LAMMPS SHIK, pass the force-field
+file to `set_lammps_shik_potential()`. Enabling LAMMPS SHIK in fixed
+format emits a warning. [External tables and SHIK examples](../potentials.md)
+
+Open an existing free DAT with `init()` before editing. Pass
+`replace_tabulated=True` when switching from tables to LAMMPS SHIK.
+To switch back, call `set_tabulated_shik_potential()`. With
+`auto_write=False`, call `write()` to save the DAT.
+{ref}`Executable selection and switching <lammps-shik>`
+
+### LJ weights and Coulomb terms
 
 LJ `vdw_sigma` is a weight, while `lj_sigma` is a model parameter.
 In free format `write_defaults=False` omits optional entries that match

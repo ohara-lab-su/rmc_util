@@ -52,8 +52,9 @@ Args:
         Set it to False to supply the needed settings explicitly.
     prefer_existing: Set False for a new calculation. It backs up any existing
         file to .bak_init and recreates it using the selected format's defaults.
-        True prioritizes an existing DAT. A tabulated-potential continuation
-        requires the saved settings and referenced tables.
+        True prioritizes an existing DAT. Calling set_pair_potential() on
+        an existing DAT checks the saved settings and referenced tables.
+        Use the dedicated SHIK setters to switch modes in a free-format DAT.
 
 Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
 

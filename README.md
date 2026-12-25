@@ -247,37 +247,48 @@ reaching the limit. Trial diagnostics are labeled `LAMMPS_TRIAL`.
 
 ### Pair tables and pretrained potentials
 
-SHIK uses `set_pair_potential()` in both formats. Fixed format writes potential number `10` and the positional table records. The section names below refer to free format.
+The dedicated SHIK methods are available in `rmc-util` 0.2.19 and later.
+Use `set_tabulated_shik_potential()` for SHIK tables in fixed- or free-format
+DATs. Use `set_pair_potential()` to register arbitrary external pair tables.
+Fixed format uses potential number `10` and positional table records. The
+sections in the table below refer to free format.
 
 | Bundled example | Direct DAT editing | Python setup |
 | --- | --- | --- |
 | Pretrained AENET | In `[ AENET ]`, add one `IND_ANN-FILE_TYPE-NAME = 1 Si.nn Si` entry per atom type. `SIGMA = 1.0`, `AENET-STEP = 1`, and `WRITE-ATOMIC-ENERGY = 1` set the example weight, reevaluation interval, and per-atom energy output. Omitting `CUTOFF-AENET` uses the model's cutoff. | `set_aenet_potential(potentials=[(1, "Si.nn", "Si"), (2, "O.nn", "O")], sigma=1.0, aenet_step=1, write_atomic_energy=True)`. Match the CFG type order and use an AENET-enabled executable. [DAT and Python examples](docs/en/tutorial/constraints.md#aenet-dat) |
-| SHIK external pair tables | In `[ NBPOT ]`, set `NB-TYPE = TABULATED`, `CUTOFF-TAB = 10`, and one `IND_SIGMA_FILE` per pair with its index, weight, and table filename. Use `FNC-TYPE = NONE`. | Generate distance–eV tables with `ShikPotential(atom_counts).make_potential()` and register them with `set_pair_potential(tables=..., cutoff=10.0, energy_scale=1.0, sigma=...)`. Use `partials=` for existing tables. [SHIK setup](docs/en/potentials.md#shik-zeolite) |
+| Tabulated SHIK | In `[ NBPOT ]`, set `NB-TYPE = TABULATED`, `CUTOFF-TAB = 10`, and one `IND_SIGMA_FILE` per pair. Use `FNC-TYPE = NONE`. | Generate and register the tables with `set_tabulated_shik_potential(atom_counts=..., sigma=...)`. [SHIK setup](docs/en/potentials.md#shik-zeolite) |
+| LAMMPS SHIK | In free-format `[ GENERAL ]`, set `LAMMPS-SHIK = 1`, `LAMMPS-SHIK-FILE`, and `LAMMPS-SHIK-SIGMA`. | Use `set_lammps_shik_potential(force_field=..., sigma=...)` and select `rmcp_lammps_shik_agc.exe` as `rmc_bin` in `config.yml`. [Force-field file and switching](docs/en/potentials.md#lammps-shik) |
 | Thomas TOP and LJ | Use `[ GENERAL ] FNC-TYPE = NONE` and `[ BPOT ]` with the matching `.top` file. In `[ NBPOT ]` set `NB-TYPE = LJ`, `NGR-TYPES`, `CUTOFF-VDW_COUL`, `LJ-SIG-AMEAN`, `LJ-EPS-GMEAN`, and the weights. | Use `ThomasPotential.from_cfg()` or `from_file()`, then `make_potential()` and `topology.write()`. Set the DAT with `set_fnc_switch(4)` and `set_lj_potential(**lj_settings)`. [Thomas setup](docs/en/potentials.md#thomas-zeolite) |
 
-Select the matching block for SHIK or Thomas. Use free format for the Thomas Python example. These examples run without AENET. Match SHIK table units to the weight and use the chosen Thomas model's TOP type order and bond exclusions.
-
-The bundled SHIK example explicitly sets `energy_scale=1.0` and `cutoff=shik.cutoff` (10 Å). Use `prefer_existing=False` for a new calculation and `True` to continue using saved DAT settings and tables. See [potential selection and setup](docs/en/potentials.md) for the Linux v2023.1 threshold affecting old kJ-per-pair tables, the Thomas topology and weight setup, and the limits of external tables.
-
-This allows calculation conditions to be assembled or changed by higher-level scripts instead of manually rewriting `.dat` files for each RMC run.
-
-**Bundled classical-potential examples.** Use a fresh DAT with `prefer_existing=False`. Select the DAT format for SHIK and use free format for the Thomas Python example. Match the CFG type order. Fixed-format SHIK uses `config.element_info`. Free-format SHIK uses `set_element_info()` or `config.element_info`. Thomas also uses `config.element_info`. Use the atom counts in the actual CFG for SHIK.
+Use `prefer_existing=False` for a new calculation. To reuse a saved DAT and
+its tables as-is, open it with `init()`. The example below writes SHIK
+energies in eV and sets the DAT cutoff to the table endpoint of 10 Å.
+Use the atom counts in your CFG. In fixed format, match its type order in
+`config.element_info`. In free format, use `set_element_info()` or
+`config.element_info`.
 
 ```python
-from rmc_util.potential_shik import ShikPotential
-
-shik = ShikPotential({"Si": 488, "Al": 12, "O": 1000, "Na": 12})
-rmc_dat.set_pair_potential(
-    tables=shik.make_potential(),
-    cutoff=shik.cutoff,
+rmc_dat.set_tabulated_shik_potential(
+    atom_counts={"Si": 488, "Al": 12, "O": 1000, "Na": 12},
     energy_scale=1.0,
     sigma=0.237009665774,
 )
 ```
 
+To switch an existing free DAT from tables to LAMMPS SHIK, check its
+table references and pass `replace_tabulated=True` to
+`set_lammps_shik_potential()`. Call `set_tabulated_shik_potential()` to
+switch back. Select the matching `rmc_bin` in `config.yml`.
+
 For hand-edited SHIK tables, write the point count on line 1, a comment on line 2, then evenly spaced distances [Å] and energies [eV]. For example, `IND_SIGMA_FILE = 1 0.237009665774 Si-Si.tabpot` selects the first pair. With four atom types, register all ten pairs in order `11, 12, 13, 14, 22, 23, 24, 33, 34, 44`.
 
-When enabling the Thomas example, set the chosen `thomas_potential_sigma` in `config.yml`. The example selects bond candidates from the CFG and saves a new TOP with the same basename. To use verified bonds, replace the constructor call with `ThomasPotential.from_file("thomas_network.json")`. In that JSON, `elements` lists elements in CFG atom order and `bonds` lists pairs of one-based atom indices.
+The bundled Thomas example uses free format. Match the CFG type order in
+`config.element_info` and set the chosen `thomas_potential_sigma` in
+`config.yml`. The example selects bond candidates from the CFG and saves a
+new TOP with the same basename. For verified bonds, use
+`ThomasPotential.from_file("thomas_network.json")`. In that JSON, `elements`
+lists elements in CFG atom order and `bonds` lists pairs of one-based atom
+indices.
 
 ```python
 from rmc_util.potential_thomas import ThomasPotential

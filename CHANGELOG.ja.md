@@ -7,6 +7,22 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.19 (2026-12-25)
+
+- SHIK の二体表は `set_tabulated_shik_potential()` で生成し、固定・自由 DAT
+  に登録できる。対応版 RMC_POT の LAMMPS SHIK は自由 DAT で
+  `set_lammps_shik_potential()` を使う。`set_pair_potential()` は任意の
+  外部二体表の登録に使える。 [設定例](docs/ja/potentials.md#shik-zeolite)
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 保存済みの自由 DAT では表形式と LAMMPS SHIK を切り替えられる。LAMMPS
+  SHIK の係数ファイルが欠落している場合は本体の起動前に停止する。
+  [切替手順](docs/ja/potentials.md#lammps-shik)
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 新規の自由 DAT を `init()` で作成した直後にも外部二体表を登録できる。
+  新規登録で master・scalable の重みを指定すると、本体が読む数値の
+  接頭辞 `m`・`s` を補う。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.18 (2026-12-25)
 
 - 固定形式の拘束・最大移動距離・LJ 入力と、固定・自由形式の実験データ追加を用途別 API で扱えるようにした。

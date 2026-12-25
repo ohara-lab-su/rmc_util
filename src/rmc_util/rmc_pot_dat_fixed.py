@@ -23,6 +23,7 @@ from pathlib import Path
 
 # from rmc_dft.config import Config
 from rmc_util.config import Config
+from rmc_util.potential_shik import ShikPotential
 from rmc_util.rmc_pot_dat_free import RmcPotTabulatedTable
 from x_logger import XLogger
 
@@ -2053,6 +2054,35 @@ class RmcPotDatFixed:
             "partials": partials,
         }
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_tabulated_shik_potential(
+        self,
+        *,
+        atom_counts: Mapping[str, int],
+        sigma: float,
+        energy_scale: float = 1.0,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """CFG の原子数から SHIK の二体表を作り、固定形式 DAT の番号 10 に登録する。
+
+        原子対の番号には Config に設定した CFG の型順を使う。
+        固定形式で表を使うための条件は ``set_pair_potential()`` に従う。
+
+        Args:
+            atom_counts: CFG の Na、Si、Al、O の元素別原子数。
+            sigma: 全ペア共通の重み。二乗は出力表のエネルギーと同じ単位。
+            energy_scale: eV で計算した表のエネルギーに掛ける倍率。
+            auto_write: DAT を即時保存するか。表ファイルはその場で書き出す。
+        """
+        shik = ShikPotential(atom_counts)
+        self.set_pair_potential(
+            tables=shik.make_potential(),
+            cutoff=shik.cutoff,
+            sigma=sigma,
+            energy_scale=energy_scale,
+            auto_write=auto_write,
+        )
+
     def set_pair_potential(
         self,
         partials: Optional[
@@ -2250,6 +2280,35 @@ class RmcPotDatFixed:
         if enabled:
             self._logger.warning(
                 "[rmc_pot_dat_fixed] LAMMPS-REAXFF-DEBUG requires free-format DAT."
+            )
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_shik_potential(
+        self,
+        enabled: bool = True,
+        *,
+        force_field: Optional[Union[str, Path]] = None,
+        sigma: Optional[float] = None,
+        replace_tabulated: bool = False,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式での LAMMPS SHIK 有効化要求に警告を出す。"""
+        if enabled:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] LAMMPS-SHIK requires free-format DAT."
+            )
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    def set_lammps_shik_debug(
+        self,
+        enabled: bool = True,
+        *,
+        auto_write: Optional[bool] = None,
+    ) -> None:
+        """固定形式での LAMMPS SHIK 詳細出力要求に警告を出す。"""
+        if enabled:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] LAMMPS-SHIK-DEBUG requires free-format DAT."
             )
 
     def set_puremd_debug(

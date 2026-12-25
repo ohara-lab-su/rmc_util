@@ -118,7 +118,30 @@ rmc_dat.write()
 | 局所不変性 | `set_local_invariance(mode, intervals)`。自由では `None` で距離基準のキーを省略。対応ビルドが必要 |
 | LJ | `set_lj_potential(ngr_types=..., lj_sigma=..., lj_epsilon=..., cutoff_vdw=...)`。σ と cutoff は Å、ε は kJ/mol |
 | 柔軟分子の結合項 | `set_bonded_potential(topology_defines)`。TOP の条件付き定義名を渡す |
-| 外部二体表・学習済み・ReaxFF | 機能と本体の選択は [ポテンシャル](../potentials.md) と [PuReMD](../puremd.md) |
+| 外部二体表 | `set_pair_potential(partials=...)` で既存表を参照し、`tables=` で計算済みの点列を登録する。対応する固定・自由 DAT で使える。 |
+| 表形式の SHIK | `set_tabulated_shik_potential(atom_counts=..., sigma=...)`。固定・自由 DAT に SHIK 表を生成して登録する。 |
+| LAMMPS SHIK | `set_lammps_shik_potential(force_field=..., sigma=...)`。自由 DAT と対応本体を使う。 |
+| 学習済み・ReaxFF | 機能と本体の選択は [ポテンシャル](../potentials.md) と [PuReMD](../puremd.md) |
+
+(shik-dat-methods)=
+### 外部二体表と SHIK の設定
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`set_pair_potential()` は、任意の二体表のファイルや計算済みの点列を
+RMC_POT に渡します。表形式の SHIK を設定する場合は
+`set_tabulated_shik_potential()` に CFG の元素別原子数を渡します。
+LAMMPS SHIK を設定する場合は `set_lammps_shik_potential()` に
+係数ファイルを渡します。固定形式で LAMMPS SHIK の有効化を指定すると
+警告が出ます。 [外部表と SHIK の入力例](../potentials.md)
+
+既存の自由 DAT は `init()` で開いてから変更します。表形式から
+LAMMPS SHIK へ切り替える場合は `replace_tabulated=True` を指定します。
+表形式へ戻す場合は `set_tabulated_shik_potential()` を呼びます。
+`auto_write=False` で編集した DAT は `write()` で保存します。
+{ref}`実行ファイルと切替手順 <lammps-shik>`
+
+### LJ の重みと Coulomb 項
 
 LJ の `vdw_sigma` は重みであり `lj_sigma` と別の量。
 自由形式の `write_defaults=False` は本体既定値と同じ任意項目を省略し、

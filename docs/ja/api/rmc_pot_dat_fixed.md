@@ -33,7 +33,13 @@ if dat.load():
 `set_puremd_qeq_failure()` は固定形式 DAT では警告を出します。DAT の内容は
 変更しません。{ref}`QEq 警告時の設定 <puremd-qeq-failure-ja>`
 
-対応する標準固定形式では `set_pair_potential()` がポテンシャル番号 `10` とその参照レコードを処理します。 [対象の書式と設定例](../potentials.md)
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+対応する標準固定形式では `set_pair_potential()` で任意の二体表を
+番号 `10` のレコードに登録します。SHIK の表を生成して設定するには
+`set_tabulated_shik_potential(atom_counts=..., sigma=...)` を使います。
+固定 DAT で `set_lammps_shik_potential()` による有効化を指定すると、
+警告を出して設定は保持します。 [外部表と SHIK の設定例](../potentials.md)
 
 `set_puremd_charge_model(model, *, auto_write=None)` は警告を出し、
 固定形式 DAT を変更しません。{ref}`電荷モデルの設定 <puremd-charge-model-ja>`

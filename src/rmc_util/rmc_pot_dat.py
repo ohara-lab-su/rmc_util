@@ -104,6 +104,7 @@ class RmcPotDat:
         if self._impl is not None:
             self._impl.set_cfg_name(cfg_name)
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def init(
         self,
         *,
@@ -117,8 +118,8 @@ class RmcPotDat:
             use_free_format: 明示する形式。既存 DAT と異なる場合は ValueError。
                 None なら、既存の形式または新規作成時の既定形式を使う。
             prefer_existing: 既存 *.dat がある場合に既存ファイルを優先する。
-                自由形式の表ポテンシャルを登録するときは、True で保存済みの
-                表設定と参照ファイルが必要。False の場合は既存ファイルを
+                既存 DAT を開いて表ポテンシャルを登録するときは、True で
+                保存済みの表設定と参照ファイルが必要。False の場合は既存ファイルを
                 バックアップし、指定形式の初期値で作り直す。
             use_template: 自由形式を新規生成する際に既定の設定を格納する。
                 False は設定項目を持たない自由形式 DAT を準備する。
@@ -176,7 +177,7 @@ class RmcPotDat:
                 logger=self._logger,
                 cfg_name=self._cfg_name,
                 auto_write=self._auto_write,
-                prefer_existing=prefer_existing,
+                prefer_existing=prefer_existing and target_path.exists(),
                 _create_new=not prefer_existing,
                 _use_template=use_template,
             )
@@ -610,6 +611,18 @@ class RmcPotDat:
                 return first_line in {"#002", "#003"}
         except Exception:
             return False
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    @classmethod
+    def validate_lammps_shik_input_file(
+        cls,
+        cfg_name: str,
+        logger: Optional[XLogger] = None,
+    ) -> None:
+        """起動対象の自由形式 DAT を読み、選択した SHIK の係数ファイルを確認する。"""
+        if cls._detect_if_free_format(Path(f"{cfg_name}.dat")):
+            editor = RmcPotDatFree(cfg_name=cfg_name, logger=logger, auto_write=False)
+            editor.validate_lammps_shik_input()
 
     @property
     def is_free_format(self) -> bool:

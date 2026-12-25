@@ -36,7 +36,14 @@ leaves the file unchanged. {ref}`QEq warning settings <puremd-qeq-failure-en>`
 `set_puremd_charge_model(model, *, auto_write=None)` warns and leaves
 fixed-format DAT unchanged. {ref}`Charge-model setup <puremd-charge-model-en>`
 
-For supported standard fixed-format DATs, `set_pair_potential()` handles potential number `10` and its positional table records. [Supported layouts and examples](../potentials.md)
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+In supported standard fixed DATs, `set_pair_potential()` registers
+arbitrary pair tables in the records for potential number `10`. Use
+`set_tabulated_shik_potential(atom_counts=..., sigma=...)` to generate
+and register SHIK tables. Enabling `set_lammps_shik_potential()` on
+a fixed DAT emits a warning and preserves its settings.
+[External tables and SHIK examples](../potentials.md)
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`
 
