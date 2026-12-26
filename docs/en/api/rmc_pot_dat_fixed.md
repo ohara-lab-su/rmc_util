@@ -79,13 +79,18 @@ Writes the current DAT lines as UTF-8. The optional `out_name` is a basename wit
 
 Defined at line 438.
 
-Updates the element information in the fixed-format input.
+Fixed-format DAT has no field for `CHEMICAL-SYMBOLS`. This compatibility
+method logs a warning, returns `False` and leaves the file unchanged, even
+with automatic writing enabled. Use free format to store element symbols.
 
 ### `get_comment(self) -> str`
 
 Defined at line 454.
 
 Returns the first whitespace-delimited word of the title on line 1.
+An absent or empty title raises `IndexError`. Line numbers in the file
+start at 1. A setter retains an existing comment and leaves a line without
+a comment unannotated.
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=None) -> None`
 
