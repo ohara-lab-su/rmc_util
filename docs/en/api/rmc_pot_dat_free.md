@@ -415,8 +415,9 @@ Use at least one atom per trial. For one atom with an absent or empty `[ CUSTMOV
 
 Defined at line 3122.
 
-Return the number of history entries held in the buffer (`HST-BUFFSIZE`). If
-unset, return 0.
+Return the number of history entries held in the buffer (`HST-BUFFSIZE`).
+The reader falls back to the older `HST_BUFFSIZE` spelling, then to zero.
+The setter removes the old spelling before writing the new value.
 
 ### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
@@ -566,6 +567,10 @@ Defined at line 4104.
 
 Return the second-neighbour constraints in `[ SNC ]` order, including the central
 type, first and second neighbours and their distance conditions.
+Each dictionary contains `central_type`, `first_neighbor_type`,
+`first_neighbor_range` (Å), `second_neighbors`, `coordination_number`,
+`fraction`, `sigma` and `sigma_mode`. Each second neighbour has an
+`atom_type` and a distance interval from `minimum` to `maximum` in Å.
 
 ### `remove_qn_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
@@ -627,8 +632,8 @@ Remove every `[ BVS ]` constraint from the DAT.
 Defined at line 4694.
 
 Return `type`, `cutoff`, `temperature` and `partials` for a tabulated `[ NBPOT ]`.
-Each partial records its index, filename, numeric sigma, original token, prefix
-and mode. Return `None` if absent. Invalid table references raise `ValueError`.
+Each partial records a one-based `partial_index`, `filename`, numeric `sigma`,
+original `sigma_token`, `sigma_prefix` and `sigma_mode`. Return `None` if absent. Invalid table references raise `ValueError`.
 
 ### `set_tabulated_shik_potential(self, *, atom_counts: Mapping[str, int], sigma: float, energy_scale: float = 1.0, auto_write: Optional[bool] = None) -> None`
 
