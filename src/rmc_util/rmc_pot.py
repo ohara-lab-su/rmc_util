@@ -185,7 +185,7 @@ class RmcPot:
          1. 実験プロファイル（例: fesi04_smbt-rmc.txt）が実行カレントに存在しないときは止める
          2. label.txt が存在しないと止める
 
-         構造変換が必要な場合は、実行前に変換した CFG を用意する。
+         *) 初期の構造変換は誤解が起きやすいので RmcPot クラスでは Preprocess() で勝手にやらないようにする
 
 
          Returns:
@@ -304,11 +304,11 @@ class RmcPot:
 
     def check_fnc_cutoff_consistency(self, cfg_name: Optional[str] = None) -> bool:
         """
-        RMC_POT 実行前に、``*.fnc`` の rmin と ``*.dat`` の hard-sphere cutoff の
+        RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の
         整合性を確認する。
 
         FNC の constraint type 番号と原子種ペアを固定対応させず、
-        ``*.fnc`` に記録された実際の原子 index ペアと ``*.cfg`` の原子種別ブロックから
+        *.fnc に記録された実際の原子 index ペアと *.cfg の原子種別ブロックから
         対応する RMC 原子タイプを決定する。
 
         DAT で選択したモードにかかわらず、同名の距離制約用 FNC ファイルが
