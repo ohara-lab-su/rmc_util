@@ -47,52 +47,29 @@ Returns:
 
 ### `init(self, cfg_name: str)`
 
-RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから
-スタートするので、rmc_pot 側での初期化はこのルーチンでは明示的にしない
-互換のフェイクI/F
-
-Args:
-    cfg_name:
-
-Returns:
+従来のスクリプトとの互換用で、`cfg_name` を受け取って何もせずに戻る。
+RMC–DFT の初期構造が VASP 形式の場合は、RMC の実行前に CFG を用意する。
 
 ### `preprocess(self)`
 
- RMC_POT の実行前に必要な入力ファイルを検査する。
+実行ディレクトリに同じ基底名の `.cfg` と `.dat` があるかを調べる。
+`Config.element_info` が文字列なら、指定したファイル（既定は `label.txt`）も必要になる。
 
-このコードを動かすときは RMC_POT 入力が揃っている前提とする
- 1. 実験プロファイル（例: fesi04_smbt-rmc.txt）が実行カレントに存在しないときは止める
- 2. label.txt が存在しないと止める
-
- *) 初期の構造変換は誤解が起きやすいので RmcPot クラスでは Preprocess() で勝手にやらないようにする
-
-
- Returns:
-     bool:
-         必要な入力ファイルがすべて存在し、実験データファイル名を
-         正常に取得できた場合は ``True``。
-         入力不足または設定不正の場合は ``False``。
+DAT で実験データを使う場合は、`get_exp_filename()` で得たファイル名
+（例 `fesi04_smbt-rmc.txt`）を実行ディレクトリから確認する。
+全てのデータ種別が無効なら、実験ファイルの検査は省略する。
+必要なファイルが揃えば `True`、不足する場合や実験ファイル名を取得できない場合は
+`False` を返す。初期構造の変換は行わない。
 
 ### `postprocess(self, log_dir: Optional[str]=None, cfg_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
 
-後処理
+計算結果を `collect_result()` で集め、`backup_result()` で退避する。
+`log_dir` の既定値は `Config.rmc_log_dir`、`cfg_name` は初期化時の基底名である。
+`element_info` は旧版との互換用で、退避には使わない。処理が完了すると `True` を返す。
 
-RMC 後に DFT を動かすにあたっての
-1) DATA-collect
-2) BACKUP
-3) xxx.CFG --> POSCAR (VASP4) 変換(xxx.vasp) --> VASP5 変換(xxx.vasp)
-
-他のコードを使っても基本は poscar 経由を念頭におくので
-postprocess は poscar にしておけば他のライブラリを使っても
-齟齬は出ない
-
-Args:
-    log_dir (str): RMC用の log_dir
-    cfg_name (str): cfg_name と vasp_name は等しいとする(デフォルトはコンストラの引数での cfg_name)
-    element_info (str | list): 元素情報
-
-Returns:
-    bool:
+RMC–DFT で次の VASP 計算に渡す POSCAR は、`rmc_dft.runners.run_rmc` が
+`cfg2poscar()` に元素情報を渡して作成する。VASP 4 形式を経て VASP 5 形式に直す
+従来の二段階の変換は不要である。
 
 ### `check_fnc_cutoff_consistency(self, cfg_name: Optional[str]=None)`
 
