@@ -286,7 +286,7 @@ PAIRS = ALL
 
 The fixed setter casts the fraction to an integer. To use a fractional rate for two types in the standard fixed layout, write `0.1 1` on physical line 32. For additional types, supply a flag for each unlike pair in type order.
 
-<a id="geometry-dat"></a>
+(geometry-dat)=
 
 ## Add bond-angle and coordination constraints
 
