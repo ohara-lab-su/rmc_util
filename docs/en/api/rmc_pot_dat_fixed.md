@@ -22,7 +22,7 @@ if dat.load():
 
 ## Class `RmcPotDatFixed`
 
-Defined at line 68.
+Defined at line 70.
 
 The default `auto_write=True` saves changes immediately. With `False`, call `write()` to save changes, including a newly initialized file. Saving reloads the written DAT into the same editor.
 
@@ -47,79 +47,80 @@ a fixed DAT emits a warning and preserves its settings.
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True) -> None`
 
-Defined at line 83.
+Defined at line 85.
 
 Creates a fixed-format DAT editor. `cfg_name` is the basename without `.dat`; `auto_write` controls immediate saving by setters.
 
 ### `set_cfg_name(self, cfg_name: str) -> None`
 
-Defined at line 171.
+Defined at line 176.
 
 Changes the input/output basename and the associated configuration.
 
 ### `create_dat_file(self, basename: str) -> bool`
 
-Defined at line 180.
+Defined at line 185.
 
 Writes a default fixed-format DAT template to `<basename>.dat`; returns `False` if the file already exists.
 
 ### `load(self) -> bool`
 
-Defined at line 247.
+Defined at line 252.
 
 Reads `<cfg_name>.dat` into memory, preserving `!` comments. Returns `False` if the file does not exist. Decoding uses UTF-8, then CP1252 if needed.
 
 ### `write(self, out_name: Optional[str]=None) -> None`
 
-Defined at line 283.
+Defined at line 284.
 
 Writes the current DAT lines as UTF-8. The optional `out_name` is a basename without `.dat`.
 
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 436.
+Defined at line 438.
 
 Updates the element information in the fixed-format input.
 
 ### `get_comment(self) -> str`
 
-Defined at line 452.
+Defined at line 454.
 
 Returns the first whitespace-delimited word of the title on line 1.
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 463.
+Defined at line 465.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the sample title (line 1).
 
 ### `get_density(self) -> float`
 
-Defined at line 474.
+Defined at line 476.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the atomic number density in atoms per Å³ (line 2).
 
 ### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 499.
+Defined at line 501.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the atomic number density in atoms per Å³ (line 2).
 
 ### `get_cutoffs(self) -> List[Union[int, float]]`
 
-Defined at line 510.
+Defined at line 512.
 
 Returns the whitespace-delimited tokens of the cutoff record as strings. Convert them explicitly to use them as numeric distances in Å. The pairs follow RMC type order.
 
 ### `set_cutoffs(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 533.
+Defined at line 535.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Write minimum allowed distances in atom-pair order. Three atom types require six
+pair distances, including like pairs. Use line 3.
 
 ### `get_maximum_moves(self) -> Tuple[float, float]`
 
-Defined at line 617.
+Defined at line 618.
 
 Returns the first two maximum move distances in Å as a tuple. Raises
 `ValueError` if either value is missing or invalid.
@@ -128,125 +129,138 @@ Returns the first two maximum move distances in Å as a tuple. Raises
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 640.
+Defined at line 649.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Write the maximum displacement in Å for each atom type in CFG order. Line 4
+preserves the supplied order.
 
 ### `get_r_spacing(self) -> float`
 
-Defined at line 669.
+Defined at line 678.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the radial histogram bin width in Å (line 5).
 
 ### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 697.
+Defined at line 706.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the radial histogram bin width in Å (line 5).
 
 ### `get_moveout_option(self) -> bool`
 
-Defined at line 708.
+Defined at line 718.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the option that promotes moves separating pairs closer than the minimum
+distance (line 6).
 
 ### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 754.
+Defined at line 764.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the option that promotes moves separating pairs closer than the minimum
+distance (line 6).
 
 ### `get_num_config_to_collect(self) -> int`
 
-Defined at line 790.
+Defined at line 800.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of configurations to collect (line 7).
 
 ### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 831.
+Defined at line 841.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of configurations to collect (line 7).
 
 ### `get_print_interval(self) -> int`
 
-Defined at line 869.
+Defined at line 897.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the progress reporting interval in steps (line 8).
 
 ### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 905.
+Defined at line 933.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the progress reporting interval in steps (line 8).
 
 ### `get_time_and_save(self) -> Tuple[float, int]`
 
-Defined at line 936.
+Defined at line 964.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the stopping limit and save interval as a pair. A nonnegative limit
+specifies minutes. A negative limit specifies the number of candidate generations
+by its absolute value (line 9).
 
 ### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 973.
+Defined at line 1009.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the stopping limit and save interval as a pair. A nonnegative limit specifies
+minutes. A negative limit specifies the number of candidate generations by its
+absolute value (line 9).
 
 ### `get_data_flags(self) -> Tuple[int, int, int, int]`
 
-Defined at line 1016.
+Defined at line 1063.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the dataset counts in the order g(r), neutron S(Q), X-ray F(Q), EXAFS χ(k)
+(line 10).
 
 ### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1057.
+Defined at line 1104.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the dataset counts in the order g(r), neutron S(Q), X-ray F(Q), EXAFS χ(k)
+(line 10).
 
 ### `get_exp_filename(self, *, exp_index: int=0) -> str`
 
-Defined at line 1106.
+Defined at line 1171.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the experimental data filename (line 11).
 
 ### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1170.
+Defined at line 1237.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the experimental data filename (line 11).
 
 ### `get_exp_range(self) -> Tuple[int, int]`
 
-Defined at line 1226.
+Defined at line 1301.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the first and last experimental data points, both inclusive and numbered
+from one (line 12).
 
 ### `set_exp_range(self, start: int, end: int, *, exp_index: int=0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1272.
+Defined at line 1337.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the first and last experimental data points, both inclusive and numbered from
+one (line 12).
 
 ### `get_scale_factor(self) -> float`
 
-Defined at line 1310. Return the constant subtracted from the observations, stored on physical line 13 of the standard one-XRD layout.
+Defined at line 1486. Return the constant subtracted from the observations, stored on physical line 13 of the standard one-XRD layout.
 
 ### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1314. Set the constant to subtract on physical line 13 of the standard one-XRD layout. In a standard build, set `1.0` for an experimental file with `S(Q)` in column 2, or `0.0` if it already contains `S(Q)-1`. Set `auto_write=True` to save immediately.
+Defined at line 1490. Set the constant to subtract on physical line 13 of the standard one-XRD layout. In a standard build, set `1.0` for an experimental file with `S(Q)` in column 2, or `0.0` if it already contains `S(Q)-1`. Set `auto_write=True` to save immediately.
 
 ### `get_sigma_factor(self) -> float`
 
-Defined at line 1330.
+Defined at line 1506.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the experimental standard deviation σ used in the fit. This applies to the
+standard X-ray record or the first neutron experiment.
 
 ### `set_sigma_factor(self, sigma: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1358.
+Defined at line 1557.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the experimental standard deviation σ used in the fit. This applies to the
+standard X-ray record or the first neutron experiment.
 
 ### `get_amplitude_scaling(self) -> bool`
 
@@ -286,241 +300,240 @@ Enables or disables quadratic background correction. This setting corresponds to
 
 ### `get_angle_constraint_count(self) -> int`
 
-Defined at line 1472.
+Defined at line 1783.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of bond-angle distribution constraints.
 
 ### `set_angle_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1485.
+Defined at line 1787.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of bond-angle distribution constraints.
 
 ### `get_coord_constraint_count(self) -> int`
 
-Defined at line 1494.
+Defined at line 1843.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of coordination constraints.
 
 ### `set_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1507.
+Defined at line 1847.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of coordination constraints.
 
 ### `get_avg_coord_constraint_count(self) -> int`
 
-Defined at line 1516.
+Defined at line 1884.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of average coordination constraints.
 
 ### `set_avg_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1529.
+Defined at line 1888.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of average coordination constraints.
 
 ### `get_potential_flag(self) -> int`
 
-Defined at line 1538.
+Defined at line 2369.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the potential selection number. Zero disables the potential.
 
 ### `set_potential_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1551.
+Defined at line 2387.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the potential selection number. Zero disables the potential.
 
 ### `get_fnc_switch(self) -> int`
 
-Defined at line 1560.
+Defined at line 2404.
 
 Reads the FNC mode number from line 23 in the bundled one-XRD layout. Modes 1–3 use a matching distance-constraint `.fnc` file. Mode 4 uses a flexible-molecule `.top` file.
 
 ### `get_fnc_options(self) -> List[str]`
 
-Defined at line 1584.
+Defined at line 2428.
 
 Returns the whitespace-separated options following the mode number in the FNC record, or an empty list when none are set.
 
 ### `set_fnc_switch(self, value: Union[bool, int], *, opt: Optional[Union[str, Sequence[str]]]=None, keep_existing_opt: bool=True, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1644.
+Defined at line 2488.
 
 Updates the mode number and options on line 23 in the bundled layout. `False` selects 0 and `True` selects 1. For an integer mode, `opt=None` retains options if `keep_existing_opt=True`. An empty `opt` sequence clears them. See the [mode and option comparison](../guide/constraints.md#fnc-dat-api).
 
 ### `get_fnc_distance_ranges(self, fnc_name: Optional[str]=None) -> Dict[int, Tuple[float, float]]`
 
-Defined at line 1739.
+Defined at line 2587.
 
 Reads the distance-constraint `.fnc` header as a dictionary of one-based constraint type numbers to `(minimum, maximum)` in Å. The DAT mode does not affect which file is read.
 
 ### `set_fnc_distance_ranges(self, ranges: Dict[int, Tuple[float, float]], fnc_name: Optional[str]=None) -> None`
 
-Defined at line 1802.
+Defined at line 2650.
 
 Updates the specified types in the existing `.fnc` header and saves it immediately, independently of DAT autosave. Atom pairs and their type assignments are preserved.
 
 ### `get_initial_bin_shift(self) -> int`
 
-Defined at line 1882.
+Defined at line 2730.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the initial histogram bin shift. Zero leaves the origin unchanged.
 
 ### `set_initial_bin_shift(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1895.
+Defined at line 2743.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the initial histogram bin shift. Zero leaves the origin unchanged.
 
 ### `get_xmax_used(self) -> float`
 
-Defined at line 1904.
+Defined at line 2754.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the scale factor for the maximum histogram distance.
 
 ### `set_xmax_used(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1917.
+Defined at line 2767.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the scale factor for the maximum histogram distance.
 
 ### `get_num_atoms_per_move(self) -> int`
 
-Defined at line 1926.
+Defined at line 2780.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of atoms displaced in one trial.
 
 ### `set_num_atoms_per_move(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1949.
+Defined at line 2803.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of atoms displaced in one trial.
 
 ### `get_history_buffer_size(self) -> int`
 
-Defined at line 1959.
+Defined at line 2815.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of history entries held in the buffer.
 
 ### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1972.
+Defined at line 2828.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of history entries held in the buffer.
 
 ### `get_display_update_interval(self) -> int`
 
-Defined at line 1981.
+Defined at line 2839.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the number of display updates between history buffer operations.
 
 ### `set_display_update_interval(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1990.
+Defined at line 2848.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the number of display updates between history buffer operations.
 
 ### `get_custom_move_flag(self) -> int`
 
-Defined at line 1999.
+Defined at line 2859.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the custom move flag.
 
 ### `set_custom_move_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2008.
+Defined at line 2868.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the custom move flag.
 
 ### `get_load_histogram_flag(self) -> int`
 
-Defined at line 2017.
+Defined at line 2879.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the flag for reloading a saved histogram.
 
 ### `set_load_histogram_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2026.
+Defined at line 2888.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the flag for reloading a saved histogram.
 
 ### `get_max_atoms_per_cell(self) -> int`
 
-Defined at line 2035.
+Defined at line 2899.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the maximum atom count per grid cell.
 
 ### `set_max_atoms_per_cell(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2044.
+Defined at line 2908.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the maximum atom count per grid cell.
 
 ### `get_swap_settings(self) -> Tuple[int, int]`
 
-Defined at line 2053.
+Defined at line 2919.
 
 Returns the swap fraction and the first pair flag. The fraction is converted to an integer and loses its fractional part.
 
 ### `set_swap_settings(self, fraction: int, allow_flag: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2066.
+Defined at line 2932.
 
 Writes the swap fraction as an integer and writes one pair flag. Use direct line editing for fractional values or multiple pair flags.
 
 ### `get_thread_count(self) -> int`
 
-Defined at line 2086.
+Defined at line 2953.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Return the thread count for the calculation.
 
 ### `set_thread_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2095.
+Defined at line 2962.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
+Set the thread count for the calculation.
 
 ### `get_local_invariance(self, line_no_1based: int) -> Tuple[int, List[float], int, List[float]]`
 
-Defined at line 2104.
+Defined at line 2973.
 
 Reads the fixed-format local invariance record at the specified one-based physical line. Returns `(interval_count, sigma_values, mode, boundaries)`.
 
 ### `set_local_invariance(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], ratios: Sequence[Union[int, float]], *, mode: int=1, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2129.
+Defined at line 2998.
 
 Sets the record at the specified one-based physical line. Use mode 0 for one bin-based interval in reduced distance or mode 1 for boundaries expressed as neighbour fractions. Supply at least one more boundary than sigma values.
 
 ### `get_non_periodic(self, line_no_1based: int) -> Tuple[float, bool]`
 
-Defined at line 2166.
+Defined at line 3042.
 
 Reads `(sample_radius_in_Å, recentre)` from the specified one-based physical line. Omission of the flag yields `False`.
 
 ### `set_non_periodic(self, line_no_1based: int, sample_radius: Union[int, float], *, recentre: bool=False, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2191.
+Defined at line 3069.
 
 Updates the specified physical line with a positive finite radius in Å and the recentering flag. Use `RmcPotDat.set_sphere_radius()` to set both radius and number density through the shared API.
 
 ### `get_vibrational_amplitudes(self, line_no_1based: int) -> List[float]`
 
-Defined at line 2285.
+Defined at line 3170.
 
 Reads the Gaussian widths in Å in atom type order from the specified physical line.
 
 ### `set_vibrational_amplitudes(self, line_no_1based: int, sigma_values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2302.
+Defined at line 3187.
 
 Writes the Gaussian widths in Å in atom type order to the specified physical line. Running with these settings requires an `_VIBR_AMP` build.
 
 ## `main() -> None`
 
-Defined at line 2345.
+Defined at line 3232.
 
-Refer to the implementation for detailed semantics, side effects, and return values.
-
+Write the basic fixed-format example to `sample_fixed.dat`.

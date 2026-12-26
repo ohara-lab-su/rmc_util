@@ -20,11 +20,13 @@ Args:
 
 ### `rmc_dat(self)`
 
-This method has no docstring. Refer to the implementation for details.
+The `rmc_dat` property returns the `RmcPotDat` editor held by this instance.
+Access it without parentheses.
 
 ### `set_cfg_name(self, cfg_name: str)`
 
-This method has no docstring. Refer to the implementation for details.
+Change the base name for RMC input and output. The existing DAT editor and log
+reader follow the new name.
 
 ### `set_tag(self, tag_name: str, *args)`
 
@@ -148,7 +150,7 @@ Omitting it produces VASP4 format.
 
 ### `RmcPot.__init__`
 
-__init__| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `rmc_log` | `Optional[RmcPotLog]` |
@@ -162,7 +164,7 @@ Return type annotation: `None`。Definition location: `rmc_pot.py:34`。
 
 ### `RmcPot.rmc_dat`
 
-rmc_dat| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
@@ -170,7 +172,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:114`�
 
 ### `RmcPot.set_cfg_name`
 
-set_cfg_name| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
@@ -179,7 +181,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:117`�
 
 ### `RmcPot.set_tag`
 
-set_tag| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `tag_name` | `str` |
@@ -189,7 +191,7 @@ Return type annotation: `None`。Definition location: `rmc_pot.py:132`。
 
 ### `RmcPot.get_tag`
 
-get_tag| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `tag_name` | `str` |
@@ -199,7 +201,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:148`�
 
 ### `RmcPot.init`
 
-init| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
@@ -208,7 +210,7 @@ Return type annotation: `Not specified`。Definition location: `rmc_pot.py:167`�
 
 ### `RmcPot.preprocess`
 
-preprocess| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
@@ -216,7 +218,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:181`。
 
 ### `RmcPot.postprocess`
 
-postprocess| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `log_dir` | `Optional[str]` |
@@ -227,7 +229,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:261`。
 
 ### `RmcPot.check_fnc_cutoff_consistency`
 
-check_fnc_cutoff_consistency| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
@@ -236,7 +238,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:342`。
 
 ### `RmcPot.run`
 
-run| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
@@ -247,7 +249,7 @@ Return type annotation: `bool`。Definition location: `rmc_pot.py:740`。
 
 ### `RmcPot.ensure_vasp5_format`
 
-ensure_vasp5_format| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `poscar_name` | `str` |
 | `element_info` | `Optional[str]` |
