@@ -5,6 +5,91 @@
 入力形式の選択と、既存 DAT に対応する Python の設定は
 [実例集](dat_cases.md)に示します。
 
+## DAT を直接編集する
+
+周期性のある SiO₂ を想定した X 線データ1件の例です。構造を `sample.cfg`、実験データを `sample.xsq`、以下の片方を `sample.dat` とし、同じディレクトリから `rmcp.exe sample` を実行します。CFG の型順は Si、O です。測定ファイルは点数とタイトルに続けて `Q, F(Q), c11, c12, c22` を含み、例では1〜588点を使います。密度・距離・点数は実際の試料に合わせます。
+
+### 固定形式
+
+物理10行目の `0 0 1 0` は GR、ND、XRD、EXAFS の件数です。続く8行が XRD の入力で、拘束件数はその後に並びます。以下は追加の固定形式レコードを要求しない標準ビルド用です。末尾のスレッド数までを書きます。
+
+```text
+SiO2 XRD
+0.0665715652 ! Number density [atoms / Å^3]
+2.40 1.25 2.10 ! Cutoffs Si-Si, Si-O, O-O [Å]
+0.01 0.01 ! Maximum moves Si, O [Å]
+0.025 ! Radial bin width [Å]
+.false. ! MOVEOUT
+0 ! Configurations to collect
+5000 ! Progress interval [moves]
+15 1 ! Run time and save interval [min]
+0 0 1 0 ! GR, ND, XRD, EXAFS counts
+sample.xsq
+1 588 ! First and last data points
+1.0 ! Constant to subtract
+0.05 ! Sigma
+.false. ! Amplitude renormalization
+.true. ! Constant background
+.false. ! Linear background
+.false. ! Quadratic background
+0 ! COS constraints
+0 ! COORD constraints
+0 ! AVCOORD constraints
+0 ! Nonbonded potential off
+0 ! FNC / topology off
+0 ! Bin shift
+1 ! xmax factor
+1 ! Atoms per move
+200 ! History buffer
+10 ! History save multiplier
+0 ! Custom move off
+0 ! Histogram reload off
+5 ! Maximum atoms per grid cell
+0 0 ! Swap fraction and pair flag
+4 ! Threads
+```
+
+### 自由形式
+
+`[ GENERAL ]` は計算条件、`[ EXP ]` は実験データです。
+
+```text
+#003
+[ GENERAL ]
+TITLE = SiO2 XRD
+CHEMICAL-SYMBOLS = Si O
+NDENS = 0.0665715652
+CUT-OFF = 2.40 1.25 2.10
+MAX-MOVES = 0.01 0.01
+R-SPACING = 0.025
+MOVEOUT = 0
+PRINT-STEP = 5000
+RUN-TIME = 15
+SAVE-TIME = 1
+FNC-TYPE = NONE
+BIN-SHIFT = 0
+XMAX-FACTOR = 1
+HST-BUFFSIZE = 200
+HST-STEP-FACTOR = 10
+RELOAD = 0
+ATOMS-IN-GRIDCELL = 5
+THREADS = 4
+
+[ EXP ]
+TYPE = XRD
+DATAFILE = sample.xsq
+POINT-RANGE = 1 588
+CONST-SUBTRACT = 1.0
+SIGMA = 0.05
+READ-COEFFS = 1
+RENORM = 0
+POLY-BACK-FLAGS = 1 0 0 0
+```
+
+Python では `set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`、`set_sigma_factor(0.05)` で対応する項目を更新できます。固定形式の距離 FNC は FNC スイッチ3と `sample.fnc`、自由形式では `FNC-TYPE = MOVE_IN` を使います。Python は `set_fnc_switch(3)` です。トポロジーでは固定のスイッチ4、自由の `[ BPOT ]`、Python の `set_fnc_switch(4)` が対応します。 [入力仕様](../reference/rmcpot_input_explained.md)
+
+自由形式の角度・配位・SNC 制約は `[ COS ]`、`[ COORD ]`、`[ SNC ]`、Python では `set_angle_constraint()`、`set_coord_constraint()`、`set_qn_constraint()` で指定します。古典ポテンシャルでは自由形式の `[ NBPOT ]` と `set_lj_potential()` または `set_pair_potential()` を使います。 [構造制約](constraints.md) · [ポテンシャル](../potentials.md)
+
 ## Python で新規 DAT を作る
 
 ```python
@@ -55,6 +140,44 @@ rmc_dat.write()
 RMC_POT v2023.1 の X 線 F(Q) フィットでは、実験ファイルの1行目に点数、2行目にタイトル、3行目以降に `Q [Å⁻¹]  実験値  w11  w12 ...` を書きます。原子型数を `t` とすると重みは `t(t+1)/2` 列です。2型なら `11, 12, 22`、3型なら `11, 12, 13, 22, 23, 33` の順。型数と型順は係数の作成条件と CFG で揃えます。たとえば Ni、Fe の順で作成した2型のファイルは Ni–Ni、Ni–Fe、Fe–Fe の順です。
 
 各 Q で、RMC_POT は `F_calc(Q) = Σ w_ij(Q) [S_ij(Q) - 1]` を計算します。外部係数は濃度の掛け直し、異種ペアの2倍化、自動規格化を行わずに使います。通常は各行で係数の和を1に揃えます。`SIGMA` はこの全計算値と実験値の残差に対するデータセット単位の設定です。通常の χ² は残差二乗和を `SIGMA²` で割ります。このファイル形式に Q ごとの測定誤差を追加する欄はありません。
+
+### 固定 DAT を直接編集する
+
+通常ビルドで X 線1件だけなら、物理10行目の件数から次のように書きます。実際の DAT ではこの後に拘束・計算条件を続けます。先行データセットがある場合は件数と X 線ブロックの実際の位置を確かめます。
+
+```text
+0 0 1 0          ! GR, ND, XRD, EXAFS の件数
+Ni3Fe1_08W.xsq
+1 1065          ! 使用点範囲、1始まりで両端を含む
+1.0             ! 実験値から引く定数
+0.01            ! SIGMA の例
+.false.         ! 振幅の再規格化
+.false.         ! 定数背景
+.false.         ! 一次背景
+.false.         ! 二次背景
+```
+
+固定形式の X 線 F(Q) は常に実験ファイルから係数を読みます。モード指定の行は追加しません。
+
+### 自由 DAT を直接編集する
+
+`#003` の対象 `[ EXP ]` に次を書きます。`SIGMA` は例の値なので比較するデータと制約に合わせます。
+
+```text
+[ EXP ]
+TYPE = XRD
+DATAFILE = Ni3Fe1_08W.xsq
+READ-COEFFS = 1
+POINT-RANGE = 1 1065
+CONST-SUBTRACT = 1.0
+SIGMA = 0.01
+RENORM = 0
+POLY-BACK-FLAGS = 0 0 0 0
+```
+
+`READ-COEFFS` の省略時は `#002` が外部係数、`#003` が内蔵計算です。明示するなら `1` が外部、`0` が内蔵です。内蔵計算は `[ GENERAL ]` に CFG 型順の `CHEMICAL-SYMBOLS` を指定し、CFG の型別濃度と内蔵の原子散乱因子から係数を求めます。`0` の場合、F(Q) ファイルの右列は読み飛ばされ、2列のファイルも使えます。`FPRIME-INDEX_FPRIME` は内蔵計算の固定異常分散補正で、外部の F(Q) 係数とは併用できません。I(Q) フィットで `READ-COEFFS = 1` を使う場合、右列に書くのは部分係数ではなく原子型ごとの未規格化散乱因子です。
+
+DAT は係数の取得方法と元素記号を指定します。自動計算を選ぶと、RMC_POT は実行時に原子散乱因子と CFG の型別濃度から各 Q の係数を求めます。
 
 ### Python でファイル係数を使う
 

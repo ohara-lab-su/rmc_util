@@ -110,41 +110,26 @@ DAT のモードにかかわらず、同名の距離制約用 `.fnc` がある�
 
 ### `run(self, cfg_name: Optional[str]=None, blocking: Optional[bool]=True, save_stdout: Optional[bool]=True)`
 
-RMC を実行する
-
-Args:
-    cfg_name (str):
-    blocking (bool)_:  subprocessをブロッキングで起動(default: True)
-    save_stdout (bool): True ならログをファイルに保存
-
-Returns:
-    bool: 正しく終わったデー
+`cfg_name` を省くとインスタンスの基底名を使います。`save_stdout=True` で出力をログに保存します。
+既定の `blocking=True` では正常終了時に `True`、終了コードが非ゼロの場合は `False` を返します。
+`blocking=False` の `True` は起動できたことだけを示します。
 
 ### `ensure_vasp5_format(poscar_name: str, element_info: Optional[str]=None, logger: XLogger=XLogger())`
 
-RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか
-変換では作ることができない。そのために、VASP4 形式の POSCASR に
-元素種の情報を付加する。そのための method (utility)
+`poscar_name` で指定したファイルの **6行目を上書き** します。
+`element_info` に元素名を型順に並べたファイルを指定すると、その先頭行を使います。
+省略時は `label.txt` を読みます。`logger` は処理結果の記録先です。
+書き込みに成功すると `True`、元素名ファイルがない場合や6行目がない場合は `False` を返します。
 
-Args:
-    poscar_name:
-    element_info:
-    logger:
+VASP4 形式で6行目に原子数があると、その原子数が失われます。
+CFG から元素名付きで出力する場合は、変換時に `cfg2poscar()` の `element_info` を指定します。
 
-Returns:
+## CFG から POSCAR への変換
 
-### `cfg2poscar(self, cfg_name: Optional[str]=None, vasp_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
-
-CFG から POSCAR 変換
-
-CFG からそのまま作るので、そのままだと元素種の情報がないので
-VASP4 形式の POSCAR となる。
-
-Args:
-    cfg_name (str):  xxx.cfg（拡張子なしのベース名を想定）
-    vasp_name (str): xxx.vasp（拡張子なしのベース名を想定）
-    element_info (str or Sequence[str]): ["Fe","Si",,,]
-
+`rmc_util.util.cfg2poscar` の関数 `cfg2poscar(cfg_name, vasp_name=None, element_info=None, logger=None)` を使います。
+入力と出力は拡張子を除いた基底名で指定します。`vasp_name` を省くと入力と同じ基底名の
+`.vasp` に保存します。`element_info` に CFG 型順の元素記号（例 `["Fe", "Si"]`）を
+指定すると元素行を出力し、省略すると VASP4 形式になります。
 
 ## 実装に基づく API 一覧
 
@@ -153,18 +138,17 @@ Args:
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 34 | config インスタンスを与えると、cfg_name はいらない |
-| `rmc_dat()` | 114 | ソース内に説明なし |
-| `set_cfg_name()` | 117 | ソース内に説明なし |
-| `set_tag()` | 132 | RmcPotData 側の set_xxx メソッドを呼び出す互換I/F。 |
-| `get_tag()` | 148 | RmcPotData 側の get_xxx メソッドを呼び出す互換I/F。 |
-| `init()` | 167 | RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから |
-| `preprocess()` | 181 | RMC_POT の実行前に必要な入力ファイルを検査する。 |
-| `postprocess()` | 261 | 後処理 |
-| `check_fnc_cutoff_consistency()` | 342 | RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の |
-| `run()` | 740 | RMC を実行する |
-| `ensure_vasp5_format()` | 850 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
-| `cfg2poscar()` | 874 | CFG から POSCAR 変換 |
+| `__init__()` | 31 | config インスタンスを与えると、cfg_name はいらない |
+| `rmc_dat()` | 111 | ソース内に説明なし |
+| `set_cfg_name()` | 115 | ソース内に説明なし |
+| `set_tag()` | 135 | RmcPotData 側の set_xxx メソッドを呼び出す互換I/F。 |
+| `get_tag()` | 151 | RmcPotData 側の get_xxx メソッドを呼び出す互換I/F。 |
+| `init()` | 170 | RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから |
+| `preprocess()` | 180 | RMC_POT の実行前に必要な入力ファイルを検査する。 |
+| `postprocess()` | 264 | 後処理 |
+| `check_fnc_cutoff_consistency()` | 305 | RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の |
+| `run()` | 703 | RMC を実行する |
+| `ensure_vasp5_format()` | 845 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
 
 ## ソースコードに基づく引数・戻り値一覧
 

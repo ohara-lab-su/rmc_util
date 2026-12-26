@@ -33,7 +33,7 @@ delta < rel_tol
 accepted / tried < acc_tol
 ```
 
-条件を `min_consecutive` 回連続で満たしたとき、その連続区間の最初のループ番号を返します。条件を満たさなければ `None` を返します。
+条件を `min_consecutive` 回連続で満たしたとき、その連続区間の最初のループ番号を返します。履歴が `min_consecutive + 1` 行に満たない場合は `-1`、十分な履歴があっても条件を満たさない場合は `None` を返します。
 
 ### `detect_convergence_set1(self, rel_tol=0.01, acc_tol=0.001, min_consecutive=2)`
 
@@ -113,16 +113,16 @@ accepted / tried < acc_tol
 
 | メソッド | 定義行 |
 |---|---:|
-| `__init__` | 41 |
-| `read_chi2` | 202 |
-| `detect_convergence` | 231 |
-| `detect_convergence_set1` | 327 |
-| `get_num_rmc_loops` | 368 |
-| `get_generated` | 382 |
-| `get_tried` | 413 |
-| `get_accepted` | 441 |
-| `get_time` | 469 |
-| `get_tried_per_generated` | 497 |
-| `get_accepted_per_tried` | 525 |
-| `get_chi2_tot` | 553 |
-| `get_chi2_set1` | 575 |
+| `__init__` | 43 |
+| `read_chi2` | 204 |
+| `detect_convergence` | 221 |
+| `detect_convergence_set1` | 317 |
+| `get_num_rmc_loops` | 358 |
+| `get_generated` | 372 |
+| `get_tried` | 403 |
+| `get_accepted` | 431 |
+| `get_time` | 459 |
+| `get_tried_per_generated` | 487 |
+| `get_accepted_per_tried` | 515 |
+| `get_chi2_tot` | 543 |
+| `get_chi2_set1` | 565 |

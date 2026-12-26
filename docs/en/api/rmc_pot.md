@@ -101,38 +101,28 @@ The check runs whenever a matching distance-constraint `.fnc` exists, regardless
 
 ### `run(self, cfg_name: Optional[str]=None, blocking: Optional[bool]=True, save_stdout: Optional[bool]=True)`
 
-Run RMC
-
-Args:
-    cfg_name (str):
-    blocking (bool)_:  Launch subprocess in blocking mode (default: True)
-    save_stdout (bool): If True, save the log to a file
-
-Returns:
-    bool: Whether execution completed successfully
+Omit `cfg_name` to use the instance base name. Set `save_stdout=True` to log the output.
+With the default `blocking=True`, a successful exit returns `True` and a nonzero exit returns `False`.
+With `blocking=False`, `True` only confirms that the process started.
 
 ### `ensure_vasp5_format(poscar_name: str, element_info: Optional[str]=None, logger: XLogger=XLogger())`
 
-RMC_POT has no information on elemental species, so conversion can only produce an equivalent of a VASP4 POSCAR. This utility method adds elemental-species information to the VASP4-format POSCAR.
+This method **overwrites line 6** of `poscar_name` with the first line of
+the element file specified by `element_info` (default `label.txt`). List the
+symbols in type order. The method uses `logger` to record the result and
+returns `True` on success or `False` if the element file or line 6 is missing.
 
-Args:
-    poscar_name:
-    element_info:
-    logger:
+If line 6 contains the atom counts in a VASP4 file, the overwrite discards
+those counts. When converting a CFG, pass `element_info` to `cfg2poscar()`
+to write the element symbols during conversion.
 
-Returns:
+## Converting CFG to POSCAR
 
-### `cfg2poscar(self, cfg_name: Optional[str]=None, vasp_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
-
-Convert CFG to POSCAR
-
-Because it is generated directly from CFG, it lacks elemental-species information and is therefore a VASP4-format POSCAR.
-
-Args:
-    cfg_name (str):  xxx.cfg（base name without extension expected）
-    vasp_name (str): xxx.vasp（base name without extension expected）
-    element_info (str or Sequence[str]): ["Fe","Si",,,]
-
+Use the module function `rmc_util.util.cfg2poscar.cfg2poscar(cfg_name, vasp_name=None, element_info=None, logger=None)`.
+Supply base names without extensions. By default the output uses the input
+base name and the `.vasp` extension. Pass the elements in CFG type order
+(e.g. `["Fe", "Si"]`) as `element_info` to include the element line.
+Omitting it produces VASP4 format.
 
 ## API list based on the implementation
 
@@ -141,18 +131,17 @@ Args:
 
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
-| `__init__()` | 34 | When a config instance is supplied, cfg_name is not required. |
-| `rmc_dat()` | 114 | No description in source |
-| `set_cfg_name()` | 117 | No description in source |
-| `set_tag()` | 132 | Compatibility interface for calling set_xxx methods of RmcPotData. |
-| `get_tag()` | 148 | Compatibility interface for calling get_xxx methods of RmcPotData. |
-| `init()` | 167 | RMC-DFT begins with RMC, but the structural file starts from a VASP-based format |
-| `preprocess()` | 181 | Check the input files required before running RMC_POT. |
-| `postprocess()` | 261 | Postprocessing |
-| `check_fnc_cutoff_consistency()` | 342 | Before running RMC_POT, check the rmin in *.fnc against the hard-sphere cutoff in *.dat |
-| `run()` | 740 | Run RMC |
-| `ensure_vasp5_format()` | 850 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
-| `cfg2poscar()` | 874 | Convert CFG to POSCAR |
+| `__init__()` | 31 | When a config instance is supplied, cfg_name is not required. |
+| `rmc_dat()` | 111 | No description in source |
+| `set_cfg_name()` | 115 | No description in source |
+| `set_tag()` | 135 | Compatibility interface for calling set_xxx methods of RmcPotData. |
+| `get_tag()` | 151 | Compatibility interface for calling get_xxx methods of RmcPotData. |
+| `init()` | 170 | RMC-DFT begins with RMC, but the structural file starts from a VASP-based format |
+| `preprocess()` | 180 | Check the input files required before running RMC_POT. |
+| `postprocess()` | 264 | Postprocessing |
+| `check_fnc_cutoff_consistency()` | 305 | Before running RMC_POT, check the rmin in *.fnc against the hard-sphere cutoff in *.dat |
+| `run()` | 703 | Run RMC |
+| `ensure_vasp5_format()` | 845 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
 
 ## Argument and return-value list based on source code
 
