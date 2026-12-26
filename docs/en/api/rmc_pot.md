@@ -49,46 +49,32 @@ Returns:
 
 ### `init(self, cfg_name: str)`
 
-RMC-DFT begins with RMC. However, because the structural file starts from a VASP-based format, this routine does not explicitly initialize it on the rmc_pot side. This is a dummy compatibility interface.
-
-Args:
-    cfg_name:
-
-Returns:
+This compatibility method accepts `cfg_name` and returns without changing
+the structure. For RMC–DFT runs starting with a VASP structure, prepare
+the CFG before starting RMC.
 
 ### `preprocess(self)`
 
- Check the input files required before running RMC_POT.
+The working directory must contain a CFG and DAT with the same base name.
+When `Config.element_info` is a string, the named file (normally `label.txt`)
+must also exist.
 
-This code assumes that the RMC_POT inputs are prepared.
- 1. Stop if the experimental profile (e.g., fesi04_smbt-rmc.txt) does not exist in the current working directory.
- 2. Stop if label.txt does not exist.
-
- *) Because initial structure conversion can easily lead to misunderstandings, the RmcPot class does not perform it automatically in Preprocess().
-
-
- Returns:
-     bool:
-         ``True`` if all required input files exist and the experimental data filename was retrieved successfully. ``False`` if inputs are missing or configuration is invalid.
+If the DAT enables experimental data, the method checks the file returned
+by `get_exp_filename()`, for example `fesi04_smbt-rmc.txt`. It skips this
+check if all data flags are off. The result is `True` when the required
+files exist and `False` if one is missing or the profile name cannot be
+read. This check does not convert the initial structure.
 
 ### `postprocess(self, log_dir: Optional[str]=None, cfg_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
 
-Postprocessing
+The method calls `collect_result()` and then `backup_result()`. The defaults
+are `Config.rmc_log_dir` for `log_dir` and the initial base name for
+`cfg_name`. The compatibility argument `element_info` has no effect on
+archiving. The method returns `True` after both calls complete.
 
-For running DFT after RMC:
-1) DATA-collect
-2) BACKUP
-3) xxx.CFG --> POSCAR (VASP4) conversion(xxx.vasp) --> VASP5 conversion(xxx.vasp)
-
-The basic assumption is to go through POSCAR even when using other codes. Having postprocess produce POSCAR therefore avoids inconsistencies when using other libraries.
-
-Args:
-    log_dir (str): log_dir for RMC
-    cfg_name (str): cfg_name and vasp_name are assumed equal (the default is the cfg_name argument to the constructor)
-    element_info (str | list): Element information
-
-Returns:
-    bool:
+For RMC–DFT, `rmc_dft.runners.run_rmc` passes element information to
+`cfg2poscar()` to prepare the next VASP input. This replaces the older
+two-step conversion through VASP 4 and VASP 5 formats.
 
 ### `check_fnc_cutoff_consistency(self, cfg_name: Optional[str]=None)`
 

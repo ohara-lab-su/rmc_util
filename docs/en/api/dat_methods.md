@@ -2,8 +2,8 @@
 
 The launcher passes a `RmcPotDat` to `run_rmc_init(config, rmc_dat, logger)`
 in your `rmc_init.py`. The selected implementation handles fixed or free
-serialization. Use this page to choose methods and call them in the right
-order. See the [complete CCl₄ and Ar examples](../tutorial/dat_cases.md).
+serialization. For a new file, select the format, initialize the input, then set
+atom types, experimental data and constraints before saving. See the [complete CCl₄ and Ar examples](../tutorial/dat_cases.md).
 
 ## Initialization and saving
 
