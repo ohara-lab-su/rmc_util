@@ -21,14 +21,11 @@ from x_logger import XLogger
 
 @dataclass(frozen=True)
 class FncNeighbour:
-    """FNC に記録する近接原子 1 件を表す。
+    """FNC に記録する近接原子 1 件を表す。"""
 
-    Attributes:
-        atom_index: 相手原子の 1 始まり RMC index。
-        constraint_type: 距離範囲表を参照する 1 始まりの制約タイプ番号。
-    """
-
+    #: 相手原子の 1 始まり RMC index。
     atom_index: int
+    #: 距離範囲表を参照する 1 始まりの制約タイプ番号。
     constraint_type: int
 
 

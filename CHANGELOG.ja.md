@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.2.21 (2026-12-26)
+
+- 日英ドキュメントの入口を、単独計算、結果確認、RMC–DFT 連成の用途別に整理した。
+  最初の計算では CFG と DAT の名前、実行ファイル、既存 DAT の読み込みを示した。
+  力場設定のリファレンスには Sphinx で形式別のシグネチャと docstring を表示する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.20 (2026-12-25)
 
 - 日英の README と `ShikPotential` の説明に、SHIK の式と係数の出典、

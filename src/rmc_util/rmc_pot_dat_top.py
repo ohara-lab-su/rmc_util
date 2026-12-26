@@ -20,14 +20,11 @@ from x_logger import XLogger
 
 @dataclass
 class TopologySection:
-    """TOP/ITP 内の 1 セクションを保持する。
+    """TOP/ITP 内の 1 セクションを保持する。"""
 
-    Attributes:
-        name: 角括弧を除いたセクション名。
-        lines: セクション内部のデータ行。
-    """
-
+    #: 角括弧を除いたセクション名。
     name: str
+    #: セクション内部のデータ行。
     lines: List[str] = field(default_factory=list)
 
 

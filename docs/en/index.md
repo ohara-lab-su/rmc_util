@@ -7,11 +7,20 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-`rmc_util` is the **Python package that provides the RMC_POT stage of the integrated RMC–DFT workflow**. RMC–DFT aims to combine atomic structure modeling against experimental data with DFT relaxation, machine-learned potentials, and classical molecular dynamics (MD).
+`rmc_util` is a Python package for preparing RMC_POT inputs, running
+calculations, and examining structural results and scattering fits.
+It uses a separate RMC_POT executable, an initial CFG, and experimental
+scattering data for the sample.
 
-In the current workflow, `rmc_dft` alternates RMC_POT and VASP, while `rmc_util` handles RMC input, execution, analysis, and standalone CFG reading. `rmc_dft` handles conversion between CFG and POSCAR. It also supports standalone RMC_POT calculations. [Goals, design, and current capabilities](guide/architecture.md#rmc-dft-design)
+| Goal | Tools |
+| --- | --- |
+| Run a standalone RMC calculation | Set DAT parameters with `RmcPotDat` and run `python rmc.py` |
+| Examine the results | Use `RmcPotFit` to compare experimental and calculated values and `RmcPotHst` to follow the objective function |
+| Alternate RMC and DFT | `rmc_dft` alternates RMC_POT and VASP, with `rmc_util` and `vasp_util` handling each calculation |
 
-The coupled workflow is distributed as `rmc_dft`, and the VASP tools are available separately as `vasp_util`. [rmc_dft on PyPI](https://pypi.org/project/rmc-dft/) · [vasp_util on PyPI](https://pypi.org/project/vasp-util/) · [Ohara Lab software](https://ohara-lab-su.github.io/)
+The [first calculation](tutorial/first_run.md) guide shows how to match the
+CFG and DAT basenames to the executable and experimental data.
+[Classical potentials](potentials.md) describes the inputs for each evaluator.
 
 ## Find your next step
 

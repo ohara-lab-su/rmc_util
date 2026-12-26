@@ -7,6 +7,15 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.2.21 (2026-12-26)
+
+- The English and Japanese documentation now has entry points for
+  standalone calculations, result analysis, and coupled RMC–DFT.
+  The first-run guide shows how to match CFG and DAT filenames and reuse
+  a saved DAT. Sphinx renders force-field signatures and docstrings from
+  the implementation for each supported DAT format.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.20 (2026-12-25)
 
 - Document the SHIK equations and parameter sources, the external pair

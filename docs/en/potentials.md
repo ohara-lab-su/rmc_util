@@ -196,7 +196,6 @@ settings, including experimental datasets and constraints.
 <a name="thomas-zeolite"></a>
 
 (thomas-zeolite)=
-(thomas-zeolite)=
 ## Classical Thomas force field (free format)
 
 **The Thomas setup supplies published parameters to the built-in RMC_POT equations.** The nonbonded mode is `[ NBPOT ] / NB-TYPE = LJ`. The DAT supplies the LJ parameters and TOP supplies the atom types and charges. RMC_POT uses these to calculate LJ and Coulomb energies from pair distances. The `[ BPOT ]` section and TOP specify which atoms use the harmonic bond and angle terms. The Thomas setup uses the same built-in routines. The {ref}`SHIK setup <shik-zeolite>` evaluates the energy at each tabulation distance during input preparation and supplies the resulting `.tabpot` files to `NB-TYPE = TABULATED`.
