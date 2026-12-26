@@ -18,7 +18,7 @@ input and potential. Save the selected example as `rmc_init.py` and run
   molecular moves. Both use `element_info: [C, Cl]` and
   `rmc_exp_filename: c4.sq`. Case 6 also needs `ccl4_mol.cus`.
 - Ar uses `cfg_name: Ar_pot`, `element_info: [Ar]` and
-  `rmc_exp_filename: Ar.sq`. Each Ar case requires the relevant
+  `rmc_exp_filename: Ar.sq`. Each Ar LJ case requires the relevant
   `ffoplsaa.itp` and the 4,000-atom `Ar_pot.cfg`. The TOP molecule count
   belongs to this input.
 - The CCl₄ FNC maps C and four Cl site groups to known molecules and checks
@@ -43,7 +43,8 @@ See [DAT methods by task](../api/dat_methods.md) for the method contracts.
 | [7](#dat-case-7) | Molecular CCl₄, minimal free DAT | Distance FNC with minimal molecular move setup |
 | [8](#dat-case-8) | Ar LJ, minimal free DAT | ND and LJ with optional default entries omitted |
 | [9](#dat-case-9) | Ar LJ, free DAT | Q range, background and explicit LJ settings |
-| [10](#dat-case-10) | Ar LJ, fixed DAT | Point range, fixed LJ and TOP |
+| [10](#dat-case-10) | Ar ReaxFF, free DAT | PuReMD and Yoon S2 |
+| [Comparison](#ar-lj-fixed) | Ar LJ, fixed DAT | Point range, fixed LJ and TOP |
 
 (dat-case-2)=
 ## 2. Atomic CCl₄, free DAT
@@ -53,14 +54,14 @@ Physical Q range, ND coefficients and nonlinear fitting  ·  `test_exe/test2_inp
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare atomic CCl₄ with a free-format DAT."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -111,7 +112,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Select the neutron data by Q range and configure nonlinear fitting."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -187,14 +188,14 @@ Point-index bounds and distance FNC  ·  `test_exe/test3_inp/rmc_init.py`
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare atomic CCl₄ with a fixed-format DAT."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -245,7 +246,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Select the neutron data by point number and register the distance constraints."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -299,14 +300,14 @@ Empty initialization and omitted save interval  ·  `test_exe/test4_inp/rmc_init
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare atomic CCl₄ without a DAT template."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -357,7 +358,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Set the run time and leave the save interval unspecified."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -405,14 +406,14 @@ Distance FNC and inline move parameters  ·  `test_exe/test5_inp/rmc_init.py`
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare a free-format DAT for molecular CCl₄ moves."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -463,7 +464,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the molecular move parameters and the distance constraints."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -540,14 +541,14 @@ Distance FNC and external CUS  ·  `test_exe/test6_inp/rmc_init.py`
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare a fixed-format DAT for molecular CCl₄ moves."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -598,7 +599,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Select the scattering points and use the external CUS file for molecular moves."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -654,14 +655,14 @@ Distance FNC with minimal molecular move setup  ·  `test_exe/test7_inp/rmc_init
 ```python
 #!/usr/bin/env python
 # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare molecular CCl₄ without a DAT template."""
 
 from rmc_util.rmc_pot_dat_fnc import RmcPotDatFnc
 from rmc_util.util.cfg2poscar import read_atomic_cfg_structure
 
 
 def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine_range, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Assign intramolecular C–Cl and Cl–Cl distance constraints in CFG site order."""
     elements_by_site = ("C", "Cl", "Cl", "Cl", "Cl")
     distance_ranges = [carbon_chlorine_range, chlorine_chlorine_range]
     # Site 0 is C and sites 1–4 are Cl. FNC types 1 and 2 are C–Cl and Cl–Cl.
@@ -712,7 +713,7 @@ def write_ccl4_fnc(structure, fnc_name, carbon_chlorine_range, chlorine_chlorine
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the minimal molecular move settings and the FNC reference."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     structure = read_atomic_cfg_structure(f"{config.cfg_name}.cfg", config.element_info)
     write_ccl4_fnc(
@@ -761,13 +762,13 @@ ND and LJ with optional default entries omitted  ·  `test_exe/test8_inp/rmc_ini
 ```python
 #!/usr/bin/env python
 # K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare a minimal free-format DAT for argon."""
 
 from rmc_util.rmc_pot_dat_top import RmcPotDatTop
 
 
 def write_argon_top(cfg_name, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the Ar atom type and molecule count to the TOP file."""
     topology = RmcPotDatTop(cfg_name, auto_write=False, logger=logger)
     topology.clear()
     topology.add_include("ffoplsaa.itp")
@@ -791,7 +792,7 @@ def write_argon_top(cfg_name, logger):
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Set the neutron and Lennard-Jones terms and leave optional fields at their defaults."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     write_argon_top(config.cfg_name, logger)
     rmc_dat.init(  # Select DAT format, fresh input, and template defaults
@@ -838,14 +839,14 @@ Q range, background and explicit LJ settings  ·  `test_exe/test9_inp/rmc_init.p
 ```python
 #!/usr/bin/env python
 # K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare argon with explicit Lennard-Jones settings."""
 
 
 from rmc_util.rmc_pot_dat_top import RmcPotDatTop
 
 
 def write_argon_top(cfg_name, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the Ar atom type and molecule count to the TOP file."""
     topology = RmcPotDatTop(cfg_name, auto_write=False, logger=logger)
     topology.clear()
     topology.add_include("ffoplsaa.itp")
@@ -869,7 +870,7 @@ def write_argon_top(cfg_name, logger):
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the Q range, background and Ar–Ar coefficients to a free-format DAT."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     write_argon_top(config.cfg_name, logger)
     rmc_dat.init(use_free_format=True, prefer_existing=False)  # Select DAT format, fresh input, and template defaults
@@ -941,20 +942,30 @@ def run_rmc_init(config, rmc_dat, logger):
 ```
 
 (dat-case-10)=
-## 10. Ar LJ, fixed DAT
+## 10. Ar ReaxFF, free DAT
 
-Point range, fixed LJ and TOP  ·  `test_exe/test10_inp/rmc_init.py`
+`test_exe/test10_inp/rmc_init.py` uses `Ar_pot.cfg` and `Ar.sq` with
+`rmcp_puremd_agc.exe`. Place `Yoon-2016-S2.ffield` in the run directory.
+`set_puremd_potential()` sets `PUREMD-REAXFF = 1`,
+`PUREMD-REAXFF-FILE = Yoon-2016-S2.ffield` and `PUREMD-REAXFF-SIGMA = 0.10`
+in `[GENERAL]`. Use `set_puremd_debug()` to inspect trial energies and
+acceptance decisions. This case requires no TOP file.
+
+(ar-lj-fixed)=
+## Comparison with Ar LJ, fixed DAT
+
+Point range, fixed LJ and TOP
 
 ```python
 #!/usr/bin/env python
 # K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""Build the matching RMC_POT input for this case."""
+"""Prepare a fixed-format DAT and TOP for argon."""
 
 from rmc_util.rmc_pot_dat_top import RmcPotDatTop
 
 
 def write_argon_top(cfg_name, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Write the Ar atom type and molecule count to the TOP file."""
     topology = RmcPotDatTop(cfg_name, auto_write=False, logger=logger)
     topology.clear()
     topology.add_include("ffoplsaa.itp")
@@ -978,7 +989,7 @@ def write_argon_top(cfg_name, logger):
 
 
 def run_rmc_init(config, rmc_dat, logger):
-    """Build the matching RMC_POT input for this case."""
+    """Select data by point number and register the Lennard-Jones interaction and topology."""
     logger.info(f"[rmc_init] Preparing inputs for {config.cfg_name}")
     write_argon_top(config.cfg_name, logger)
     rmc_dat.init(use_free_format=False, prefer_existing=False)  # Select DAT format, fresh input, and template defaults

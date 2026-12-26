@@ -3,7 +3,7 @@
 `rmcpot_relaxFF/test_exe` の原本をもとにした初期化コード。各節の
 `rmc_init.py` は対応するケースの `config.yml`、初期 CFG、実験データを
 使う。データ本体、実行ファイル、力場ファイルは別に用意する。
-表の数字は原本のケース番号。case 1 は配布 DAT の直接実行を比較基準にした例で、
+表の数字は原本のケース番号。固定形式の Ar LJ は比較用の別例。case 1 は配布 DAT の直接実行を比較基準にした例で、
 その Python 化は case 2–4 を参照する。
 
 作業ディレクトリで `rmc_util install` を実行し、各ケースのファイルを配置する。
@@ -17,7 +17,7 @@
   `cfg_name: ccl4_mol`。いずれも `element_info: [C, Cl]`、
   `rmc_exp_filename: c4.sq`。case 6 では追加で `ccl4_mol.cus` を置く。
 - Ar は `cfg_name: Ar_pot`、`element_info: [Ar]`、
-  `rmc_exp_filename: Ar.sq`。全 Ar 例に、対応する力場の `ffoplsaa.itp` と
+  `rmc_exp_filename: Ar.sq`。Ar の LJ 例に、対応する力場の `ffoplsaa.itp` と
   4,000 原子の `Ar_pot.cfg` が必要。TOP の分子数はこの入力に固有。
 - CCl₄ の FNC では CFG の C サイト群と四つの Cl サイト群を分子ごとに対応付け、
   周期境界込みの距離を制約範囲と照合する。別の原子順を使う構造では対応表を変える。
@@ -40,7 +40,8 @@
 | [7](#dat-case-7) | 分子別 CCl₄、最小自由形式 | 距離 FNC と最小の分子移動設定 |
 | [8](#dat-case-8) | Ar LJ、最小自由形式 | ND・LJ の既定項目を省略 |
 | [9](#dat-case-9) | Ar LJ、自由形式 | Q 範囲・背景・明示した LJ 設定 |
-| [10](#dat-case-10) | Ar LJ、固定形式 | 点番号・固定 LJ・TOP |
+| [10](#dat-case-10) | Ar ReaxFF、自由形式 | PuReMD・Yoon S2 |
+| [比較](#ar-lj-fixed) | Ar LJ、固定形式 | 点番号・固定 LJ・TOP |
 
 (dat-case-2)=
 ## 2. 原子別 CCl₄、自由形式
@@ -938,9 +939,18 @@ def run_rmc_init(config, rmc_dat, logger):
 ```
 
 (dat-case-10)=
-## 10. Ar LJ、固定形式
+## 10. Ar ReaxFF、自由形式
 
-点番号・固定 LJ・TOP  ·  `test_exe/test10_inp/rmc_init.py`
+`test_exe/test10_inp/rmc_init.py` は `Ar_pot.cfg` と `Ar.sq` を使い、
+`rmcp_puremd_agc.exe` で評価します。`set_puremd_potential()` が
+`[GENERAL]` に `PUREMD-REAXFF = 1`、`PUREMD-REAXFF-FILE = Yoon-2016-S2.ffield`、
+`PUREMD-REAXFF-SIGMA = 0.10` を設定します。係数ファイルを計算先に置きます。
+`set_puremd_debug()` で試行ごとのエネルギーと採否を確認できます。TOP は使いません。
+
+(ar-lj-fixed)=
+## 比較用の Ar LJ、固定形式
+
+点番号・固定 LJ・TOP
 
 ```python
 #!/usr/bin/env python
