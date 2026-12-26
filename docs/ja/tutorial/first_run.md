@@ -24,24 +24,13 @@ rmc_util install
 
 配置した `config.yml` を計算に合わせて編集し、初期原子配置 `.cfg`、実験データ、RMC_POT 実行ファイルを準備します。構造制約を使用する場合は、対応する FNC やトポロジーなどの入力も確認します。
 
-例えば作業ディレクトリに `sample.cfg` を置く場合は、`config.yml` の
-対応するキーを次のように設定します。実行ファイルのパスは環境に合わせます。
-
-```yaml
-cfg_name: sample
-rmc_bin: /path/to/rmcp.exe
-```
-
-`cfg_name` は拡張子を除いた基底名で、DAT は `sample.dat` になります。
-初期 CFG と、DAT が参照する実験ファイルを実行前に用意します。`.cfg` と `.dat` の形式は [入力ファイル](../guide/input.md)、RMC_POT 側の仕様は [入力形式リファレンス](../reference/rmcpot_input_explained.md) を参照してください。
+`rmc.py` の初期構造作成処理はコメントアウトされています。`python rmc.py` を実行しても、初期構造が自動的に作成されるわけではありません。`.cfg` と `.dat` の形式は [入力ファイル](../guide/input.md)、RMC_POT 側の仕様は [入力形式リファレンス](../reference/rmcpot_input_explained.md) を参照してください。
 
 ## 4. `rmc_init.py` で計算条件を指定する
 
 `rmc_init.py` の `run_rmc_init()` は、`RmcPotDat` に計算条件を設定します。`rmc_dat.init()` で固定形式または自由形式の `.dat` を初期化し、数密度、cutoff、最大移動幅、構造制約などを同じ Python API から指定します。
 
-配布版は固定形式の新規 DAT を生成します。配布設定は Si、Al、O、Na の型順の CFG と `SQ_AO40.txt` を参照します。X 線データは `Q`、`S(Q)` と部分散乱重み10列で、例の使用範囲は1〜588点です。自由形式が必要な機能を使うときは、`rmc_init.py` の先頭で形式を切り替え、該当する設定を有効にします。既存の `sample.dat` を使う場合は、`run_rmc_init()` の先頭にある既存 DAT 用
-ブロックで `rmc_dat.init()` と `return True` を有効にします。新規生成用の
-試料設定を通らず、既存の DAT から形式と計算条件を読み込みます。 [計算条件の設定](configure.md) · [入力ファイルの編集](input_editing.md) · [構造制約の例](constraints.md)
+配布版は固定形式の新規 DAT を生成します。配布設定は Si、Al、O、Na の型順の CFG と `SQ_AO40.txt` を参照します。X 線データは `Q`、`S(Q)` と部分散乱重み10列で、例の使用範囲は1〜588点です。自由形式が必要な機能を使うときは、`rmc_init.py` の先頭で形式を切り替え、該当する設定を有効にします。既存 DAT を使う場合は、`rmc_init.py` 先頭の既存 DAT 用ブロックで `init()` と `return` を有効にします。形式・未指定の値は既存 DAT に従います。 [計算条件の設定](configure.md) · [入力ファイルの編集](input_editing.md) · [構造制約の例](constraints.md)
 
 ## 5. 計算を実行する
 
