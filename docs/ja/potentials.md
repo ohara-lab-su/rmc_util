@@ -194,6 +194,7 @@ rmc_dat.set_lammps_shik_potential(force_field="shik.field", sigma=1.0)
 <a name="thomas-zeolite"></a>
 
 (thomas-zeolite)=
+(thomas-zeolite)=
 ## 古典ポテンシャル Thomas（自由形式）
 
 **Thomas は RMC_POT 標準の式に論文の係数を入れる設定です。** 非結合の計算方式は `[ NBPOT ] / NB-TYPE = LJ` です。DAT が LJ の係数を、TOP が原子ごとの電荷と型を渡し、RMC_POT が距離から LJ＋Coulomb を計算します。`[ BPOT ]` と TOP で指定した原子の組には、RMC_POT が調和結合・角度の式を適用します。Thomas を選んでも同じ標準ルーチンが使われます。 {ref}`SHIK <shik-zeolite>` では、距離ごとのエネルギーを入力準備時に計算し、`NB-TYPE = TABULATED` に `.tabpot` を渡します。
