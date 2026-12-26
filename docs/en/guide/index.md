@@ -20,6 +20,6 @@ constraints
 output
 ```
 
-For the complete Python execution example, see [Execution workflow](../tutorial/workflow.md).
+For the Python setup and the call to `run_rmc()`, see [Execution workflow](../tutorial/workflow.md).
 
 For RMC theory and RMC_POT file specifications, see [RMC Theory and File Formats](../reference/index.md).

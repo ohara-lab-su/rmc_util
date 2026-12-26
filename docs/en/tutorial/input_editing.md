@@ -109,7 +109,15 @@ dat.set_sigma_factor(0.05)
 dat.write()
 ```
 
-When a feature requires free format, set `use_free_format=True` and call `set_element_info(["Si", "O"])`. This example edits the one XRD block supplied by the fresh template. With several free-format datasets, edit the intended `[ EXP ]` section individually. Changing the dataset counts in fixed format requires editing the associated records together.
+When a feature requires free format, set `use_free_format=True` and call `set_element_info(["Si", "O"])`. This example edits the one XRD block supplied by the fresh template.
+
+In free format, `set_data_flags()` selects GR, ND, XRD and EXAFS in that order.
+It keeps only the first `[ EXP ]` block for each enabled type and creates a
+block with only `TYPE` if none exists. It removes blocks for disabled types.
+To retain multiple datasets of one type, edit their individual `[ EXP ]`
+blocks without calling `set_data_flags()`.
+
+Changing the dataset counts in fixed format requires editing the associated records together.
 
 ## Edit an existing DAT with Python
 
