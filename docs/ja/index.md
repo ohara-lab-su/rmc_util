@@ -7,11 +7,19 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-`rmc_util` は、**統合計算ツール RMC–DFT の RMC_POT 側を担う Python パッケージ**です。RMC–DFT は、実験データに基づく RMC 構造モデリングを、DFT による構造緩和、機械学習ポテンシャル、古典分子動力学（MD）と組み合わせることを目指します。
+`rmc_util` は、RMC_POT の入力を作り、計算を実行して、散乱への適合と
+構造を確認する Python パッケージです。RMC_POT の実行ファイルと、
+初期配置の CFG、試料に対応する散乱データを用意します。
 
-現在は `rmc_dft` が RMC_POT と VASP を交互に実行し、`rmc_util` は RMC 側の入力、実行、解析と単独用の CFG 読み込みを担います。相互変換は `rmc_dft` が接続します。RMC_POT の単独計算にも使えます。 [目的・設計と実装範囲](guide/architecture.md#rmc-dft-design)
+| 目的 | 使う機能 |
+| --- | --- |
+| 単独で RMC 計算を行う | `RmcPotDat` で DAT の条件を設定し、`python rmc.py` で実行 |
+| 計算結果を調べる | `RmcPotFit` で実験値と計算値を比較し、`RmcPotHst` で評価関数の推移を確認 |
+| RMC と DFT を交互に実行する | `rmc_dft` が RMC_POT と VASP を交互に起動し、`rmc_util` と `vasp_util` が各計算を担当 |
 
-連成を制御する `rmc_dft` と、VASP 側を分離した `vasp_util` も公開しています。 [rmc_dft（PyPI）](https://pypi.org/project/rmc-dft/) · [vasp_util（PyPI）](https://pypi.org/project/vasp-util/) · [尾原研究室のソフトウェア](https://ohara-lab-su.github.io/index.ja.html)
+最初の一回は[計算の手順](tutorial/first_run.md)に沿って、CFG と DAT の
+基底名、実行ファイル、実験データを対応させます。力場を使う場合は
+[古典ポテンシャル](potentials.md)で、評価器に必要な入力を確認できます。
 
 ## 目的から探す
 

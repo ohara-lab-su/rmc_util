@@ -14,6 +14,7 @@ install
 rmc_pot
 rmc_pot_dat
 dat_methods
+potentials
 rmc_pot_dat_fixed
 rmc_pot_dat_free
 rmc_pot_dat_fnc

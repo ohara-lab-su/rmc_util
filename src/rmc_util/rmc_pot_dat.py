@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 K.NAKADA, kengo.nakada@gmail.com
-RMC_POT *.dat の固定形式 / 自由形式 自動切替ラッパークラス。
+RMC_POT の固定形式・自由形式の ``*.dat`` を扱う共通クラス。
 """
 
 import time
@@ -112,12 +112,12 @@ class RmcPotDat:
         prefer_existing: bool = True,
         use_template: bool = True,
     ) -> None:
-        """*.dat を読み込むか、各形式クラスの初期値から新規作成する。
+        """``*.dat`` を読み込むか、各形式クラスの初期値から新規作成する。
 
         Args:
             use_free_format: 明示する形式。既存 DAT と異なる場合は ValueError。
                 None なら、既存の形式または新規作成時の既定形式を使う。
-            prefer_existing: 既存 *.dat がある場合に既存ファイルを優先する。
+            prefer_existing: 既存の ``*.dat`` がある場合に既存ファイルを優先する。
                 既存 DAT を開いて表ポテンシャルを登録するときは、True で
                 保存済みの表設定と参照ファイルが必要。False の場合は既存ファイルを
                 バックアップし、指定形式の初期値で作り直す。
