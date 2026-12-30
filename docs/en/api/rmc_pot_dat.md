@@ -160,17 +160,17 @@ Writes basic SiO₂ settings. Creates a fixed-format DAT if `sample_dat.dat` is 
 
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
-| `__init__()` | 37 | Creates an RmcPotDat wrapper. |
-| `set_free_format()` | 67 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
-| `set_cfg_name()` | 83 | Changes the configuration name used for reading and writing. |
-| `init()` | 94 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
-| `set_exp_filename()` | 173 | Selects the experimental file, column order, and point range. |
-| `set_xray_weights()` | 232 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
-| `is_free_format()` | 562 | Returns whether the currently used underlying implementation is free-format. |
+| `__init__()` | 48 | Creates an RmcPotDat wrapper. |
+| `set_free_format()` | 92 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
+| `set_cfg_name()` | 111 | Changes the configuration name used for reading and writing. |
+| `init()` | 123 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
+| `set_exp_filename()` | 247 | Selects the experimental file, column order, and point range. |
+| `set_xray_weights()` | 308 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
+| `is_free_format()` | 676 | Returns whether the currently used underlying implementation is free-format. |
 
 ### Module Function `main()`
 
-- Definition line: 565
+- Definition line: 707
 - Description: Usage example that selects free-format DAT and writes basic settings.
 
 ## Argument and Return Type List Based on Source Code
@@ -187,7 +187,7 @@ __init__| Argument | Type annotation |
 | `auto_write` | `bool` |
 | `use_free_format` | `Optional[bool]` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:37`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:48`.
 
 ### `RmcPotDat.set_free_format`
 
@@ -196,7 +196,7 @@ set_free_format| Argument | Type annotation |
 | `self` | `Not specified` |
 | `use_free_format` | `bool` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:67`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:92`.
 
 ### `RmcPotDat.set_cfg_name`
 
@@ -205,7 +205,7 @@ set_cfg_name| Argument | Type annotation |
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:83`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:111`.
 
 ### `RmcPotDat.init`
 
@@ -215,7 +215,7 @@ init| Argument | Type annotation |
 | `use_free_format` | `Optional[bool]` |
 | `prefer_existing` | `bool` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:94`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:123`.
 
 ### `RmcPotDat.is_free_format`
 
@@ -223,7 +223,7 @@ is_free_format| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `bool`. Definition: `rmc_pot_dat.py:562`.
+Return type annotation: `bool`. Definition: `rmc_pot_dat.py:676`.
 
 ### `main`
 
@@ -231,4 +231,4 @@ main| Argument | Type annotation |
 |---|---|
 | (None) | — |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:587`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:707`.

@@ -80,10 +80,15 @@ def main() -> None:
                     "元素順は元素記号の列、カンマ区切り、またはファイル名で指定してください。"
                 )
             elements = parse_elements(element_info)
-            if not elements or any(
-                not isinstance(symbol, str) or not Element.is_valid_symbol(symbol)
-                for symbol in elements
-            ):
+            invalid_elements = not elements
+            if not invalid_elements:
+                for symbol in elements:
+                    if not isinstance(symbol, str) or not Element.is_valid_symbol(
+                        symbol
+                    ):
+                        invalid_elements = True
+                        break
+            if invalid_elements:
                 parser.error(
                     f"元素順を確認してください。CFG 型順の元素記号を指定します: {element_info}"
                 )

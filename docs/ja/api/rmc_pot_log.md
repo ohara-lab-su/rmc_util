@@ -145,25 +145,25 @@ Args:
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 21 | config インスタンスを与えると、cfg_name はいらない |
-| `load_log()` | 65 | log ファイルが存在するなら読み込み、 |
-| `set_cfg_name()` | 99 | — |
-| `get_cfg_name()` | 109 | — |
-| `is_finished()` | 521 | ログの「最後の RMC パート」が正常終了しているかを判定する。 |
-| `get_num_rmc_block()` | 552 | ログ中に出現した RMC パートの個数（開始ブロックの個数）を返す。 |
-| `get_num_rmc_loop()` | 560 | RMC ブロック内での loop 数の数 |
-| `get_generated()` | 584 | — |
-| `get_tried()` | 594 | — |
-| `get_accepted()` | 604 | — |
-| `get_chi2_tot()` | 614 | Hst 側に合わせて golbal -> tot に名前を変える |
-| `get_chi2_dataset()` | 636 | Golobal に対して、データーセット別の意味で dataset |
-| `get_rw()` | 657 | — |
-| `get_tried_per_generated()` | 663 | — |
-| `get_accepted_per_tried()` | 677 | — |
-| `clear()` | 695 | rmc_pot の出力ファイルを消す |
-| `remove_file()` | 740 | 現在の作業ディレクトリ（スクリプト実行フォルダ）にある指定ファイルを削除する。 |
-| `collect_result()` | 759 | — |
-| `backup_result()` | 762 | Copy RMC log files to the specified directory. |
+| `__init__()` | 23 | config インスタンスを与えると、cfg_name はいらない |
+| `load_log()` | 79 | log ファイルが存在するなら読み込み、 |
+| `set_cfg_name()` | 114 | — |
+| `get_cfg_name()` | 124 | — |
+| `is_finished()` | 536 | ログの「最後の RMC パート」が正常終了しているかを判定する。 |
+| `get_num_rmc_block()` | 567 | ログ中に出現した RMC パートの個数（開始ブロックの個数）を返す。 |
+| `get_num_rmc_loop()` | 575 | RMC ブロック内での loop 数の数 |
+| `get_generated()` | 599 | — |
+| `get_tried()` | 609 | — |
+| `get_accepted()` | 619 | — |
+| `get_chi2_tot()` | 629 | Hst 側に合わせて golbal -> tot に名前を変える |
+| `get_chi2_dataset()` | 651 | Golobal に対して、データーセット別の意味で dataset |
+| `get_rw()` | 672 | — |
+| `get_tried_per_generated()` | 678 | — |
+| `get_accepted_per_tried()` | 692 | — |
+| `clear()` | 710 | rmc_pot の出力ファイルを消す |
+| `remove_file()` | 755 | 現在の作業ディレクトリ（スクリプト実行フォルダ）にある指定ファイルを削除する。 |
+| `collect_result()` | 774 | — |
+| `backup_result()` | 777 | Copy RMC log files to the specified directory. |
 
 ## 引数・戻り値の型注釈
 
@@ -177,7 +177,7 @@ Args:
 | `cfg_name` | `Optional[str]` |
 | `log_filename` | `Optional[str]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:21`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:23`。
 
 ### `RmcPotLog.load_log`
 
@@ -186,7 +186,7 @@ Args:
 | `self` | `指定なし` |
 | `log_filename` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:65`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:79`。
 
 ### `RmcPotLog.set_cfg_name`
 
@@ -195,7 +195,7 @@ Args:
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:99`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:114`。
 
 ### `RmcPotLog.get_cfg_name`
 
@@ -203,7 +203,7 @@ Args:
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `str`。定義位置: `src/rmc_util/rmc_pot_log.py:109`。
+戻り値の型注釈: `str`。定義位置: `src/rmc_util/rmc_pot_log.py:124`。
 
 ### `RmcPotLog.is_finished`
 
@@ -211,7 +211,7 @@ Args:
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `src/rmc_util/rmc_pot_log.py:521`。
+戻り値の型注釈: `bool`。定義位置: `src/rmc_util/rmc_pot_log.py:536`。
 
 ### `RmcPotLog.get_num_rmc_block`
 
@@ -219,7 +219,7 @@ Args:
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `src/rmc_util/rmc_pot_log.py:552`。
+戻り値の型注釈: `int`。定義位置: `src/rmc_util/rmc_pot_log.py:567`。
 
 ### `RmcPotLog.get_num_rmc_loop`
 
@@ -228,7 +228,7 @@ Args:
 | `self` | `指定なし` |
 | `block_index` | `int` |
 
-戻り値の型注釈: `int`。定義位置: `src/rmc_util/rmc_pot_log.py:560`。
+戻り値の型注釈: `int`。定義位置: `src/rmc_util/rmc_pot_log.py:575`。
 
 ### `RmcPotLog.get_generated`
 
@@ -238,7 +238,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:584`。
+戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:599`。
 
 ### `RmcPotLog.get_tried`
 
@@ -248,7 +248,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:594`。
+戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:609`。
 
 ### `RmcPotLog.get_accepted`
 
@@ -258,7 +258,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:604`。
+戻り値の型注釈: `Optional[int]`。定義位置: `src/rmc_util/rmc_pot_log.py:619`。
 
 ### `RmcPotLog.get_chi2_tot`
 
@@ -268,7 +268,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:614`。
+戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:629`。
 
 ### `RmcPotLog.get_chi2_dataset`
 
@@ -278,7 +278,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:636`。
+戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:651`。
 
 ### `RmcPotLog.get_rw`
 
@@ -288,7 +288,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:657`。
+戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:672`。
 
 ### `RmcPotLog.get_tried_per_generated`
 
@@ -298,7 +298,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:663`。
+戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:678`。
 
 ### `RmcPotLog.get_accepted_per_tried`
 
@@ -308,7 +308,7 @@ Args:
 | `block` | `int` |
 | `loop` | `int` |
 
-戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:677`。
+戻り値の型注釈: `Optional[float]`。定義位置: `src/rmc_util/rmc_pot_log.py:692`。
 
 ### `RmcPotLog.clear`
 
@@ -317,7 +317,7 @@ Args:
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:695`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_log.py:710`。
 
 ### `RmcPotLog.remove_file`
 
@@ -326,7 +326,7 @@ Args:
 | `self` | `指定なし` |
 | `filename` | `str` |
 
-戻り値の型注釈: `bool`。定義位置: `src/rmc_util/rmc_pot_log.py:740`。
+戻り値の型注釈: `bool`。定義位置: `src/rmc_util/rmc_pot_log.py:755`。
 
 ### `RmcPotLog.collect_result`
 
@@ -334,7 +334,7 @@ Args:
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `指定なし`。定義位置: `src/rmc_util/rmc_pot_log.py:759`。
+戻り値の型注釈: `指定なし`。定義位置: `src/rmc_util/rmc_pot_log.py:774`。
 
 ### `RmcPotLog.backup_result`
 
@@ -344,5 +344,5 @@ Args:
 | `log_dir` | `Optional[str]` |
 | `cfg_name` | `Optional[str]` |
 
-戻り値の型注釈: `指定なし`。定義位置: `src/rmc_util/rmc_pot_log.py:762`。
+戻り値の型注釈: `指定なし`。定義位置: `src/rmc_util/rmc_pot_log.py:777`。
 

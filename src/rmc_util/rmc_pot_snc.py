@@ -5,6 +5,8 @@ K.NAKADA, kengo.nakada@gmail.com
 RMC_POT ``*.snc`` 出力ファイル解析クラス。
 """
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
 import re
 from collections import Counter
 from pathlib import Path
@@ -77,7 +79,11 @@ class RmcPotSnc:
         """
         constraint = self.constraints[constraint_index]
         counter = Counter(constraint["coordination_numbers"].values())
-        return {int(qn): int(counter[qn]) for qn in sorted(counter)}
+        values_by_key = {}
+        for qn in sorted(counter):
+            item_key = int(qn)
+            values_by_key[item_key] = int(counter[qn])
+        return values_by_key
 
     def get_common_qn_counts(self) -> Dict[int, int]:
         """全制約に同じ配位数列が保存されていることを確認して分布を返す。
@@ -142,9 +148,9 @@ class RmcPotSnc:
 
             second_type_start = 6
             second_type_end = second_type_start + second_type_count
-            second_types = [
-                int(value) for value in tokens[second_type_start:second_type_end]
-            ]
+            second_types = []
+            for value in tokens[second_type_start:second_type_end]:
+                second_types.append(int(value))
             second_minimum = float(tokens[second_type_end])
             second_maximum = float(tokens[second_type_end + 1])
 

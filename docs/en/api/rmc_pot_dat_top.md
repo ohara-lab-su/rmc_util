@@ -415,42 +415,42 @@ This rule determines each atom’s RMC index for any molecule number.
 
 | Method | Definition line | Description |
 |---|---:|---|
-| `__init__()` | 56 | Initialize the instance. |
-| `path()` | 93 | Return the current input/output path. |
-| `clear()` | 101 | Clear the stored contents. |
-| `load()` | 110 | Load an existing file. |
-| `write()` | 130 | Write the current state to a file. |
-| `add_raw_line()` | 149 |Add raw line. |
-| `add_comment()` | 159 |Add comment. |
-| `add_include()` | 171 |Add include. |
-| `add_ifdef()` | 180 |Add ifdef. |
-| `add_ifndef()` | 189 |Add ifndef. |
-| `add_else()` | 198 |Add else. |
-| `add_endif()` | 206 |Add endif. |
-| `add_section()` | 214 |Add section. |
-| `get_sections()` | 234 |Get sections. |
-| `get_last_section()` | 249 |Get last section. |
-| `add_section_line()` | 263 |Add section line. |
-| `remove_sections()` | 289 |Remove sections. |
-| `begin_molecule_type()` | 303 |Execute begin molecule type. |
-| `add_atom()` | 326 |Add atom. |
-| `add_virtual_atom()` | 368 |Add virtual atom. |
-| `add_pair()` | 399 |Add pair. |
-| `add_bond()` | 426 |Add bond. |
-| `add_angle()` | 457 |Add angle. |
-| `add_periodic_dihedral()` | 490 |Add periodic dihedral. |
-| `add_harmonic_dihedral()` | 524 |Add harmonic dihedral. |
-| `add_rb_dihedral()` | 556 |Add rb dihedral. |
-| `add_exclusion()` | 586 |Add exclusion. |
-| `add_virtual_site2()` | 608 |Add virtual site2. |
-| `add_virtual_site3()` | 634 |Add virtual site3. |
-| `add_virtual_site4()` | 669 |Add virtual site4. |
-| `set_system()` | 702 | Set the system. |
-| `set_molecules()` | 714 | Set the molecules. |
-| `add_molecule_template()` | 734 | Add a reusable molecule type. |
-| `add_explicit_network_molecule()` | 807 | Add an arbitrary cell-spanning network as one large molecule. |
-| `validate_rmc_index_progression()` | 848 | Check that later instances follow the first/second index progression. |
-| `validate()` | 871 | Validate the current configuration. |
+| `__init__()` | 57 | Initialize the instance. |
+| `path()` | 97 | Return the current input/output path. |
+| `clear()` | 105 | Clear the stored contents. |
+| `load()` | 114 | Load an existing file. |
+| `write()` | 134 | Write the current state to a file. |
+| `add_raw_line()` | 156 |Add raw line. |
+| `add_comment()` | 166 |Add comment. |
+| `add_include()` | 178 |Add include. |
+| `add_ifdef()` | 187 |Add ifdef. |
+| `add_ifndef()` | 196 |Add ifndef. |
+| `add_else()` | 205 |Add else. |
+| `add_endif()` | 213 |Add endif. |
+| `add_section()` | 221 |Add section. |
+| `get_sections()` | 241 |Get sections. |
+| `get_last_section()` | 263 |Get last section. |
+| `add_section_line()` | 277 |Add section line. |
+| `remove_sections()` | 303 |Remove sections. |
+| `begin_molecule_type()` | 318 |Execute begin molecule type. |
+| `add_atom()` | 341 |Add atom. |
+| `add_virtual_atom()` | 383 |Add virtual atom. |
+| `add_pair()` | 414 |Add pair. |
+| `add_bond()` | 441 |Add bond. |
+| `add_angle()` | 476 |Add angle. |
+| `add_periodic_dihedral()` | 513 |Add periodic dihedral. |
+| `add_harmonic_dihedral()` | 547 |Add harmonic dihedral. |
+| `add_rb_dihedral()` | 579 |Add rb dihedral. |
+| `add_exclusion()` | 609 |Add exclusion. |
+| `add_virtual_site2()` | 634 |Add virtual site2. |
+| `add_virtual_site3()` | 660 |Add virtual site3. |
+| `add_virtual_site4()` | 695 |Add virtual site4. |
+| `set_system()` | 728 | Set the system. |
+| `set_molecules()` | 740 | Set the molecules. |
+| `add_molecule_template()` | 760 | Add a reusable molecule type. |
+| `add_explicit_network_molecule()` | 843 | Add an arbitrary cell-spanning network as one large molecule. |
+| `validate_rmc_index_progression()` | 884 | Check that later instances follow the first/second index progression. |
+| `validate()` | 907 | Validate the current configuration. |
 
 ### `RmcPotDatItp` methods
 
@@ -460,7 +460,7 @@ This rule determines each atom’s RMC index for any molecule number.
 
 ### Module function `main()`
 
-- Definition line: 1077 line
+- Definition line: 1150 line
 - Description: Generate ``sample.top`` from the SnI4 indexing example in the RMC_POT manual.
 
 ## Parameters and return types
@@ -475,7 +475,7 @@ This rule determines each atom’s RMC index for any molecule number.
 | `auto_write` | `bool` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:56`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:57`。
 
 ### `RmcPotDatTop.path`
 
@@ -483,7 +483,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:56
 |---|---|
 | `self` | `unspecified` |
 
-Return type annotation: `Path`。Definition: `src/rmc_util/rmc_pot_dat_top.py:93`。
+Return type annotation: `Path`。Definition: `src/rmc_util/rmc_pot_dat_top.py:97`。
 
 ### `RmcPotDatTop.clear`
 
@@ -492,7 +492,7 @@ Return type annotation: `Path`。Definition: `src/rmc_util/rmc_pot_dat_top.py:93
 | `self` | `unspecified` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:101`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:105`。
 
 ### `RmcPotDatTop.load`
 
@@ -500,7 +500,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:10
 |---|---|
 | `self` | `unspecified` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:110`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:114`。
 
 ### `RmcPotDatTop.write`
 
@@ -509,7 +509,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:11
 | `self` | `unspecified` |
 | `out_name` | `Optional[str]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:130`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:134`。
 
 ### `RmcPotDatTop.add_raw_line`
 
@@ -519,7 +519,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:13
 | `line` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:149`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:156`。
 
 ### `RmcPotDatTop.add_comment`
 
@@ -529,7 +529,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:14
 | `comment` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:159`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:166`。
 
 ### `RmcPotDatTop.add_include`
 
@@ -539,7 +539,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:15
 | `filename` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:171`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:178`。
 
 ### `RmcPotDatTop.add_ifdef`
 
@@ -549,7 +549,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:17
 | `symbol` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:180`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:187`。
 
 ### `RmcPotDatTop.add_ifndef`
 
@@ -559,7 +559,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:18
 | `symbol` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:189`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:196`。
 
 ### `RmcPotDatTop.add_else`
 
@@ -568,7 +568,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:18
 | `self` | `unspecified` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:198`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:205`。
 
 ### `RmcPotDatTop.add_endif`
 
@@ -577,7 +577,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:19
 | `self` | `unspecified` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:206`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:213`。
 
 ### `RmcPotDatTop.add_section`
 
@@ -587,7 +587,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:20
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_dat_top.py:214`。
+Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_dat_top.py:221`。
 
 ### `RmcPotDatTop.get_sections`
 
@@ -596,7 +596,7 @@ Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_da
 | `self` | `unspecified` |
 | `name` | `Optional[str]` |
 
-Return type annotation: `List[TopologySection]`。Definition: `src/rmc_util/rmc_pot_dat_top.py:234`。
+Return type annotation: `List[TopologySection]`。Definition: `src/rmc_util/rmc_pot_dat_top.py:241`。
 
 ### `RmcPotDatTop.get_last_section`
 
@@ -605,7 +605,7 @@ Return type annotation: `List[TopologySection]`。Definition: `src/rmc_util/rmc_
 | `self` | `unspecified` |
 | `name` | `str` |
 
-Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_dat_top.py:249`。
+Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_dat_top.py:263`。
 
 ### `RmcPotDatTop.add_section_line`
 
@@ -617,7 +617,7 @@ Return type annotation: `TopologySection`。Definition: `src/rmc_util/rmc_pot_da
 | `create` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:263`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:277`。
 
 ### `RmcPotDatTop.remove_sections`
 
@@ -627,7 +627,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:26
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:289`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:303`。
 
 ### `RmcPotDatTop.begin_molecule_type`
 
@@ -639,7 +639,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:28
 | `index_offset` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:303`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:318`。
 
 ### `RmcPotDatTop.add_atom`
 
@@ -658,7 +658,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:30
 | `second_rmc_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:326`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:341`。
 
 ### `RmcPotDatTop.add_virtual_atom`
 
@@ -675,7 +675,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:32
 | `mass` | `float` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:368`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:383`。
 
 ### `RmcPotDatTop.add_pair`
 
@@ -689,7 +689,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:36
 | `w_parameter` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:399`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:414`。
 
 ### `RmcPotDatTop.add_bond`
 
@@ -705,7 +705,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:39
 | `rmc_parameters_after_semicolon` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:426`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:441`。
 
 ### `RmcPotDatTop.add_angle`
 
@@ -722,7 +722,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:42
 | `rmc_parameters_after_semicolon` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:457`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:476`。
 
 ### `RmcPotDatTop.add_periodic_dihedral`
 
@@ -739,7 +739,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:45
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:490`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:513`。
 
 ### `RmcPotDatTop.add_harmonic_dihedral`
 
@@ -755,7 +755,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:49
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:524`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:547`。
 
 ### `RmcPotDatTop.add_rb_dihedral`
 
@@ -770,7 +770,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:52
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:556`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:579`。
 
 ### `RmcPotDatTop.add_exclusion`
 
@@ -781,7 +781,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:55
 | `excluded_atoms` | `Sequence[int]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:586`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:609`。
 
 ### `RmcPotDatTop.add_virtual_site2`
 
@@ -795,7 +795,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:58
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:608`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:634`。
 
 ### `RmcPotDatTop.add_virtual_site3`
 
@@ -811,7 +811,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:60
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:634`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:660`。
 
 ### `RmcPotDatTop.add_virtual_site4`
 
@@ -829,7 +829,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:63
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:669`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:695`。
 
 ### `RmcPotDatTop.set_system`
 
@@ -839,7 +839,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:66
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:702`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:728`。
 
 ### `RmcPotDatTop.set_molecules`
 
@@ -849,7 +849,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:70
 | `molecules` | `Sequence[Tuple[str, int]]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:714`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:740`。
 
 ### `RmcPotDatTop.add_molecule_template`
 
@@ -871,7 +871,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:71
 | `explicit_exclusions` | `Sequence[Tuple[int, Sequence[int]]]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:734`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:760`。
 
 ### `RmcPotDatTop.add_explicit_network_molecule`
 
@@ -888,7 +888,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:73
 | `rb_dihedrals` | `Sequence[Mapping[str, object]]` |
 | `auto_write` | `Optional[bool]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:807`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:843`。
 
 ### `RmcPotDatTop.validate_rmc_index_progression`
 
@@ -898,7 +898,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:80
 | `second_instance` | `Mapping[int, int]` |
 | `all_instances` | `Sequence[Mapping[int, int]]` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:848`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:884`。
 
 ### `RmcPotDatTop.validate`
 
@@ -906,7 +906,7 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:84
 |---|---|
 | `self` | `unspecified` |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:871`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:907`。
 
 ### `main`
 
@@ -914,5 +914,5 @@ Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:87
 |---|---|
 | (None) | — |
 
-Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:1077`。
+Return type annotation: `None`。Definition: `src/rmc_util/rmc_pot_dat_top.py:1150`。
 

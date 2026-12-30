@@ -425,42 +425,42 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 56 | インスタンスを初期化する。 |
-| `path()` | 93 | 現在の入出力パスを返す。 |
-| `clear()` | 101 | 保持している内容を消去する。 |
-| `load()` | 110 | 既存ファイルを読み込む。 |
-| `write()` | 130 | 現在の内部状態をファイルへ書き出す。 |
-| `add_raw_line()` | 149 | raw line を追加する。 |
-| `add_comment()` | 159 | comment を追加する。 |
-| `add_include()` | 171 | include を追加する。 |
-| `add_ifdef()` | 180 | ifdef を追加する。 |
-| `add_ifndef()` | 189 | ifndef を追加する。 |
-| `add_else()` | 198 | else を追加する。 |
-| `add_endif()` | 206 | endif を追加する。 |
-| `add_section()` | 214 | section を追加する。 |
-| `get_sections()` | 234 | sections を取得する。 |
-| `get_last_section()` | 249 | last section を取得する。 |
-| `add_section_line()` | 263 | section line を追加する。 |
-| `remove_sections()` | 289 | sections を削除する。 |
-| `begin_molecule_type()` | 303 | begin molecule type を実行する。 |
-| `add_atom()` | 326 | atom を追加する。 |
-| `add_virtual_atom()` | 368 | virtual atom を追加する。 |
-| `add_pair()` | 399 | pair を追加する。 |
-| `add_bond()` | 426 | bond を追加する。 |
-| `add_angle()` | 457 | angle を追加する。 |
-| `add_periodic_dihedral()` | 490 | periodic dihedral を追加する。 |
-| `add_harmonic_dihedral()` | 524 | harmonic dihedral を追加する。 |
-| `add_rb_dihedral()` | 556 | rb dihedral を追加する。 |
-| `add_exclusion()` | 586 | exclusion を追加する。 |
-| `add_virtual_site2()` | 608 | virtual site2 を追加する。 |
-| `add_virtual_site3()` | 634 | virtual site3 を追加する。 |
-| `add_virtual_site4()` | 669 | virtual site4 を追加する。 |
-| `set_system()` | 702 | system を設定する。 |
-| `set_molecules()` | 714 | molecules を設定する。 |
-| `add_molecule_template()` | 734 | 再利用可能な 1 分子タイプを追加する。 |
-| `add_explicit_network_molecule()` | 807 | 任意のセル内ネットワークを 1 個の巨大分子として追加する。 |
-| `validate_rmc_index_progression()` | 848 | Check that later instances follow the first/second index progression. |
-| `validate()` | 871 | 現在の設定内容を検証する。 |
+| `__init__()` | 57 | インスタンスを初期化する。 |
+| `path()` | 97 | 現在の入出力パスを返す。 |
+| `clear()` | 105 | 保持している内容を消去する。 |
+| `load()` | 114 | 既存ファイルを読み込む。 |
+| `write()` | 134 | 現在の内部状態をファイルへ書き出す。 |
+| `add_raw_line()` | 156 | raw line を追加する。 |
+| `add_comment()` | 166 | comment を追加する。 |
+| `add_include()` | 178 | include を追加する。 |
+| `add_ifdef()` | 187 | ifdef を追加する。 |
+| `add_ifndef()` | 196 | ifndef を追加する。 |
+| `add_else()` | 205 | else を追加する。 |
+| `add_endif()` | 213 | endif を追加する。 |
+| `add_section()` | 221 | section を追加する。 |
+| `get_sections()` | 241 | sections を取得する。 |
+| `get_last_section()` | 263 | last section を取得する。 |
+| `add_section_line()` | 277 | section line を追加する。 |
+| `remove_sections()` | 303 | sections を削除する。 |
+| `begin_molecule_type()` | 318 | begin molecule type を実行する。 |
+| `add_atom()` | 341 | atom を追加する。 |
+| `add_virtual_atom()` | 383 | virtual atom を追加する。 |
+| `add_pair()` | 414 | pair を追加する。 |
+| `add_bond()` | 441 | bond を追加する。 |
+| `add_angle()` | 476 | angle を追加する。 |
+| `add_periodic_dihedral()` | 513 | periodic dihedral を追加する。 |
+| `add_harmonic_dihedral()` | 547 | harmonic dihedral を追加する。 |
+| `add_rb_dihedral()` | 579 | rb dihedral を追加する。 |
+| `add_exclusion()` | 609 | exclusion を追加する。 |
+| `add_virtual_site2()` | 634 | virtual site2 を追加する。 |
+| `add_virtual_site3()` | 660 | virtual site3 を追加する。 |
+| `add_virtual_site4()` | 695 | virtual site4 を追加する。 |
+| `set_system()` | 728 | system を設定する。 |
+| `set_molecules()` | 740 | molecules を設定する。 |
+| `add_molecule_template()` | 760 | 再利用可能な 1 分子タイプを追加する。 |
+| `add_explicit_network_molecule()` | 843 | 任意のセル内ネットワークを 1 個の巨大分子として追加する。 |
+| `validate_rmc_index_progression()` | 884 | Check that later instances follow the first/second index progression. |
+| `validate()` | 907 | 現在の設定内容を検証する。 |
 
 ### `RmcPotDatItp` のメソッド
 
@@ -470,7 +470,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 
 ### モジュール関数 `main()`
 
-- 定義位置：1077 行
+- 定義位置：1150 行
 - 説明：RMC_POT マニュアルの SnI4 配置例から ``sample.top`` を生成する。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -485,7 +485,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `auto_write` | `bool` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:56`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:57`。
 
 ### `RmcPotDatTop.path`
 
@@ -493,7 +493,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Path`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:93`。
+戻り値の型注釈: `Path`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:97`。
 
 ### `RmcPotDatTop.clear`
 
@@ -502,7 +502,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:101`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:105`。
 
 ### `RmcPotDatTop.load`
 
@@ -510,7 +510,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:110`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:114`。
 
 ### `RmcPotDatTop.write`
 
@@ -519,7 +519,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `out_name` | `Optional[str]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:130`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:134`。
 
 ### `RmcPotDatTop.add_raw_line`
 
@@ -529,7 +529,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `line` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:149`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:156`。
 
 ### `RmcPotDatTop.add_comment`
 
@@ -539,7 +539,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `comment` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:159`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:166`。
 
 ### `RmcPotDatTop.add_include`
 
@@ -549,7 +549,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `filename` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:171`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:178`。
 
 ### `RmcPotDatTop.add_ifdef`
 
@@ -559,7 +559,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `symbol` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:180`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:187`。
 
 ### `RmcPotDatTop.add_ifndef`
 
@@ -569,7 +569,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `symbol` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:189`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:196`。
 
 ### `RmcPotDatTop.add_else`
 
@@ -578,7 +578,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:198`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:205`。
 
 ### `RmcPotDatTop.add_endif`
 
@@ -587,7 +587,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:206`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:213`。
 
 ### `RmcPotDatTop.add_section`
 
@@ -597,7 +597,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `TopologySection`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:214`。
+戻り値の型注釈: `TopologySection`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:221`。
 
 ### `RmcPotDatTop.get_sections`
 
@@ -606,7 +606,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `name` | `Optional[str]` |
 
-戻り値の型注釈: `List[TopologySection]`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:234`。
+戻り値の型注釈: `List[TopologySection]`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:241`。
 
 ### `RmcPotDatTop.get_last_section`
 
@@ -615,7 +615,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `self` | `指定なし` |
 | `name` | `str` |
 
-戻り値の型注釈: `TopologySection`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:249`。
+戻り値の型注釈: `TopologySection`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:263`。
 
 ### `RmcPotDatTop.add_section_line`
 
@@ -627,7 +627,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `create` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:263`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:277`。
 
 ### `RmcPotDatTop.remove_sections`
 
@@ -637,7 +637,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:289`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:303`。
 
 ### `RmcPotDatTop.begin_molecule_type`
 
@@ -649,7 +649,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `index_offset` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:303`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:318`。
 
 ### `RmcPotDatTop.add_atom`
 
@@ -668,7 +668,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `second_rmc_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:326`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:341`。
 
 ### `RmcPotDatTop.add_virtual_atom`
 
@@ -685,7 +685,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `mass` | `float` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:368`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:383`。
 
 ### `RmcPotDatTop.add_pair`
 
@@ -699,7 +699,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `w_parameter` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:399`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:414`。
 
 ### `RmcPotDatTop.add_bond`
 
@@ -715,7 +715,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `rmc_parameters_after_semicolon` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:426`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:441`。
 
 ### `RmcPotDatTop.add_angle`
 
@@ -732,7 +732,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `rmc_parameters_after_semicolon` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:457`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:476`。
 
 ### `RmcPotDatTop.add_periodic_dihedral`
 
@@ -749,7 +749,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:490`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:513`。
 
 ### `RmcPotDatTop.add_harmonic_dihedral`
 
@@ -765,7 +765,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:524`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:547`。
 
 ### `RmcPotDatTop.add_rb_dihedral`
 
@@ -780,7 +780,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `sigma` | `Optional[float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:556`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:579`。
 
 ### `RmcPotDatTop.add_exclusion`
 
@@ -791,7 +791,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `excluded_atoms` | `Sequence[int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:586`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:609`。
 
 ### `RmcPotDatTop.add_virtual_site2`
 
@@ -805,7 +805,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:608`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:634`。
 
 ### `RmcPotDatTop.add_virtual_site3`
 
@@ -821,7 +821,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:634`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:660`。
 
 ### `RmcPotDatTop.add_virtual_site4`
 
@@ -839,7 +839,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `host_atom` | `Optional[int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:669`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:695`。
 
 ### `RmcPotDatTop.set_system`
 
@@ -849,7 +849,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `name` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:702`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:728`。
 
 ### `RmcPotDatTop.set_molecules`
 
@@ -859,7 +859,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `molecules` | `Sequence[Tuple[str, int]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:714`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:740`。
 
 ### `RmcPotDatTop.add_molecule_template`
 
@@ -881,7 +881,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `explicit_exclusions` | `Sequence[Tuple[int, Sequence[int]]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:734`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:760`。
 
 ### `RmcPotDatTop.add_explicit_network_molecule`
 
@@ -898,7 +898,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `rb_dihedrals` | `Sequence[Mapping[str, object]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:807`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:843`。
 
 ### `RmcPotDatTop.validate_rmc_index_progression`
 
@@ -908,7 +908,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 | `second_instance` | `Mapping[int, int]` |
 | `all_instances` | `Sequence[Mapping[int, int]]` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:848`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:884`。
 
 ### `RmcPotDatTop.validate`
 
@@ -916,7 +916,7 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:871`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:907`。
 
 ### `main`
 
@@ -924,5 +924,5 @@ RMC index 1--1000、4種類の I 原子をそれぞれ 1001--2000、
 |---|---|
 | （なし） | — |
 
-戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:1077`。
+戻り値の型注釈: `None`。定義位置: `src/rmc_util/rmc_pot_dat_top.py:1150`。
 

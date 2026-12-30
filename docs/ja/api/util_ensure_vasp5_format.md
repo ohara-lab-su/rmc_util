@@ -25,7 +25,7 @@ Returns:
 
 ### モジュール関数 `ensure_vasp5_format()`
 
-- 定義位置：10 行
+- 定義位置：12 行
 - 説明：VASPファイルの6行目にラベルを設定する
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -39,5 +39,5 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `bool`。定義位置: `ensure_vasp5_format(1).py:10`。
+戻り値の型注釈: `bool`。定義位置: `ensure_vasp5_format.py:12`。
 

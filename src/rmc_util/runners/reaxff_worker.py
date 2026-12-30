@@ -1,5 +1,7 @@
 """標準入出力で周期構造の ReaxFF 全系エネルギーを評価する。"""
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
 import json
 import sys
 from math import isfinite
@@ -49,8 +51,9 @@ def _serve(output: TextIO) -> None:
     symbols = settings["symbols"]
     if not isinstance(symbols, list) or not symbols:
         raise ValueError("symbols must be a nonempty list of atom labels")
-    if any(not isinstance(symbol, str) or not symbol.strip() for symbol in symbols):
-        raise ValueError("symbols must contain one nonempty label per atom")
+    for symbol in symbols:
+        if not isinstance(symbol, str) or not symbol.strip():
+            raise ValueError("symbols must contain one nonempty label per atom")
 
     cell = _read_array(settings["cell"], (3, 3), "cell")
     handedness, log_volume = np.linalg.slogdet(cell)
