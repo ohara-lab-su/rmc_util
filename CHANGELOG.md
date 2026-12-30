@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.3.1 (2026-12-30)
+
+- The distributed `rmc_init.py` checks the DAT format with
+  `rmc_dat.is_free_format()`. This example requires library version v0.3.0 or later.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.0 (2026-12-30)
 
 - Select existing datasets with the same `exp_index` argument in fixed and

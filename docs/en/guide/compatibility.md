@@ -10,7 +10,8 @@ following calls when reusing existing scripts.
 - **Format check.** Change `if dat.is_free_format:` to
   `if dat.is_free_format():`. Without parentheses the method itself evaluates
   to true even for a fixed DAT. To choose a format for a new file, call
-  `init()` before checking it.
+  `init()` before checking it. The `rmc_init.py` distributed in v0.3.1 and later
+  uses this method and requires library version v0.3.0 or later.
 - **Calculation name.** `Config.cfg_name` supplies the initial name.
   After `set_cfg_name()`, call `get_cfg_name()` on the relevant `RmcPotDat`
   or `RmcPot` object. Shared settings stay unchanged. Passing an empty YAML

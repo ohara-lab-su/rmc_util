@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.1 (2026-12-30)
+
+- 配布の `rmc_init.py` で、DAT の形式を `rmc_dat.is_free_format()` で判定する。
+  この初期化例を使うには v0.3.0 以降のライブラリが必要。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.0 (2026-12-30)
 
 - 固定・自由形式の DAT で、既存の実験系列を同じ `exp_index` で選べるようにした。
