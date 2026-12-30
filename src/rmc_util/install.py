@@ -57,7 +57,10 @@ def find_installed_scripts() -> List[Path]:
             source = Path(distribution.locate_file(file))
             if source.is_file() and source.name not in sources_by_name:
                 sources_by_name[source.name] = source
-    return [sources_by_name[name] for name in sorted(sources_by_name)]
+    selected_values = []
+    for name in sorted(sources_by_name):
+        selected_values.append(sources_by_name[name])
+    return selected_values
 
 
 def install_scripts(
@@ -91,7 +94,10 @@ def install_scripts(
             "pipでインストールした環境のshare/rmc_util/scriptsを確認してください。"
         )
     if script_name is not None:
-        sources_by_name = {source.name: source for source in sources}
+        sources_by_name = {}
+        for source_entry in sources:
+            item_key = source_entry.name
+            sources_by_name[item_key] = source_entry
         selected = sources_by_name.get(script_name)
         if selected is None:
             selected = sources_by_name.get(f"{script_name}.py")
@@ -146,9 +152,13 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "list" or args.target == "list":
-        names = [source.name for source in find_installed_scripts()]
+        names = []
+        for source in find_installed_scripts():
+            names.append(source.name)
         command_prefix = f"{parser.prog} install "
-        command_lengths = [len(command_prefix + name) for name in names]
+        command_lengths = []
+        for name_entry in names:
+            command_lengths.append(len(command_prefix + name_entry))
         width = max([len("COMMAND"), *command_lengths])
         print(f"{'COMMAND':<{width}}  DESCRIPTION")
         for name in names:

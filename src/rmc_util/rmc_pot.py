@@ -52,8 +52,16 @@ class RmcPot:
         # 1. logger と config を決定
         # ------------------------------------------------------------
         # （引数で与えればそれを使う／なければ新規作成）
-        self._logger: XLogger = logger or XLogger()
-        self._config: Config = config or Config()
+        self._logger: XLogger
+        if logger:
+            self._logger = logger
+        else:
+            self._logger = XLogger()
+        self._config: Config
+        if config:
+            self._config = config
+        else:
+            self._config = Config()
         self._use_free_format: bool = use_free_format
 
         # ------------------------------------------------------------
@@ -574,8 +582,12 @@ class RmcPot:
                 return []
 
             try:
-                neighbours = [int(value) for value in lines[cursor].split()]
-                constraint_types = [int(value) for value in lines[cursor + 1].split()]
+                neighbours = []
+                for token in lines[cursor].split():
+                    neighbours.append(int(token))
+                constraint_types = []
+                for token_2 in lines[cursor + 1].split():
+                    constraint_types.append(int(token_2))
             except ValueError:
                 return []
 

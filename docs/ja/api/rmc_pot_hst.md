@@ -114,15 +114,15 @@ accepted / tried < acc_tol
 | メソッド | 定義行 |
 |---|---:|
 | `__init__` | 43 |
-| `read_chi2` | 204 |
-| `detect_convergence` | 221 |
-| `detect_convergence_set1` | 317 |
-| `get_num_rmc_loops` | 358 |
-| `get_generated` | 372 |
-| `get_tried` | 403 |
-| `get_accepted` | 431 |
-| `get_time` | 459 |
-| `get_tried_per_generated` | 487 |
-| `get_accepted_per_tried` | 515 |
-| `get_chi2_tot` | 543 |
-| `get_chi2_set1` | 565 |
+| `read_chi2` | 208 |
+| `detect_convergence` | 225 |
+| `detect_convergence_set1` | 321 |
+| `get_num_rmc_loops` | 362 |
+| `get_generated` | 376 |
+| `get_tried` | 407 |
+| `get_accepted` | 435 |
+| `get_time` | 463 |
+| `get_tried_per_generated` | 491 |
+| `get_accepted_per_tried` | 519 |
+| `get_chi2_tot` | 547 |
+| `get_chi2_set1` | 569 |

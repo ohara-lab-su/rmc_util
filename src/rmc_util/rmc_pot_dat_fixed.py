@@ -102,9 +102,19 @@ class RmcPotDatFixed:
             auto_write (bool): True（既定）の場合、設定変更を即時保存して
                 読み戻す。False の場合、新規 DAT も最後の write() で保存する。
         """
-        self._logger = logger or XLogger()
-        self._config = config or Config()
-        self._cfg_name: Optional[str] = cfg_name or self._config.cfg_name
+        if logger:
+            self._logger = logger
+        else:
+            self._logger = XLogger()
+        if config:
+            self._config = config
+        else:
+            self._config = Config()
+        self._cfg_name: Optional[str]
+        if cfg_name:
+            self._cfg_name = cfg_name
+        else:
+            self._cfg_name = self._config.cfg_name
         self._logger.info("[rmc_pot_data] == Create RmcPotDat()")
 
         # コメントなしの None と、区切り記号だけがある空文字列を区別する。
@@ -211,7 +221,9 @@ class RmcPotDatFixed:
             ".true." もしくは ".false."
         """
         if isinstance(v, bool):
-            return ".true." if v else ".false."
+            if v:
+                return ".true."
+            return ".false."
         s = str(v).strip().lower()
         if s in (".true.", "true", "t", "1", "yes", "y"):
             return ".true."
@@ -244,7 +256,11 @@ class RmcPotDatFixed:
         seq: Sequence[Union[int, float]],
     ) -> str:
         """数値列を空白区切りで整形。"""
-        return " ".join(cls._fmt_number(v) for v in seq)
+        def formatted_numbers():
+            for value in seq:
+                yield cls._fmt_number(value)
+
+        return " ".join(formatted_numbers())
 
     # --------------------
     # 基本 I/O
@@ -291,7 +307,11 @@ class RmcPotDatFixed:
         Args:
             out_name (str): 出力先。未指定なら self._cfg_name に上書き保存。
         """
-        target = Path(f"{self._cfg_name if out_name is None else out_name}.dat")
+        if out_name is None:
+            output_name = self._cfg_name
+        else:
+            output_name = out_name
+        target = Path(f"{output_name}.dat")
         stream = target.open("w", encoding="utf-8")
         try:
             for value, comment in self._lines:
@@ -528,7 +548,7 @@ class RmcPotDatFixed:
         """
         toks = self._get_line(3).split()
         try:
-            return [tok for tok in toks]
+            return list(toks)
         except ValueError as exc:
             raise ValueError(f"cut offs 行に数値以外の値があります: {toks!r}") from exc
 
@@ -1086,15 +1106,20 @@ class RmcPotDatFixed:
             tuple[int, int, int, int]:
                 (gr_flag, neutron_flag, xray_flag, exafs_flag)
         """
+        def integer_flags(values):
+            for value in values:
+                yield int(value)
+
         try:
             tokens = self._get_line(10).split()
             if len(tokens) >= 4:
-                return tuple(int(v) for v in tokens[:4])  # type: ignore[return-value]
+                return tuple(integer_flags(tokens[:4]))  # type: ignore[return-value]
         except (IndexError, ValueError):
             pass
 
         if self._config.rmc_data_flags is not None:
-            return tuple(int(v) for v in self._config.rmc_data_flags[:4])  # type: ignore[return-value]
+            flags = self._config.rmc_data_flags[:4]
+            return tuple(integer_flags(flags))  # type: ignore[return-value]
 
         raise ValueError(
             "data flags が未設定です。"
@@ -1128,13 +1153,26 @@ class RmcPotDatFixed:
             raise ValueError(
                 f"flags は 4 要素 (g(r), neutron, x-ray, EXAFS) が必要です: {values!r}"
             )
-        if not all(isinstance(v, int) and v in (0, 1) for v in values):
+
+        def valid_flags():
+            for flag in values:
+                yield isinstance(flag, int) and flag in (0, 1)
+
+        if not all(valid_flags()):
             raise ValueError(f"flags には 0 または 1 のみ指定可能です: {values!r}")
 
         self._logger.info(f"[rmc_pot_dat] flags: {values!r}")
         if partial_coeffs is not None:
-            coeffs = [float(value) for value in partial_coeffs]
-            if not coeffs or not all(isfinite(value) for value in coeffs):
+            coeffs = []
+            for token in partial_coeffs:
+                coeffs.append(float(token))
+            invalid_coefficients = not coeffs
+            if not invalid_coefficients:
+                for token_2 in coeffs:
+                    if not isfinite(token_2):
+                        invalid_coefficients = True
+                        break
+            if invalid_coefficients:
                 raise ValueError("部分散乱係数には有限な数値列を指定してください。")
             current = self.get_data_flags()
             if values != [0, 1, 0, 0] or current not in ((0, 0, 1, 0), (0, 1, 0, 0)):
@@ -1163,7 +1201,10 @@ class RmcPotDatFixed:
             return None
         self._config.rmc_data_flags = values
         tokens = self._get_line(10).split()
-        self._set_line(10, [str(v) for v in values] + tokens[4:], auto_write=auto_write)
+        selected_values = []
+        for value_3 in values:
+            selected_values.append(str(value_3))
+        self._set_line(10, selected_values + tokens[4:], auto_write=auto_write)
         if partial_coeffs is not None:
             return True
         return None
@@ -1276,7 +1317,9 @@ class RmcPotDatFixed:
     def _xray_exp_index(self, xrd_index: int, *, read_coeffs: bool) -> int:
         """先頭の実験ブロックが X 線の場合にその番号を返す。"""
         try:
-            counts = [int(token) for token in self._get_line(10).split()]
+            counts = []
+            for token in self._get_line(10).split():
+                counts.append(int(token))
             self._get_line(18)  # 先頭の X 線ブロックは通常8行。
         except (IndexError, ValueError) as error:
             raise ValueError(
@@ -1543,8 +1586,16 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """先頭の実験に CFG の部分対順で定数散乱係数を設定する。"""
-        values = [float(value) for value in coefficients]
-        if not values or not all(isfinite(value) for value in values):
+        values = []
+        for token in coefficients:
+            values.append(float(token))
+        invalid_coefficients = not values
+        if not invalid_coefficients:
+            for token_2 in values:
+                if not isfinite(token_2):
+                    invalid_coefficients = True
+                    break
+        if invalid_coefficients:
             raise ValueError("部分散乱係数には有限な数値列を指定してください。")
         gr_count, nd_count, _, _ = self.get_data_flags()
         if gr_count or not nd_count:
@@ -1727,14 +1778,25 @@ class RmcPotDatFixed:
                 raise ValueError("GR と ND には部分散乱係数が必要です。")
             values.append(partial_coefficients)
         values.extend((weight, bool(fit_amplitude)))
+
+        def background_flags():
+            for term in terms:
+                yield bool(term)
+
         if kind in ("ND", "XRD"):
-            values.extend(bool(term) for term in terms)
+            values.extend(background_flags())
         if kind == "EXAFS":
-            if any(value is None for value in (
-                histogram_bin_range, chik_power, fit_point_range,
-                absorber_type, backscatter_file,
-            )):
-                raise ValueError("EXAFS のヒストグラム範囲、フィット範囲、吸収原子、後方散乱を指定してください。")
+            for token in (
+                histogram_bin_range,
+                chik_power,
+                fit_point_range,
+                absorber_type,
+                backscatter_file,
+            ):
+                if token is None:
+                    raise ValueError(
+                        "EXAFS のヒストグラム範囲、フィット範囲、吸収原子、後方散乱を指定してください。"
+                    )
             values = [
                 histogram_bin_range, chik_power, filename, point_range,
                 fit_point_range, absorber_type, backscatter_file, weight,
@@ -1754,10 +1816,14 @@ class RmcPotDatFixed:
         if sigma_mode == "master":
             header[4:] = [str(index + 1)]
         counts[kind_index] += 1
-        self._set_line(10, [str(value) for value in counts] + header[4:], auto_write=False)
-        self._lines[insertion:insertion] = [
-            (self._coerce_value(value), None) for value in values
-        ]
+        selected_values = []
+        for token_2 in counts:
+            selected_values.append(str(token_2))
+        self._set_line(10, selected_values + header[4:], auto_write=False)
+        selected_values_2 = []
+        for token_3 in values:
+            selected_values_2.append((self._coerce_value(token_3), None))
+        self._lines[insertion:insertion] = selected_values_2
         self._config.rmc_data_flags = counts
         self._config.rmc_exp_filename = self._get_line(11)
         if self._resolve_auto_write(auto_write):
@@ -1863,10 +1929,16 @@ class RmcPotDatFixed:
             raise ValueError("近接条件、配位数条件と連続する制約番号を指定してください。")
         types, minima, maxima = zip(*neighbors)
         targets, fractions, sigmas = zip(*subconstraints)
-        weights = [self._fixed_constraint_sigma(sigma, sigma_mode) for sigma in sigmas]
+        weights = []
+        for sigma in sigmas:
+            weights.append(self._fixed_constraint_sigma(sigma, sigma_mode))
         values = [central_type, *types, *minima, *maxima, *targets, *fractions, *weights]
-        sizes = [int(value) for value in header[1:1 + count]]
-        subsizes = [int(value) for value in header[1 + count:1 + 2 * count]]
+        sizes = []
+        for token in header[1 : 1 + count]:
+            sizes.append(int(token))
+        subsizes = []
+        for token_2 in header[1 + count : 1 + 2 * count]:
+            subsizes.append(int(token_2))
         if index == count:
             sizes.append(len(neighbors))
             subsizes.append(len(subconstraints))
@@ -1908,7 +1980,11 @@ class RmcPotDatFixed:
 
     def _fixed_mixed_record(self, values):
         """ファイル名と数値が混在するレコードを整形する。"""
-        return " ".join(self._coerce_value(value) for value in values)
+        def formatted_fields():
+            for value in values:
+                yield self._coerce_value(value)
+
+        return " ".join(formatted_fields())
 
     def _potential_record_line(self) -> int:
         """実験と拘束の可変長ブロックの後にあるポテンシャル行を返す。"""
@@ -2006,7 +2082,9 @@ class RmcPotDatFixed:
         if lj_power != 12:
             header.append(lj_power)
         values = ([cutoff_vdw, cutoff_coul], ngr_types, lj_sigma, lj_epsilon, vdw_weight, coul_weight)
-        records = [(self._coerce_value(value), None) for value in values]
+        records = []
+        for value in values:
+            records.append((self._coerce_value(value), None))
         self._set_line(flag_line, header, auto_write=False)
         self._lines[flag_line:end] = records
         if self._resolve_auto_write(auto_write):
@@ -2156,7 +2234,9 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "Config.element_info に CFG の型順で元素を指定してください。"
                 )
-            elements = [str(symbol).strip() for symbol in order]
+            elements = []
+            for symbol in order:
+                elements.append(str(symbol).strip())
             if not elements or "" in elements or len(set(elements)) != len(elements):
                 raise ValueError(
                     "Config.element_info に重複のない CFG の元素順を指定してください。"
@@ -2189,7 +2269,13 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "部分対番号は重複のない 1 以上の整数で指定してください。"
                 )
-            if not filename or any(char.isspace() or char == "!" for char in filename):
+            invalid_filename = not filename
+            if not invalid_filename:
+                for char in filename:
+                    if char.isspace() or char == "!":
+                        invalid_filename = True
+                        break
+            if invalid_filename:
                 raise ValueError("表ファイル名に空白や ! は使用できません。")
             sigma_value = float(weight)
             if not isfinite(sigma_value) or sigma_value <= 0:
@@ -2209,10 +2295,10 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "継続計算に必要な固定形式の TABULATED 設定がありません。"
                 )
-            saved = {
-                entry["partial_index"]: (entry["filename"], float(entry["sigma_token"]))
-                for entry in existing["partials"]
-            }
+            saved = {}
+            for entry in existing["partials"]:
+                item_key = entry["partial_index"]
+                saved[item_key] = (entry["filename"], float(entry["sigma_token"]))
             if (
                 saved != requested
                 or existing["cutoff"] != float(cutoff_text)
@@ -2457,7 +2543,9 @@ class RmcPotDatFixed:
             ValueError: モード番号が 0～4 の範囲外の場合。
         """
         if isinstance(value, bool):
-            return 1 if value else 0
+            if value:
+                return 1
+            return 0
 
         mode = int(value)
         if mode < 0 or mode > 4:
@@ -2483,7 +2571,11 @@ class RmcPotDatFixed:
             if not s:
                 return []
             return s.split()
-        return [str(v).strip() for v in opt if str(v).strip()]
+        selected_values = []
+        for v in opt:
+            if str(v).strip():
+                selected_values.append(str(v).strip())
+        return selected_values
 
     def set_fnc_switch(
         self,
@@ -2621,8 +2713,12 @@ class RmcPotDatFixed:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = [float(v) for v in lines[header_index + 2].split()]
-        rmaxs = [float(v) for v in lines[header_index + 3].split()]
+        rmins = []
+        for value in lines[header_index + 2].split():
+            rmins.append(float(value))
+        rmaxs = []
+        for value_2 in lines[header_index + 3].split():
+            rmaxs.append(float(value_2))
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -2685,8 +2781,12 @@ class RmcPotDatFixed:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = [float(v) for v in lines[header_index + 2].split()]
-        rmaxs = [float(v) for v in lines[header_index + 3].split()]
+        rmins = []
+        for value in lines[header_index + 2].split():
+            rmins.append(float(value))
+        rmaxs = []
+        for value_2 in lines[header_index + 3].split():
+            rmaxs.append(float(value_2))
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -2719,8 +2819,12 @@ class RmcPotDatFixed:
             rmins[type_index - 1] = rmin
             rmaxs[type_index - 1] = rmax
 
-        lines[header_index + 2] = " ".join(self._fmt_number(v) for v in rmins) + "\n"
-        lines[header_index + 3] = " ".join(self._fmt_number(v) for v in rmaxs) + "\n"
+        def distance_fields(distances):
+            for distance in distances:
+                yield self._fmt_number(distance)
+
+        lines[header_index + 2] = " ".join(distance_fields(rmins)) + "\n"
+        lines[header_index + 3] = " ".join(distance_fields(rmaxs)) + "\n"
 
         with path.open("w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -2935,10 +3039,20 @@ class RmcPotDatFixed:
             if allow_flag is None:
                 raise ValueError("原子対の交換可否を指定してください。")
             pairs = [allow_flag]
-        if not 0 <= fraction <= 1 or any(flag not in (0, 1) for flag in pairs):
+
+        def invalid_flags():
+            for flag in pairs:
+                yield flag not in (0, 1)
+
+        if not 0 <= fraction <= 1 or any(invalid_flags()):
             raise ValueError("割合は 0～1、原子対の交換可否は 0 または 1 を指定してください。")
+        line_number = self._line_after_potential(32)
+        swap_flags = [fraction]
+        for flag in pairs:
+            swap_flags.append(int(flag))
         self._set_line(
-            self._line_after_potential(32), [fraction, *[int(flag) for flag in pairs]],
+            line_number,
+            swap_flags,
             auto_write=auto_write,
         )
 
@@ -2990,9 +3104,13 @@ class RmcPotDatFixed:
         minimum = 2 * count + 3
         if len(tokens) < minimum:
             raise ValueError("local invariance 行の要素数が不足しています。")
-        sigma = [float(value) for value in tokens[1 : count + 1]]
+        sigma = []
+        for token in tokens[1 : count + 1]:
+            sigma.append(float(token))
         mode = int(tokens[count + 1])
-        ratios = [float(value) for value in tokens[count + 2 :]]
+        ratios = []
+        for token_2 in tokens[count + 2 :]:
+            ratios.append(float(token_2))
         return count, sigma, mode, ratios
 
     def set_local_invariance(
@@ -3182,7 +3300,10 @@ class RmcPotDatFixed:
         Raises:
             ValueError: 幅を数値に変換できない場合。
         """
-        return [float(value) for value in self._get_line(line_no_1based).split()]
+        selected_values = []
+        for value in self._get_line(line_no_1based).split():
+            selected_values.append(float(value))
+        return selected_values
 
     def set_vibrational_amplitudes(
         self,

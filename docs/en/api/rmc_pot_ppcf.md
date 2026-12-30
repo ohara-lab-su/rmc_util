@@ -41,12 +41,12 @@ No docstring is defined for this method.
 
 | Method | Definition line | Description (start of docstring) |
 |---|---:|---|
-| `__init__()` | 17 | Args: |
-| `load()` | 42 | No description in source |
-| `get_r()` | 82 | No description in source |
-| `get_gij()` | 85 | No description in source |
-| `get_single()` | 88 | Return one partial g_ij(r) selected by its zero-based index. |
-| `get_labels()` | 94 | No description in source |
+| `__init__()` | 19 | Args: |
+| `load()` | 47 | No description in source |
+| `get_r()` | 90 | No description in source |
+| `get_gij()` | 93 | No description in source |
+| `get_single()` | 96 | Return one partial g_ij(r) selected by its zero-based index. |
+| `get_labels()` | 102 | No description in source |
 
 ## Argument and Return-Type List Based on Source Code
 
@@ -60,7 +60,7 @@ No docstring is defined for this method.
 | `config` | `Optional[Config]` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `Not specified`. Definition: `rmc_pot_ppcf.py:17`.
+Return type annotation: `Not specified`. Definition: `rmc_pot_ppcf.py:19`.
 
 ### `RmcPotPpcf.load`
 
@@ -68,7 +68,7 @@ Return type annotation: `Not specified`. Definition: `rmc_pot_ppcf.py:17`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `None`. Definition: `rmc_pot_ppcf.py:42`.
+Return type annotation: `None`. Definition: `rmc_pot_ppcf.py:47`.
 
 ### `RmcPotPpcf.get_r`
 
@@ -76,7 +76,7 @@ Return type annotation: `None`. Definition: `rmc_pot_ppcf.py:42`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:82`.
+Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:90`.
 
 ### `RmcPotPpcf.get_gij`
 
@@ -84,7 +84,7 @@ Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:82`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:85`.
+Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:93`.
 
 ### `RmcPotPpcf.get_single`
 
@@ -93,7 +93,7 @@ Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:85`.
 | `self` | `Not specified` |
 | `index` | `int` |
 
-Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:88`.
+Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:96`.
 
 ### `RmcPotPpcf.get_labels`
 
@@ -101,4 +101,4 @@ Return type annotation: `np.ndarray`. Definition: `rmc_pot_ppcf.py:88`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `List[str]`. Definition: `rmc_pot_ppcf.py:94`.
+Return type annotation: `List[str]`. Definition: `rmc_pot_ppcf.py:102`.

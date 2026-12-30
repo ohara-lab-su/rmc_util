@@ -66,7 +66,11 @@ class RmcPotHst:
             config (Optional[Config]): Config オブジェクト。内部から cfg_name を参照する。
             logger (Optional[XLogger]): 使用するロガー。
         """
-        self._logger: XLogger = logger or XLogger(logger_name="RmcPotHst")
+        self._logger: XLogger
+        if logger:
+            self._logger = logger
+        else:
+            self._logger = XLogger(logger_name="RmcPotHst")
 
         # HST ファイル名は cfg_name を基準に決定する
         if hst_name is not None:

@@ -34,12 +34,12 @@ Returns:
 
 ### モジュール関数 `make_vasp_elements_line()`
 
-- 定義位置：92 行
+- 定義位置：102 行
 - 説明：ソース内に説明なし
 
 ### モジュール関数 `cfg2poscar()`
 
-- 定義位置：166 行
+- 定義位置：177 行
 - 説明：RMCPOT cfg 形式を poscar 形式にする
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -59,7 +59,7 @@ Returns:
 |---|---|
 | `elements` | `List[str]` |
 
-戻り値の型注釈: `str`。定義位置: `cfg2poscar.py:92`。
+戻り値の型注釈: `str`。定義位置: `cfg2poscar.py:102`。
 
 ### `cfg2poscar`
 
@@ -70,7 +70,7 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:166`。
+戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:177`。
 
 (cif2vasp)=
 
