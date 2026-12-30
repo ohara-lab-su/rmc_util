@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """CIF を VASP POSCAR 形式に変換する。
 
 Usage:
@@ -17,6 +16,7 @@ from x_logger import XLogger
 from rmc_util.util.cif2vasp import cif2vasp
 
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """入力と出力の基底名を受け取り、必要に応じて元素順を指定する。"""
     parser = argparse.ArgumentParser(description="CIF を VASP POSCAR 形式に変換します。")

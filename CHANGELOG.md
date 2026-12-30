@@ -7,6 +7,19 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.3.5 (2026-12-31)
+
+- Reverted the changes released in v0.2.22, v0.3.0, v0.3.1, v0.3.3 and v0.3.4.
+  The library, bundled scripts, examples and bilingual documentation match the
+  v0.2.21 series on the public branch at 01:29 JST on December 30, 2026.
+  This includes the documentation and docstring corrections made after the
+  v0.2.21 release. Previously published distributions remain available.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Read the DAT format as `dat.is_free_format` again. Remove the parentheses
+  if your script calls the method introduced in v0.3.0 and used through v0.3.4.
+  Use `Config.resolve_plot_cfg_name(".fit")` to find the calculation name for FIT plots.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.4 (2026-12-31)
 
 This patch reverses the changes in v0.3.1 and the development version v0.3.2
@@ -58,8 +71,24 @@ restored in v0.3.3.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 - Updated the English and Japanese guides and API descriptions for input
   preparation, editing, execution and analysis. See the
-  [migration and comparison guide](docs/en/guide/compatibility.md) for script
+  [migration and comparison guide](https://github.com/ohara-lab-su/rmc_util/blob/v0.3.0/docs/en/guide/compatibility.md) for script
   changes, differences in behavior and reproducible checks.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+## v0.2.22 (2026-12-30)
+
+- Made branches and loops easier to follow when editing DAT, FNC and TOP
+  files, reading calculation results, converting structures and configuring
+  force fields. The public API and file formats are unchanged. Existing
+  calculation scripts need no changes.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Expanded the fixed- and free-format DAT editing examples in both guides.
+  The guides explain how to select one of several experiments in a free-format
+  DAT and read coordination number distributions from SNC files.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- After publishing v0.2.22 on PyPI, we reverted its changes and restored the
+  code and documentation to their state immediately before the release.
+  The original v0.2.22 distribution remains available on PyPI.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.2.21 (2026-12-26)

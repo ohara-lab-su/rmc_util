@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """古典ポテンシャルのエネルギー表を計算する。"""
 
 from itertools import combinations_with_replacement
@@ -104,13 +104,9 @@ class ShikPotential:
                 raise ValueError(f"{element} の原子数には正の整数を指定してください。")
 
         charges = dict(self._CATION_CHARGES)
-        cation_charges = []
-        for element, charge in charges.items():
-            try:
-                cation_charges.append(atom_counts[element] * charge)
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        cation_charge = sum(cation_charges)
+        cation_charge = sum(
+            atom_counts[element] * charge for element, charge in charges.items()
+        )
         charges["O"] = -cation_charge / atom_counts["O"]
         self._charges = charges
 

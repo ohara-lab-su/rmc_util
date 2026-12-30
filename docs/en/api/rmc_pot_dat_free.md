@@ -2,7 +2,7 @@
 
 Free-format DAT input handling.
 
-Source: `src/rmc_util/rmc_pot_dat_free.py`. Source line numbers refer to `v0.3.0`.
+Source: `src/rmc_util/rmc_pot_dat_free.py`.
 
 This module provides section- and keyword-based access to free-format RMC_POT DAT files.
 
@@ -31,7 +31,7 @@ the selected response. {ref}`QEq warning settings <puremd-qeq-failure-en>`
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, version: str='#003', prefer_existing: bool=False)`
 
-Defined at line 193.
+Defined at line 176.
 
 Loads an existing free-format DAT, preserving its format marker. If the file is absent, applies the Config defaults to an in-memory template. With `auto_write=True`, initialization saves the DAT. With `False`, call `write()` to save it. `prefer_existing` controls whether registering a tabulated pair potential checks saved settings and reference files.
 
@@ -55,56 +55,55 @@ Compatibility method for older Qn/SNC initialization code. Delegates removal to 
 
 ### `set_cfg_name(self, cfg_name: str)`
 
-Use the new base name without `.dat` for subsequent reads and writes.
-The edited data and the initial `Config` settings stay unchanged.
+Change the DAT file basename (without `.dat`) and update the corresponding `Config.cfg_name` value.
 
 ### `set_element_info(self, element_info: Sequence[str], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 829.
+Defined at line 789.
 
 Write `CHEMICAL-SYMBOLS` in CFG atom-type order. Changing the order changes how
 numbered atom types are interpreted.
 
 ### `get_comment(self) -> str`
 
-Defined at line 964.
+Defined at line 912.
 
 Return the sample title (`TITLE`). If unset, return an empty string.
 
 ### `set_comment(self, comment: str, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 972.
+Defined at line 920.
 
 Write the sample title to `TITLE`.
 
 ### `get_density(self) -> Union[float, bool]`
 
-Defined at line 989.
+Defined at line 938.
 
 Returns the number density in Å⁻³, or `False` if the value is missing or is not numeric.
 
 ### `set_density(self, rho: Union[int, float], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1007.
+Defined at line 956.
 
 Sets the number density in Å⁻³ and removes competing `HALFBOX` entries and duplicate `NDENS` keys from later `[ GENERAL ]` sections.
 
 ### `get_cutoffs(self) -> List[Union[int, float, str]]`
 
-Defined at line 1032.
+Defined at line 982.
 
 Returns the minimum allowed distances for atom type pairs in DAT order. Numeric values are returned as numbers and tokens such as `MIN` as strings.
 
 ### `set_cutoffs(self, values: Union[str, Sequence[Union[int, float]]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1055.
+Defined at line 1005.
 
 Write minimum distances in pair order to `CUT-OFF`. From RMC_POT 2.3, `MIN` or
 `MIN-ALL` derives distances from the initial configuration.
 
 ### `get_maximum_moves(self) -> List[float]`
 
-Defined at line 1079.
+Defined at line 1030.
 
 Returns the maximum move distances in Å as a list in atom-type order.
 
@@ -112,202 +111,183 @@ Returns the maximum move distances in Å as a list in atom-type order.
 
 ### `set_maximum_moves(self, values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1104.
+Defined at line 1052.
 
 Write `MAX-MOVES` in Å, one maximum displacement per type in CFG order.
 
 ### `get_r_spacing(self) -> float`
 
-Defined at line 1120.
+Defined at line 1070.
 
 Return the radial histogram bin width in Å (`R-SPACING`). If unset, return 0.0.
 
 ### `set_r_spacing(self, dr: Union[int, float], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1132.
+Defined at line 1082.
 
 Set the radial histogram bin width in Å (`R-SPACING`).
 
 ### `get_moveout_option(self) -> bool`
 
-Defined at line 1145.
+Defined at line 1096.
 
 Return the option that promotes moves separating pairs closer than the minimum
 distance (`MOVEOUT`). If unset, return False.
 
 ### `set_moveout_option(self, use_moveout: bool, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1157.
+Defined at line 1108.
 
 Set the option that promotes moves separating pairs closer than the minimum
 distance (`MOVEOUT`).
 
 ### `get_num_config_to_collect(self) -> int`
 
-Defined at line 1170.
+Defined at line 1122.
 
 Return the number of configurations to collect (`COLL-NUMBER`). If unset, return
 0.
 
 ### `set_num_config_to_collect(self, num_config: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1179.
+Defined at line 1131.
 
 Set the number of configurations to collect (`COLL-NUMBER`).
 
 ### `get_print_interval(self) -> int`
 
-Defined at line 1214.
+Defined at line 1166.
 
 Return the progress reporting interval in steps (`PRINT-STEP`).
 
 ### `set_print_interval(self, interval_step: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1223.
+Defined at line 1175.
 
 Set the progress reporting interval in steps (`PRINT-STEP`).
 
 ### `get_time_and_save(self) -> Tuple[float, int]`
 
-Defined at line 1236.
+Defined at line 1188.
 
-Return `RUN-TIME` and `SAVE-TIME` in minutes. In the absence of `RUN-TIME`,
-the first value is the negative of the `LAST-GEN` candidate count, or zero if
-both are missing. The interval is converted to an integer. Both `SAVE-TIME = 0.5`
-and a missing interval give a second value of `0`.
+Returns `(run_time, save_interval)` in minutes. The save interval is converted to an integer. An unset value is returned as zero.
 
 ### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 1250.
+Defined at line 1203.
 
-A nonnegative first argument sets `RUN-TIME` in minutes. A negative one sets
-`LAST-GEN` to its absolute value rounded to the nearest integer, with halves
-rounded up. The other stopping condition and `LAST-ACC` are removed.
-`save_interval_step` sets `SAVE-TIME` in minutes. To change only the time limit
-and leave the interval untouched, use `set_run_time()`.
+Sets `RUN-TIME` and `SAVE-TIME` in minutes. The name `save_interval_step` is retained for compatibility.
 
 ### `get_data_flags(self) -> Tuple[int, int, int, int]`
 
-Defined at line 1302.
+Defined at line 1259.
 
 Return the dataset counts in the order g(r), neutron S(Q), X-ray F(Q), EXAFS χ(k).
 
-### `set_data_flags(self, flags: Sequence[int], *, partial_coeffs: Optional[Sequence[float]]=None, auto_write: Optional[bool]=None) -> bool`
+### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1310.
+Defined at line 1267.
 
 Keep one `[ EXP ]` per enabled type. Reuse the first matching record or create one
 with only `TYPE`. Disabled types and duplicates are removed. Fill in new records
-before running. Use `partial_coeffs` only with `[0, 1, 0, 0]` (one neutron dataset).
-Other flag combinations with coefficients return `False` without changing the sections.
-
-To retain multiple datasets of the same type, skip this method and address
-existing `[ EXP ]` sections by `exp_index`. EXAFS has no constant subtraction
-or linear or quadratic background. The corresponding setters warn and
-return `False` without changing the input.
+before running.
 
 ### `get_exp_filename(self, *, exp_index: int=0)`
 
-Defined at line 1490.
+Defined at line 1451.
 
 Returns the filename from the selected zero-based `[ EXP ]` section, or `False` when the filename is absent or empty.
 
 ### `set_exp_filename(self, path: Union[str, Path], *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-Defined at line 1522.
+Defined at line 1483.
 
 Updates `DATAFILE` in the selected zero-based `[ EXP ]` section. Returns `False` for a missing or empty section.
 
-### `get_exp_range(self, *, exp_index: int=0) -> Union[Tuple[int, int], bool]`
+### `get_exp_range(self) -> Union[Tuple[int, int], bool]`
 
-Defined at line 1592.
+Defined at line 1554.
 
-Returns the one-based inclusive `(start, end)` point numbers from the selected `[ EXP ]` section, or `False` if `POINT-RANGE` is absent or invalid.
+Returns the one-based inclusive `(start, end)` point numbers from the first `[ EXP ]` section, or `False` if `POINT-RANGE` is absent or invalid.
 
 ### `set_exp_range(self, start: int, end: int, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1621.
+Defined at line 1583.
 
-Set inclusive one-based points for the selected section. This replaces
-experimental-axis limits with `POINT-RANGE` and preserves EXAFS radial
-`R-RANGE` and `R-POINT-RANGE`.
+Sets the inclusive one-based point numbers in the selected zero-based `[ EXP ]` section and removes alternative ranges (`G-RANGE`, `K-RANGE`, `Q-RANGE`, and `R-RANGE`). Returns `False` if the point numbers or target section are invalid.
 
-### `get_scale_factor(self, *, exp_index: int=0) -> Union[float, bool]`
+### `get_scale_factor(self) -> Union[float, bool]`
 
-Defined at line 1813.
+Defined at line 1766.
 
-Return the constant subtracted from the selected experimental dataset
+Return the constant subtracted from the first experimental dataset
 (`CONST-SUBTRACT`).
 
-### `set_scale_factor(self, value: float, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1834.
+Defined at line 1785.
 
-Set the constant subtracted from the selected experimental dataset
+Set the constant subtracted from the first experimental dataset
 (`CONST-SUBTRACT`).
 
-### `get_sigma_factor(self, *, exp_index: int=0) -> Union[float, bool]`
+### `get_sigma_factor(self) -> Union[float, bool]`
 
-Defined at line 1863.
+Defined at line 1806.
 
-Read `SIGMA`, `SIGMA-MASTER` or `SIGMA-SCALABLE` from the selected experiment.
-The getter uses the first number of the last entry of the last populated matching
-key in iteration order. A missing value or a failed numeric conversion returns `False`.
+Return the experimental standard deviation σ used in the fit. If unset, return
+False.
 
-### `set_sigma_factor(self, sigma: float, *, sigma_mode: str='normal', exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_sigma_factor(self, sigma: float, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 1914.
+Defined at line 1845.
 
-Set the weight parameter for the selected experiment. `sigma_mode` selects
-`SIGMA` (`"normal"`), `SIGMA-MASTER` (`"master"`) or `SIGMA-SCALABLE`
-(`"scalable"`). The other two keys are removed. A missing or empty selected
-section returns `False`.
+Set the experimental standard deviation σ used in the fit.
 
-### `get_amplitude_scaling(self, *, exp_index: int=0) -> bool`
+### `get_amplitude_scaling(self) -> bool`
 
-Returns whether RMC_POT is set to fit an amplitude multiplier for the experimental curve. Uses the selected experiment section’s `RENORM` key.
+Returns whether RMC_POT is set to fit an amplitude multiplier for the experimental curve. Uses the first experiment section’s `RENORM` key.
 
 Compatibility alias: `get_renorm()`.
 
-### `set_amplitude_scaling(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Selects whether RMC_POT fits a multiplier for the entire experimental curve. Uses the selected experiment section’s `RENORM` key.
+Selects whether RMC_POT fits a multiplier for the entire experimental curve. Uses the first experiment section’s `RENORM` key.
 
 Compatibility alias: `set_renorm()`.
 
-### `get_constant_background(self, *, exp_index: int=0) -> bool`
+### `get_constant_background(self) -> bool`
 
-Reads the first `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive constant background term.
+Reads the first `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive constant background term.
 
-### `set_constant_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Updates the first `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive constant background term.
+Updates the first `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive constant background term.
 
-### `get_linear_background(self, *, exp_index: int=0) -> bool`
+### `get_linear_background(self) -> bool`
 
-Reads the second `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive linear background term.
+Reads the second `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive linear background term.
 
-### `set_linear_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Updates the second `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive linear background term.
+Updates the second `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive linear background term.
 
-### `get_quadratic_background(self, *, exp_index: int=0) -> bool`
+### `get_quadratic_background(self) -> bool`
 
-Reads the third `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive quadratic background term.
+Reads the third `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive quadratic background term.
 
-### `set_quadratic_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None) -> bool`
+### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None) -> bool`
 
-Updates the third `POLY-BACK-FLAGS` value of the selected `[ EXP ]` section for fitting the additive quadratic background term.
+Updates the third `POLY-BACK-FLAGS` value of the first `[ EXP ]` section for fitting the additive quadratic background term.
 
 ### `get_angle_constraint_count(self) -> int`
 
-Defined at line 2148.
+Defined at line 2049.
 
 Return the number of bond-angle distribution constraints (`COS`).
 
 ### `set_angle_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 2166.
+Defined at line 2057.
 
 Zero removes all `[ COS ]` sections and returns `True`. A positive value only
 checks the existing count and returns whether it matches. Negative counts raise
@@ -315,13 +295,13 @@ checks the existing count and returns whether it matches. Negative counts raise
 
 ### `get_coord_constraint_count(self) -> int`
 
-Defined at line 2199.
+Defined at line 2092.
 
 Return the number of coordination constraints (`COORD`).
 
 ### `set_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 2207.
+Defined at line 2100.
 
 Zero removes all `[ COORD ]` sections and returns `True`. A positive value only
 checks the existing count and returns whether it matches. Negative counts raise
@@ -329,13 +309,13 @@ checks the existing count and returns whether it matches. Negative counts raise
 
 ### `get_avg_coord_constraint_count(self) -> int`
 
-Defined at line 2240.
+Defined at line 2135.
 
 Return the number of average coordination constraints (`AVCOORD`).
 
 ### `set_avg_coord_constraint_count(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 2248.
+Defined at line 2143.
 
 Zero removes all `[ AVCOORD ]` sections and returns `True`. A positive value only
 checks the existing count and returns whether it matches. Negative counts raise
@@ -343,13 +323,13 @@ checks the existing count and returns whether it matches. Negative counts raise
 
 ### `get_potential_flag(self) -> int`
 
-Defined at line 2283.
+Defined at line 2180.
 
 Return 1 if any of `NBPOT`, `BPOT`, `AENET` or `TABPOT` is present, otherwise 0.
 
 ### `set_potential_flag(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 2295.
+Defined at line 2192.
 
 Zero removes `NBPOT`, `BPOT`, `AENET` and `TABPOT`. A positive value checks for
 existing settings without creating them. Return `True` after removal or a
@@ -358,82 +338,82 @@ successful check and `False` if no matching settings exist. Negative flags raise
 
 ### `get_fnc_switch(self) -> int`
 
-Defined at line 2329.
+Defined at line 2230.
 
 Returns 4 if `[ BPOT ]` is present. Otherwise returns 0–3 for `NONE`, `NORMAL`, `ADJUST`, and `MOVE_IN`. Reads the legacy `MOVE-IN` spelling as mode 3.
 
 ### `get_fnc_options(self) -> List[str]`
 
-Defined at line 2361.
+Defined at line 2262.
 
 In mode 4, returns one item per `COMP-OPTION` value in `[ BPOT ]`. In other modes, returns the tokens following the mode in `FNC-TYPE`.
 
 ### `set_fnc_switch(self, value: Union[bool, int], *, opt: Optional[Union[str, Sequence[str]]]=None, keep_existing_opt: bool=True, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 2438.
+Defined at line 2339.
 
 Sets the FNC or topology mode. Mode 4 creates `[ BPOT ]` and sets `FNC-TYPE=NONE`. To switch from mode 4 to modes 1–3, first clear it with `set_fnc_switch(False)`. In mode 4, passing empty options preserves existing `COMP-OPTION` values. See the [mode and option comparison](../guide/constraints.md#fnc-dat-api).
 
 ### `validate_mode_configuration(self, *, check_input_files: bool=False) -> None`
 
-Defined at line 2884.
+Defined at line 2782.
 
 Checks FNC, topology, and AENET settings for conflicts. With `check_input_files=True`, checks that the required matching `.fnc` or `.top` path exists.
 
 ### `get_fnc_distance_ranges(self, fnc_name: Optional[str]=None) -> Dict[int, Tuple[float, float]]`
 
-Defined at line 2999.
+Defined at line 2897.
 
 Reads the distance-constraint `.fnc` header as a dictionary of one-based constraint type numbers to `(minimum, maximum)` in Å. The DAT mode does not affect which file is read.
 
 ### `set_fnc_distance_ranges(self, ranges: Dict[int, Tuple[float, float]], fnc_name: Optional[str]=None) -> None`
 
-Defined at line 3066.
+Defined at line 2960.
 
 Updates the specified types in the existing `.fnc` header and saves it immediately, independently of DAT autosave. Atom pairs and their type assignments are preserved.
 
 ### `get_initial_bin_shift(self) -> int`
 
-Defined at line 3150.
+Defined at line 3040.
 
 Return the initial histogram bin shift. Zero leaves the origin unchanged
 (`BIN-SHIFT`).
 
 ### `set_initial_bin_shift(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3159.
+Defined at line 3049.
 
 Set the initial histogram bin shift. Zero leaves the origin unchanged
 (`BIN-SHIFT`).
 
 ### `get_xmax_used(self) -> float`
 
-Defined at line 3172.
+Defined at line 3062.
 
 Return the scale factor for the maximum histogram distance (`XMAX-FACTOR`).
 
 ### `set_xmax_used(self, value: float, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3181.
+Defined at line 3071.
 
 Set the scale factor for the maximum histogram distance (`XMAX-FACTOR`).
 
 ### `get_num_atoms_per_move(self) -> int`
 
-Defined at line 3192.
+Defined at line 3082.
 
 Return the number of atoms displaced in one trial (`CUSTMOVE`).
 
 ### `set_num_atoms_per_move(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 3201.
+Defined at line 3091.
 
-Use at least one atom per trial. For one atom with an absent or empty
-`[ CUSTMOVE ]`, the editor remembers the count without adding a section.
+Use at least one atom per trial. For one atom with an absent or empty `[ CUSTMOVE
+]`, only the configuration is updated.
 
 ### `get_history_buffer_size(self) -> int`
 
-Defined at line 3232.
+Defined at line 3122.
 
 Return the number of history entries held in the buffer (`HST-BUFFSIZE`).
 The reader falls back to the older `HST_BUFFSIZE` spelling, then to zero.
@@ -441,157 +421,149 @@ The setter removes the old spelling before writing the new value.
 
 ### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3242.
+Defined at line 3132.
 
 Set the number of history entries held in the buffer (`HST-BUFFSIZE`).
 
 ### `get_display_update_interval(self) -> int`
 
-Defined at line 3256.
+Defined at line 3146.
 
 Returns `HST-STEP-FACTOR`, the number of saves between history buffer updates. Returns 1 when the key is unset.
 
 ### `set_display_update_interval(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3265.
+Defined at line 3155.
 
 Sets `HST-STEP-FACTOR` as a multiple of the `SAVE-TIME` interval.
 
 ### `get_custom_move_flag(self) -> int`
 
-Defined at line 3278.
+Defined at line 3168.
 
 Return 1 if `[ CUSTMOVE ]` exists and 0 otherwise.
 
 ### `set_custom_move_flag(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 3288.
+Defined at line 3178.
 
-Zero removes `[ CUSTMOVE ]`. Enabling it again creates the missing section
-with the count retained by this DAT editor, defaulting to one.
+Zero removes `[ CUSTMOVE ]`. Enabling creates a missing section using the
+configured atom count, defaulting to one.
 
 ### `get_load_histogram_flag(self) -> int`
 
-Defined at line 3322.
+Defined at line 3215.
 
 Return the flag for reloading a saved histogram (`RELOAD`). If unset, return 0.
 
 ### `set_load_histogram_flag(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3331.
+Defined at line 3224.
 
 Set the flag for reloading a saved histogram (`RELOAD`).
 
 ### `get_max_atoms_per_cell(self) -> int`
 
-Defined at line 3344.
+Defined at line 3237.
 
 Return the maximum atom count per grid cell (`ATOMS-IN-GRIDCELL`). If unset,
 return 5.
 
 ### `set_max_atoms_per_cell(self, value: int, *, auto_write: Optional[bool]=None) -> bool`
 
-Defined at line 3353.
+Defined at line 3246.
 
 Set the maximum atom count per grid cell (`ATOMS-IN-GRIDCELL`).
 
 ### `get_swap_settings(self) -> Tuple[float, int]`
 
-Defined at line 3376.
+Defined at line 3269.
 
 Return the trial fraction and enable flag. An absent or empty `[ SWAP ]` gives
 `(0.0, 0)`.
 
-### `set_swap_settings(self, fraction: float, allow_flag: int, *, pairs: Optional[Sequence[Tuple[int, int]]]=None, auto_write: Optional[bool]=None) -> None`
+### `set_swap_settings(self, fraction: float, allow_flag: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3388.
+Defined at line 3281.
 
-Set the fraction of exchange trials from 0 to 1. Omit `pairs` for all type pairs
-or use, for example, `pairs=[(1, 2)]` for types 1 and 2 only.
-Either `fraction=0` or `allow_flag=0` removes all `[ SWAP ]` sections.
+Set the fraction of exchange trials from 0 to 1 for all or selected type pairs.
+Zero disables swaps. Setting `allow_flag=0` removes all `[ SWAP ]` sections.
 
 ### `get_thread_count(self) -> int`
 
-Defined at line 3434.
+Defined at line 3329.
 
 Return the thread count for the calculation (`THREADS`). If unset, return 1.
 
 ### `set_thread_count(self, value: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3443.
+Defined at line 3338.
 
 Set the thread count for the calculation (`THREADS`).
 
 ### `get_angle_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3593.
+Defined at line 3488.
 
 Returns a dictionary for each `[ COS ]` section, including the central type, two neighbour ranges in Å, distribution settings, and sigma.
 
-### `set_angle_constraint(self, central_type: int, neighbor1: Tuple[int, Union[int, float], Union[int, float]], neighbor2: Tuple[int, Union[int, float], Union[int, float]], *, distribution_type: Optional[str]='GAUSSIAN', angle_degrees: Optional[Union[int, float]]=None, distribution_width: Optional[Union[int, float]]=None, dcosth: Optional[Union[int, float]]=None, sigma: Union[int, float], sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None) -> int`
+### `set_angle_constraint(self, central_type: int, neighbor1: Tuple[int, Union[int, float], Union[int, float]], neighbor2: Tuple[int, Union[int, float], Union[int, float]], *, distribution_type: str='GAUSSIAN', angle_degrees: Optional[Union[int, float]]=None, distribution_width: Optional[Union[int, float]]=None, dcosth: Optional[Union[int, float]]=None, sigma: Union[int, float], sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 3715.
+Defined at line 3610.
 
 Sets or replaces a zero-based `[ COS ]` section. Use degrees for the target angle and the uniform half-width. For `GAUSSIAN` and `ABSENT`, specify the width in cosine space. For a distribution file, omit both angle and width. `dcosth` sets the bin width in cosine space.
-With `distribution_type=None`, the editor validates the arguments as Gaussian
-and omits `DISTRIB-TYPE`.
 
 ### `remove_angle_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3858.
+Defined at line 3753.
 
 Remove the zero-based `[ COS ]` section at `index`. Later sections move up one
 position.
 
 ### `clear_angle_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 3878.
+Defined at line 3773.
 
 Remove every `[ COS ]` constraint from the DAT.
 
 ### `get_coord_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 3893.
+Defined at line 3790.
 
 Return `[ COORD ]` records as dictionaries in file order, including the central
 type, neighbour ranges and subconstraints.
 
-### `add_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, sigma_mode: str='normal', write_cnc_detail: Optional[bool]=None, auto_write: Optional[bool]=None) -> int`
+### `add_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 3983.
+Defined at line 3880.
 
 Append a `[ COORD ]` constraint and return its index. Earlier constraints keep
-their indices. For both addition and replacement, `write_cnc_detail=None`
-omits `WRITE-CNC-DETAIL`. Explicit `True` and `False` write 1 and 0.
+their indices.
 
-### `set_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, index: int=0, sigma_mode: str='normal', write_cnc_detail: Optional[bool]=None, auto_write: Optional[bool]=None) -> int`
+### `set_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, index: int=0, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 4024.
+Defined at line 3921.
 
 Replace the zero-based `[ COORD ]` record or append at the next consecutive index.
 Return the index used. Neighbour types and distance bounds define which atoms
 contribute to the coordination count.
 
-Use `add_average_coord_constraint()` for a mean coordination number across
-the selected neighbours. A mean alone does not specify the fraction of centres
-with each coordination number. See [Coordination constraints](../guide/constraints.md).
-
 ### `remove_coord_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4173.
+Defined at line 4067.
 
 Remove the zero-based `[ COORD ]` section at `index`. Later sections move up one
 position.
 
 ### `clear_coord_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4193.
+Defined at line 4087.
 
 Remove every `[ COORD ]` constraint from the DAT.
 
 ### `get_qn_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 4208.
+Defined at line 4104.
 
 Return the second-neighbour constraints in `[ SNC ]` order, including the central
 type, first and second neighbours and their distance conditions.
@@ -602,21 +574,21 @@ Each dictionary contains `central_type`, `first_neighbor_type`,
 
 ### `remove_qn_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4309.
+Defined at line 4205.
 
 Remove the zero-based `[ SNC ]` section at `index`. Later sections move up one
 position.
 
 ### `add_qn_constraint(self, central_type: int, first_neighbor_type: int, first_neighbor_minimum: Union[int, float], first_neighbor_maximum: Union[int, float], second_neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float], *, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> int`
 
-Defined at line 4329.
+Defined at line 4225.
 
 Append a `[ SNC ]` constraint and return its index. Earlier constraints keep their
 indices.
 
 ### `set_qn_constraint(self, central_type: int, first_neighbor_type: int, first_neighbor_minimum: Union[int, float], first_neighbor_maximum: Union[int, float], second_neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float], *, index: int=0, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> int`
 
-Defined at line 4382.
+Defined at line 4278.
 
 Set the target fraction of central atoms with the specified number of first
 neighbours that each have a qualifying second neighbour. Replace the indexed `[
@@ -624,40 +596,40 @@ SNC ]` record or append at the next index. Return its index.
 
 ### `clear_qn_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4513.
+Defined at line 4408.
 
 Remove every `[ SNC ]` constraint from the DAT.
 
 ### `get_bvs_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 4528.
+Defined at line 4423.
 
 Return bond-valence sum constraints in `[ BVS ]` order. Each dictionary describes
 the central type and charge, neighbours and constraint settings.
 
 ### `set_bvs_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Optional[Union[int, float]], Optional[Union[int, float]], Optional[int]]], valence: Union[int, float], sigma: Union[int, float], *, central_charge: Optional[int]=None, sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None) -> int`
 
-Defined at line 4628.
+Defined at line 4520.
 
 Set the bond-valence sum constraint for the central type and return its section
 index. RMC_POT 2023.1 requires `_ADVANCED_GEOM_CONST` support.
 
 ### `remove_bvs_constraint(self, index: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4774.
+Defined at line 4663.
 
 Remove the zero-based `[ BVS ]` section at `index`. Later sections move up one
 position.
 
 ### `clear_bvs_constraints(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4793.
+Defined at line 4682.
 
 Remove every `[ BVS ]` constraint from the DAT.
 
 ### `get_pair_potential_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 4805.
+Defined at line 4694.
 
 Return `type`, `cutoff`, `temperature` and `partials` for a tabulated `[ NBPOT ]`.
 Each partial records a one-based `partial_index`, `filename`, numeric `sigma`,
@@ -684,7 +656,7 @@ Use `set_lammps_shik_debug()` to enable trial diagnostics.
 (tabulated-pair-potential)=
 ### `set_pair_potential(self, partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]]=None, *, tables: Optional[Mapping[Tuple[str, str], Sequence[Tuple[float, float]]]]=None, sigma: Optional[float]=None, energy_scale: Optional[float]=None, cutoff: Optional[Union[int, float]]=None, temperature: Union[int, float]=298.0, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 4927.
+Defined at line 4818.
 
 Register arbitrary element-pair and distance-dependent energies under
 `[ NBPOT ]`. Use `partials` for existing files, or `tables` with explicit
@@ -696,7 +668,7 @@ existing DAT, the editor checks and reuses the saved settings and files.
 
 ### `clear_pair_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5208.
+Defined at line 5096.
 
 Remove the tabulated nonbonded potential settings. The referenced table files
 remain on disk. An absent section requires no change.
@@ -707,162 +679,157 @@ Write equally spaced distances in Å and potential energies. The first line is t
 
 ### `get_cos_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 5270.
+Defined at line 5160.
 
 Return angle (COS) constraints. This is an alias of `get_angle_constraints()` and returns the same list of constraint dictionaries.
 
 ### `set_cos_constraint(self, *args: Any, **kwargs: Any) -> int`
 
-Defined at line 5277.
+Defined at line 5167.
 
 Add or update a COS angle constraint. This is an alias of `set_angle_constraint()`; positional and keyword arguments are forwarded unchanged, and the integer result is returned.
 
 ### `get_snc_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 5292.
+Defined at line 5182.
 
 Return SNC (Qn) constraints using `get_qn_constraints()`. This alias preserves the underlying list-of-dictionaries representation.
 
 ### `set_snc_constraint(self, *args: Any, **kwargs: Any) -> int`
 
-Defined at line 5299.
+Defined at line 5189.
 
 Set an SNC (Qn) constraint by forwarding all arguments to `set_qn_constraint()`. The return value is the integer returned by the underlying method.
 
 ### `get_lj_potential(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 5314.
+Defined at line 5204.
 
 Return a dictionary mapping each `[ NBPOT ]` key to a list of strings. Return
 `None` when the section is absent or `NB-TYPE` differs from `LJ`.
 
-### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str='geometric', overall_sigma: Optional[Union[int, float, str]]=None, use_coulomb: bool=True, write_defaults: bool=True, auto_write: Optional[bool]=None) -> None`
+### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5333.
+Defined at line 5223.
 
 Replace the existing `[ NBPOT ]` section with `NB-TYPE = LJ` and the supplied
 Lennard-Jones and Coulomb parameters.
 
 `sigma_mixing="arithmetic"` writes `LJ-SIG-AMEAN` and uses geometric epsilon mixing. The default `"geometric"` writes `LJ-SIG-GMEAN`. `overall_sigma` writes `SIGMA-OVERALLPOT`, a shared weight for the bonded and nonbonded terms. Use either the shared weight or individual van der Waals and Coulomb weights.
 
-`use_coulomb=False` omits `COUL-SIGMA` and requires both `coul_sigma` and
-`overall_sigma` to be `None`. `write_defaults=False` omits optional entries
-that match the program defaults.
-
 `set_lj_potential()` writes input that mixes the LJ distance and well-depth parameters by atom type. RMC_POT also reads explicit pair coefficients through `LJ-C6-EACH` and `LJ-CPOW-EACH`. Those keys are outside this method's argument list.
 
 ### `get_custom_move(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 5472.
+Defined at line 5358.
 
 Read the number of atoms per trial and the `CUSTOM-LINE` entries as `nmoved_atoms`
 and `custom_lines`.
 
 ### `set_custom_move(self, nmoved_atoms: int, custom_lines: Sequence[Union[str, int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5487.
+Defined at line 5373.
 
 Replace `[ CUSTMOVE ]`. Set `nmoved_atoms` to at least one and supply the
 parameter lines expected by the custom move implementation.
 
 ### `get_local_invariance(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 5521.
+Defined at line 5405.
 
 Returns a dictionary with the mode, radial bin width, interval entries, and final boundary. Each interval entry is a DAT key and its unparsed value. Returns `None` when absent.
 
-### `set_local_invariance(self, mode: Optional[str], intervals: Sequence[Tuple[Union[int, float], Union[int, float, str], str]], *, r_spacing: Optional[Union[int, float]]=None, end: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None) -> None`
+### `set_local_invariance(self, mode: str, intervals: Sequence[Tuple[Union[int, float], Union[int, float, str], str]], *, r_spacing: Optional[Union[int, float]]=None, end: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5548.
+Defined at line 5432.
 
 Replaces `[ LOCINV ]`. Use one interval with reduced-distance boundaries for `BIN-BASED`, or neighbour fractions for `DISTANCE-BASED`. Running with these settings requires an `_LOCAL_INV` build.
-Passing `mode=None` omits `LOC-MODE` and uses the distance-based interpretation.
 
 ### `get_non_periodic(self) -> Optional[Tuple[float, bool]]`
 
-Defined at line 5606.
+Defined at line 5490.
 
 Returns `(sample_radius_in_Å, recentre)` from `[ NOPER ]`, or `None` if the section is missing.
 
 ### `set_non_periodic(self, sample_radius: Union[int, float], *, recentre: bool=False, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5624.
+Defined at line 5508.
 
 Replaces `[ NOPER ]` with the sphere radius in Å and recentering flag. Running with these settings requires an `_NO_PERIODIC` build. Use `RmcPotDat.set_sphere_radius()` to set the associated number density.
 
 ### `get_vibrational_amplitudes(self) -> List[float]`
 
-Defined at line 5656.
+Defined at line 5540.
 
 Returns the Gaussian widths in Å in atom type order, or an empty list when unset.
 
 ### `set_vibrational_amplitudes(self, sigma_values: Sequence[Union[int, float]], *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5677.
+Defined at line 5558.
 
 Replaces `[ VIBRAMP ]` with the Gaussian widths in Å in atom type order. Running with these settings requires an `_VIBR_AMP` build.
 
 ### `get_common_neighbor_constraints(self) -> List[Dict[str, Any]]`
 
-Defined at line 5703.
+Defined at line 5584.
 
 Return a list of `[ CONC ]` dictionaries in file order. Each key maps to a list of
 strings. No sections give an empty list.
 
 ### `set_common_neighbor_constraint(self, index: int, primary_type1: int, primary_type2: int, primary_minimum: Union[int, float], primary_maximum: Union[int, float], secondary: Sequence[Tuple[int, Union[int, float], Union[int, float], Union[int, float], Union[int, float]]], coordination_number: int, fraction: Union[int, float], sigma: Union[int, float, str], *, sigma_mode: str='normal', auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5718.
+Defined at line 5599.
 
 Constrain the number of neighbours that meet both distance tests for a pair of
 primary atoms in the selected separation range.
 
 ### `get_ann_potential_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 5782.
+Defined at line 5663.
 
 Read trained neural network potential settings through `get_aenet_settings()`,
 preserving its return value and exceptions.
 
 ### `set_ann_potential(self, *args: Any, **kwargs: Any) -> None`
 
-Defined at line 5789.
+Defined at line 5670.
 
 Register a trained neural network potential. Positional and keyword arguments pass
 directly to `set_aenet_potential()`.
 
 ### `get_aenet_settings(self) -> Optional[Dict[str, Any]]`
 
-Defined at line 5815.
+Defined at line 5694.
 
 Read the `[ AENET ]` section. Return `None` if the section is absent, otherwise a dictionary containing the atom-type potential files, sigma mode, cutoff, atomic-energy output option, and evaluation interval. Each `IND_ANN-FILE_TYPE-NAME` entry contains `atom_type filename [type_name]`. The section must occur only once and must specify exactly one of `SIGMA`, `SIGMA-MASTER`, or `SIGMA-SCALABLE`; malformed or missing mandatory entries raise `ValueError`.
 
 ### `set_aenet_potential(self, potentials: Sequence[Tuple[int, str, Optional[str]]], sigma: Union[int, float], *, sigma_mode: str='normal', cutoff: Optional[Union[int, float]]=None, write_atomic_energy: bool=False, aenet_step: int=5, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 5901.
+Defined at line 5780.
 
 Create or replace the `[ AENET ]` section for the supplied `(atom_type, filename, type_name)` tuples. `type_name=None` omits the explicit type name, allowing RMC_POT to derive it from `[ GENERAL ]` / `CHEMICAL-SYMBOLS`. `sigma_mode` selects `normal`, `master`, or `scalable`; `cutoff=None` uses the cutoff stored in the potential file. `write_atomic_energy` enables per-atom energy output to `*.en`, and `aenet_step` sets the evaluation interval (default 5). The method validates section compatibility, requires at least one potential, positive sigma and cutoff values, and `aenet_step >= 1`; invalid settings raise `ValueError`. `auto_write` controls whether the edited DAT is saved immediately.
 
 ### `add_aenet_potential_file(self, atom_type: int, filename: str, type_name: Optional[str]=None, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 6006.
+Defined at line 5887.
 
 Append one atom-type potential-file entry to an existing `[ AENET ]` section. Atom-type indices are 1-based and must be unique. `type_name=None` omits the optional type-name field. Raises `ValueError` if AENET is not configured, the type already exists, or the filename is invalid. `auto_write` controls saving.
 
 ### `remove_aenet_potential_file(self, atom_type: int, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 6068.
+Defined at line 5949.
 
 Remove the potential-file entry for the specified 1-based atom type. Raises `ValueError` if `[ AENET ]` is absent, the type does not exist, or removal would leave the mandatory potential-file list empty. `auto_write` controls saving.
 
 ### `clear_aenet_potential(self, *, auto_write: Optional[bool]=None) -> None`
 
-Defined at line 6124.
+Defined at line 6005.
 
 Remove the complete `[ AENET ]` section and its ANN-potential settings. `auto_write` controls whether the change is saved immediately.
 
 ## `main() -> None`
 
-Defined at line 6146.
+Defined at line 6027.
 
 Open or create `sample_free.dat` and save the title, number density and first `[
 SNC ]` constraint.

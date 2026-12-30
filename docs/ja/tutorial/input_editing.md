@@ -1,15 +1,13 @@
 # RMC_POT 入力ファイルの編集
 
-スクリプトからは `RmcPotDat` を使います。固定形式では値の並びと件数、
-自由形式ではセクションとキーを、選んだ形式のクラスが管理します。
-同じ SiO₂ の例で、DAT に直接書く値と Python から指定する値を比較します。
+`RmcPotDat` は、固定形式と自由形式の `.dat` ファイルに共通の Python インターフェースを提供します。
 
 入力形式の選択と、既存 DAT に対応する Python の設定は
 [実例集](dat_cases.md)に示します。
 
 ## DAT を直接編集する
 
-周期性のある SiO₂ を想定した X 線データ1件の例です。構造を `sample.cfg`、実験データを `sample.xsq`、以下の片方を `sample.dat` とし、同じディレクトリから `rmcp.exe sample` を実行します。CFG の型順は Si、O です。測定ファイルは点数とタイトルに続けて `Q, S(Q), c11, c12, c22` を含み、例では1〜588点を使います。第2列から1を引いて S(Q)−1 を比較します。密度・距離・点数は実際の試料に合わせます。
+周期性のある SiO₂ を想定した X 線データ1件の例です。構造を `sample.cfg`、実験データを `sample.xsq`、以下の片方を `sample.dat` とし、同じディレクトリから `rmcp.exe sample` を実行します。CFG の型順は Si、O です。測定ファイルは点数とタイトルに続けて `Q, F(Q), c11, c12, c22` を含み、例では1〜588点を使います。密度・距離・点数は実際の試料に合わせます。
 
 ### 固定形式
 
@@ -90,16 +88,7 @@ POLY-BACK-FLAGS = 1 0 0 0
 
 Python では `set_exp_filename("sample.xsq")`、`set_exp_range(1, 588)`、`set_sigma_factor(0.05)` で対応する項目を更新できます。固定形式の距離 FNC は FNC スイッチ3と `sample.fnc`、自由形式では `FNC-TYPE = MOVE_IN` を使います。Python は `set_fnc_switch(3)` です。トポロジーでは固定のスイッチ4、自由の `[ BPOT ]`、Python の `set_fnc_switch(4)` が対応します。 [入力仕様](../reference/rmcpot_input_explained.md)
 
-角度分布と第一近接配位数は両形式で `set_angle_constraint()` と `set_coord_constraint()`
-を使います。自由形式ではそれぞれ `[ COS ]`、`[ COORD ]` に対応します。
-第二近接までの連結を調べる `set_qn_constraint()` には自由形式の `[ SNC ]` が必要です。
-LJ は `set_lj_potential()`、外部二体表は `set_pair_potential()` で設定します。
-固定形式ではポテンシャルのレコード、自由形式では `[ NBPOT ]` に対応します。
-LJ の重みを個別に設定する[固定形式の Ar](dat_cases.md#ar-lj-fixed)と、
-共通の重みを使う[自由形式の Thomas](../potentials.md#thomas-zeolite)で
-[重みの指定方法](../api/dat_methods.md)が異なります。
-
-[構造制約](constraints.md) · [ポテンシャル](../potentials.md)
+自由形式の角度・配位・SNC 制約は `[ COS ]`、`[ COORD ]`、`[ SNC ]`、Python では `set_angle_constraint()`、`set_coord_constraint()`、`set_qn_constraint()` で指定します。古典ポテンシャルでは自由形式の `[ NBPOT ]` と `set_lj_potential()` または `set_pair_potential()` を使います。 [構造制約](constraints.md) · [ポテンシャル](../potentials.md)
 
 ## Python で新規 DAT を作る
 
@@ -116,32 +105,18 @@ dat.set_r_spacing(0.025, auto_write=False)
 dat.set_time_and_save(15, 1, auto_write=False)
 dat.set_exp_filename("sample.xsq")
 dat.set_exp_range(1, 588)
-dat.set_xray_weights(number_of_types=2)
-dat.set_scale_factor(1.0)
 dat.set_sigma_factor(0.05)
-dat.set_amplitude_scaling(False)
-dat.set_constant_background(True)
-dat.set_linear_background(False)
-dat.set_quadratic_background(False)
 dat.write()
 ```
 
-上の例では、新規テンプレートの XRD 1件を編集します。実行前に `sample.xsq` を用意します。
-`set_xray_weights()` は各点に型ペア3組の係数があるか、係数の和が1に近いかを検査します。
-自由形式で作る場合は `init()` の `use_free_format` を `True` に変更し、初期化直後に
-`dat.set_element_info(["Si", "O"])` を呼びます。ここで指定していない計算条件には
-テンプレートと Config の値が使われます。
+自由形式が必要な機能を使う場合は `use_free_format=True` とし、`set_element_info(["Si", "O"])` も呼びます。この例は新規テンプレートが持つ XRD 1件を編集します。
 
 自由形式の `set_data_flags()` には GR、ND、XRD、EXAFS の順で使用の有無を指定します。
 有効な種別は先頭の `[ EXP ]` だけが残り、該当する節がなければ `TYPE` だけの節が作られます。
 無効な種別の節は削除されます。同じ種別のデータを複数残す場合は、
 `set_data_flags()` を使わず、対象の `[ EXP ]` を個別に編集してください。
 
-既存の系列を残してファイル名や使用点を変更するときは、`set_exp_filename()` と
-`set_exp_range()` を使います。`exp_index` は固定なら GR、ND、XRD、EXAFS の順、
-自由なら全 `[ EXP ]` の出現順に0から数えます。
-点番号は両形式とも1始まりで両端を含みます。これらの操作で系列数は増えません。
-自由形式の ND と XRD では `set_exp_q_range()` で Q の範囲も選択できます。
+固定形式で件数の構成を変える場合は、手編集で件数とレコードを揃えます。
 
 ## Python で既存 DAT を編集する
 
@@ -158,9 +133,7 @@ rmc_dat.write()
 
 既存入力は形式と値を保持し、明示した setter だけで編集します。既存 DAT と矛盾する形式を `init()` に指定するとエラーになります。新規の固定形式ファイルを作成する場合は `init(use_free_format=False, prefer_existing=False)` を使います。Config の値は新規作成時の初期値です。
 
-`RmcPotDat` が `RmcPotDatFixed` または `RmcPotDatFree` に処理を渡します。
-固定形式の角度・配位数制約は件数と付随行、自由形式では制約ごとのセクションに記録されます。
-距離 FNC の原子対や TOP の分子定義は、DAT とは別に対応するファイルで管理します。
+形式別の処理は `rmc_pot_dat_fixed` と `rmc_pot_dat_free` に分かれていますが、通常の入力編集には共通の `RmcPotDat` インターフェースを使用します。FNC とトポロジーの設定には対応する補助モジュールを使用します。配位数や SNC 制約などの自由形式セクションは自由形式の機能を必要とし、固定形式のテキストレコードと互換ではありません。
 
 原子種数の異なる設定例や構造制約の例は [計算条件](configure.md) と [構造制約](constraints.md) を参照してください。Python インターフェースは [API リファレンス](../api/rmc_pot_dat.md)、ファイル仕様は [RMC_POT 入力形式](../reference/rmcpot_input_explained.md) に記載しています。
 
@@ -250,11 +223,7 @@ dat.set_exp_filename("reversed.xsq")
 dat.set_xray_weights(weight_columns=(3, 2, 1))
 ```
 
-`columns` は実験ファイル全体の列を数えます。`weight_columns` はその時点で DAT が指しているファイルの第3列から数えます。ファイル側で既に変換済みなら、その変換後の順序に対する指定です。重み側では Q と実験値を保持します。
-両形式とも `exp_index` は全実験、`xrd_index` は XRD だけを0から数えます。
-例えば ND の次に XRD がある場合は、`exp_index=1` でファイルを設定し、
-`set_xray_weights()` には `xrd_index=0` を渡します。列を並べ替えた実験ファイルは
-`auto_write=False` でも呼び出し時に作成されます。最後に `dat.write()` で DAT を保存します。
+`columns` は実験ファイル全体の列を数えます。`weight_columns` はその時点で DAT が指しているファイルの第3列から数えます。ファイル側で既に変換済みなら、その変換後の順序に対する指定です。重み側では Q と実験値を保持します。`exp_index` は全実験セットを、`xrd_index` は XRD セットだけを0から数えます。
 
 ### 自由形式で RMC_POT の計算に切り替える
 
@@ -276,25 +245,16 @@ dat.write()
 
 ## 距離 FNC と TOP の設定を切り替える
 
-固定形式で XRD 1件、追加の拘束やポテンシャルがない場合、FNC スイッチは物理23行目です。
-`0` で無効、`3` で距離 FNC の MOVE_IN、`4` で TOP を選びます。
-`set_fnc_switch()` は実験と拘束の件数、対応するポテンシャルのレコード数から
-位置を求めます。上の入力に角度と配位数を1件ずつ加えると、スイッチは25行目に移ります。
-固定形式の表ポテンシャル（番号10）ではスイッチを0にします。
+固定形式の標準 X 線1件・追加拘束なしの DAT では、物理23行目が FNC スイッチです。`0` で無効、`3` で距離 FNC、`4` で TOP を使う設定です。実験・拘束のレコードが増えるとスイッチの位置が移ります。固定の `set_fnc_switch()` は物理23行目を編集するため、標準外の並びは実際の位置を確認して手編集します。
 
 自由形式の距離 FNC は `[ GENERAL ]` に `FNC-TYPE = MOVE_IN` を書き、`[ BPOT ]` を外します。TOP は `[ GENERAL ]` に `FNC-TYPE = NONE` を設定し、`[ BPOT ]` を追加します。本体に必要な追加オプションがある場合は固定のスイッチ行、または自由の `[ BPOT ] COMP-OPTION` に指定します。無効にする場合は `FNC-TYPE = NONE` とし、`[ BPOT ]` を外します。
 
 ```python
-# sample.fnc を用意する。自由形式で TOP を使っている場合は、先に BPOT を解除する。
-if dat.is_free_format() and dat.get_fnc_switch() == 4:
-    dat.set_fnc_switch(0, auto_write=False)
+# 距離 FNC を使う例。sample.fnc を計算ディレクトリに用意する。
 dat.set_fnc_switch(3, auto_write=False)
 dat.set_fnc_distance_ranges({1: (1.20, 1.80)})  # FNC 型1の rmin・rmax [Å]。
 dat.write()
 ```
-
-`set_fnc_distance_ranges()` は `auto_write=False` でも既存の `sample.fnc` に
-その場で書き込みます。`dat.write()` で保存するのは DAT のモードです。
 
 `.fnc` を直接編集する場合は、`No. of possible rmin-rmax pairs:` の次が型数、その次の2行が型順の `rmin` と `rmax` です。型1だけなら次のように書きます。既存の原子番号、近接番号、型番号は保持します。
 
@@ -313,7 +273,7 @@ No. of possible rmin-rmax pairs:
 
 標準の X 線1件の固定 DAT では、26行目が1回に動かす原子数、27行目が履歴バッファのサイズ、28行目が履歴保存の倍率です。自由形式で通常の1原子移動を使う場合は `[ CUSTMOVE ]` を置きません。`set_num_atoms_per_move(1)` は通常の自由 DAT にこのセクションを追加しません。複数原子を動かすカスタム移動では `[ CUSTMOVE ] NMOVED-ATOMS` と、本体側で対応する移動の定義が必要です。
 
-自由 DAT の `[ GENERAL ]` に `HST-BUFFSIZE = 200` と `HST-STEP-FACTOR = 1` を置く設定は `set_history_buffer_size(200)` と `set_display_update_interval(1)` に対応します。履歴の倍率は `SAVE-TIME` を基準とします。
+自由 DAT の `[ GENERAL ]` に `HST_BUFFSIZE = 200` と `HST-STEP-FACTOR = 1` を置く設定は `set_history_buffer_size(200)` と `set_display_update_interval(1)` に対応します。履歴の倍率は `SAVE-TIME` を基準とします。
 
 交換を無効にする固定レコードは `0 0`（2型の場合）、自由 DAT は `[ SWAP ]` を省略します。両形式の Python は `set_swap_settings(0.0, 0)` を使えます。自由形式で `set_swap_settings(0.1, 1)` を呼ぶと、次の設定を出力します。
 
@@ -323,15 +283,7 @@ FRACT = 0.1
 PAIRS = ALL
 ```
 
-固定形式の2型でも `set_swap_settings(0.1, 1)` で `0.1 1` が保存されます。
-標準 XRD 1件の例では物理32行目です。`get_swap_settings()` は固定形式の割合を
-整数に変換して先頭の許可フラグだけを返すため、この例の戻り値は `(0, 1)` です。
-小数の割合と各ペアの許可状態は保存した DAT で確認します。自由形式では
-戻り値が `(0.1, 1)` で、第2値は交換の有効状態を表します。
-
-3型のうち型1と2だけを交換する場合、固定形式は異種対 1–2、1–3、2–3 の順で
-`set_swap_settings(0.1, pairs=[1, 0, 0])`、自由形式は許可する対を挙げて
-`set_swap_settings(0.1, 1, pairs=[(1, 2)])` とします。
+固定の同名 setter は割合を整数化します。固定 DAT の2型で小数の割合を使うなら、標準 X 線1件の物理32行目に `0.1 1` と書きます。型が増える場合は異種ペアごとのフラグを型順に並べます。
 
 (geometry-dat)=
 
@@ -368,10 +320,7 @@ NEIGH-TYPE_FROM_TO = 2 1.40 1.90
 COORDNUM_FRACT_SIGMA = 4 1.0 0.01
 ```
 
-**Python での指定**　どちらの形式でも、上の SiO₂ の DAT に次の2件を設定できます。
-固定形式では件数と付随行を一緒に更新します。件数だけの setter では付随行は作られません。
-自由形式では `[ COS ]` と `[ COORD ]` が作られます。最初の角度と最初の配位数なので、
-どちらも既定の `index=0` を使います。同じ番号が既にある場合はその制約を置き換えます。
+**Python**。自由形式では同じ値を以下のように設定します。固定形式クラスの件数 setter は制約レコードを挿入しないため、固定形式の例は DAT を直接編集します。
 
 ```python
 dat.set_angle_constraint(

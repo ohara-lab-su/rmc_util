@@ -1,126 +1,30 @@
-# 条件を変えて比較する、前回の構造から計算を続ける
+# 4. RMC_POT 実行ワークフロー
 
-[初回の計算](first_run.md)で使うゼオライトを例にします。
-**最大移動幅の影響を調べる**場合は、同じ初期配置から 2 通りの計算を始めます。
-**さらに 15 分探索する**場合は、1 回目の終了配置から始めます。
-この違いは 2 回目に読み込む `aaa.cfg` で決まります。
-
-## 同じ初期構造で最大移動幅を比べる
-
-原子を動かせる範囲を広げると、受理率や実験値への近づき方がどう変わるかを調べます。
-
-1. 空の `move_001` と `move_002` を用意し、それぞれの中で `rmc_util install` を実行します。
-   計算前に保管した同じ初期 `aaa.cfg` と実験データ `SQ_AO40.txt` を両方に置きます。
-   実行ファイル、スレッド数、密度、cutoff、使用点、計算時間は揃えます。
-2. `move_001` は配布例のまま全 4 種を 0.01 Å とします。
-   `move_002/rmc_init.py` では `run_rmc_init()` 内の有効な
-   `set_maximum_moves` の呼び出しを次のように変更します。順序は Si、Al、O、Na です。
-
-   ```python
-   rmc_dat.set_maximum_moves([0.02, 0.02, 0.02, 0.02])
-   ```
-
-3. 両方で `rmc.py` は初期設定のまま、それぞれのフォルダー内で `python rmc.py` を 1 回実行します。
-   出力は別々のフォルダーに残ります。両方の `aaa.dat` で最大移動幅と他の条件を照合します。
-4. 各フォルダーで `python plot_hst.py` と `python plot_fit.py` を実行し、
-   同じ Q の範囲でピークのずれを比べます。[履歴の比較例](analysis.md)では
-   フォルダー名に `move_001` と `move_002` を指定します。
-   試行回数も確認してください。同じ時間でも試行回数は異なり、乱数によるばらつきもあります。
-
-## 前回の構造から同じ条件でもう 15 分計算する
-
-ここでは新しい計算フォルダー `ao40` で 1 回目から始めます。
-途中まで進めた構造を引き継ぎ、追加の計算で改善した部分を確認する例です。
-
-### 1 回目の結果を残す
-
-初回の入力を揃え、起動前に `rmc.py` 冒頭の設定を次のようにします。
+推奨する通常の実行経路は、`rmc_util install` で展開した `rmc_init.py` の計算条件を編集し、`python rmc.py` で起動する方法です。パッケージ側の `run_rmc()` は `config` を必須とし、`rmc_dat` を呼び出し元から受け取ります。
 
 ```python
-auto_converge = False
-postprocess = True
-log_dir_rmc = None
+from rmc_util.runners.run_rmc import run_rmc
+
+ok = run_rmc(
+    config=config,
+    rmc_log=rmc_log,
+    rmc_dat=rmc_dat,
+    rmc_pot=None,
+    auto_converge=False,
+    postprocess=True,
+)
 ```
 
-```bash
-python rmc.py
-```
+上記の `config`、`rmc_log`、`rmc_dat` は呼び出し元で初期化済みのオブジェクトを表します。実際の生成と条件設定は配布スクリプト側の責務です。`run_rmc()` は preprocess、FNC/cutoff 整合性確認、RMC 実行、後処理を実施します。`postprocess=True` の場合は実行中断時も `finally` 節で後処理を試みます。`auto_converge=True` の場合は `.hst` を利用して収束判定し、未収束なら次の反復へ進みます。
 
-`ao40` に番号付きの結果フォルダーがなければ、`log0_rmc` に結果がコピーされます。
-`aaa.log` で正常終了を確認し、`log0_rmc/aaa.cfg`、`log0_rmc/aaa.dat`、
-`log0_rmc/aaa.hst`、`log0_rmc/aaa.fit` が揃っていることを確かめます。
-作業フォルダーにも同じファイルが残ります。
+[API: runner](../api/runners_run_rmc.md) / [RmcPot](../api/rmc_pot.md) / [RmcPotHst](../api/rmc_pot_hst.md)
 
-既に保存を無効にして計算を終えた場合は、再実行する前に今の出力を別に保管してください。
-設定の切り替えが効くのは次の実行からです。起動のたびに `aaa.log` は書き直されます。
+## 配置済みスクリプトの呼び出し順序
 
-### 終了配置と計算条件を引き継ぐ
+`rmc.py` は `Config("config.yml")` から設定を読み込み、`config.cfg_name` を使用して `RmcPotLog` と `RmcPotDat` を生成します。その後、`rmc_init.py` の `run_rmc_init(config=config, rmc_dat=rmc_dat, logger=logger)` を呼び出して `.dat` の条件を設定し、`run_rmc()` に渡します。
 
-`ao40` の終了配置 `aaa.cfg` と `aaa.dat` をそのまま使います。
-`rmc.py` の POSCAR から CFG を作る部分はコメントのままにします。
-`rmc_init.py` の `run_rmc_init()` の先頭付近にある「既存 DAT を使う」欄で、
-次の 2 行のコメントを外します。関数内の字下げは保ちます。
+`rmc_init.py` は `prefer_existing=False` で DAT を作り、`use_free_format` で形式を選びます。既存 DAT を使う場合は先頭の既存 DAT 用ブロックで `init()` と `return` を有効にします。`rmc.py` の `auto_converge=False` と `postprocess=True` は、その後の実行と後処理の設定です。
 
-```python
-rmc_dat.init()
-return True
-```
+`rmc.py` の初期構造作成処理はコメントアウトされています。したがって、`python rmc.py` の実行だけで初期構造が生成されるわけではありません。必要な `.cfg` と実験データは計算開始前に準備してください。
 
-これで既存 DAT の形式と値を読み、下にある新規作成の処理に入る前に戻ります。
-この例では既存 DAT に 15 分、保存間隔 1 分が指定されています。
-新規作成のまま起動すると、既存 DAT は `aaa.dat.bak_init` にコピーされてから作り直されます。
-このコピーは次の新規作成で上書きされます。
-
-`ao40` でもう一度実行します。
-
-```bash
-python rmc.py
-```
-
-2 回目の正常終了と `log1_rmc` の出力を確認してから、次を実行します。
-
-```bash
-python plot_fit.py log0_rmc aaa
-python plot_fit.py log1_rmc aaa
-```
-
-各回の図で同じピークを比べます。
-[χ² と受理率の比較](analysis.md)で停滞の有無も調べます。
-途中で止めた処理の乱数状態まで復元する手順ではありません。
-
-## 停滞するまで自動で繰り返す
-
-使う実験データと DAT の条件が決まり、各回の履歴で停止を判断できる場合は、
-`rmc.py` で次の設定を選び、`python rmc.py` を 1 回実行します。
-
-```python
-auto_converge = True
-postprocess = True
-log_dir_rmc = None
-```
-
-起動時に `rmc_init.py` を 1 回読み込み、同じ条件で RMC_POT を繰り返し実行します。
-各回の `aaa.hst` で χ² の相対改善率が 1% 未満、かつ受理率が 0.1% 未満の状態が
-2 回続いた箇所を探します。記録が 3 件未満なら判定できずエラー終了します。
-条件に達しない間は回数の上限なく繰り返すため、実行時間を区切りたい場合や
-実験データがない場合は `auto_converge = False` を使います。
-
-## 保存先を選ぶときと、中断したときの注意点
-
-- 自動採番では `log0_rmc`、`log1_rmc` と進みます。既存の `logN_rmc` の最大番号に
-  1 を足し、桁数を引き継ぎます。例えば `log007_rmc` の次は `log008_rmc` です。
-- 1 回だけ計算して保存先に名前を付ける場合は、`postprocess = True` とし、
-  `config.yml` に例えば `rmc_log_dir: "ao40_first"` と指定します。
-  `rmc.py` で `log_dir_rmc = None` をコメントにし、`log_dir_rmc = config.rmc_log_dir`
-  を有効にします。同名ファイルが上書きされるため、未使用の名前を選びます。
-  自動反復で保存するときは自動採番を使います。
-- コピーされるのは `rmc_init.py`、DAT、CFG、ログ、FIT、HST、PPCF、FNC、TOP などのうち、
-  実際に存在するファイルです。初期構造の原本、`config.yml`、`rmc.py`、`SQ_AO40.txt`
-  は別に保管してください。
-- 入力や FNC と cutoff の検査で止まった場合は計算も結果のコピーも始まりません。
-  RMC_POT の実行中に Ctrl+C で中断すると、終了を最大 10 秒待ち、必要なら強制停止します。
-  保存を有効にした場合は途中までのファイルのコピーを試み、起動スクリプトは終了コード 130 を返します。
-  異常終了時にもファイルが残るため、更新時刻、ログの末尾、CFG の内容を確認してから次に進みます。
-
-自分のプログラムに組み込む場合は [Python からの実行例](../api/runners_run_rmc.md)、
-[実行と保存](../api/rmc_pot.md)、[履歴の判定](../api/rmc_pot_hst.md)を参照してください。
+`rmc.py` は `KeyboardInterrupt` を捕捉して終了コード130で終了します。これは収束判定ではありません。

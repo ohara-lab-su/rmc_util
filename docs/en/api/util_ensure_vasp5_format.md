@@ -1,6 +1,6 @@
 # `rmc_util.util.ensure_vasp5_format`
 
-Source: `src/rmc_util/util/ensure_vasp5_format.py`. Source line numbers refer to `v0.3.0`.
+Source: `src/rmc_util/util/ensure_vasp5_format.py`
 
 ## `ensure_vasp5_format(poscar_name: str, element_info: Optional[Union[str, Sequence[str]]]=None, logger: Optional[XLogger]=XLogger())`
 

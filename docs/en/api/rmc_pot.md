@@ -1,38 +1,32 @@
 # `rmc_util.rmc_pot`
 
-Source: `src/rmc_util/rmc_pot.py`. Source line numbers refer to `v0.3.0`.
+Source: `src/rmc_util/rmc_pot.py`
 
 ## Class `RmcPot`
 
-`RmcPot` uses a common base name for the DAT and log. It checks the inputs,
-runs RMC_POT and can archive the results.
+Utility class for managing and running local RMC commands.
+And parsing configuration files.
 
 ### `__init__(self, *, rmc_log: Optional[RmcPotLog]=None, rmc_dat: Optional[RmcPotDat]=None, config: Optional[Config]=None, cfg_name: Optional[str]=None, use_free_format: bool=False, logger: Optional[XLogger]=None)`
 
-An explicit `cfg_name` sets the calculation name for both the DAT and the log.
-If omitted, the name comes from the supplied `rmc_dat`. If neither is supplied,
-the initial name comes from `config.cfg_name`.
+When a config instance is supplied, cfg_name is not required.
 
 Args:
     rmc_log: Instance for processing RMC_POT logs
     rmc_dat: Instance for processing RMC_POT DAT files
-    config (Config): Initial calculation name and run settings.
+    config (Config): All instances share the same Config()
     logger (XLogger): All instances share the same XLogger()
-    cfg_name (str): Common base name for inputs and outputs.
+    cfg_name (str): cfg-filename
 
-### `rmc_dat` property
+### `rmc_dat(self)`
 
 The `rmc_dat` property returns the `RmcPotDat` editor held by this instance.
 Access it without parentheses.
 
-### `get_cfg_name(self) -> str`
-
-Return the current base name used for input checks, execution, archiving and HST lookup.
-
 ### `set_cfg_name(self, cfg_name: str)`
 
-Update the calculation name for this run, its DAT editor and its log.
-The initial `Config.cfg_name` stays unchanged.
+Change the base name for RMC input and output. The existing DAT editor and log
+reader follow the new name.
 
 ### `set_tag(self, tag_name: str, *args)`
 
@@ -74,7 +68,7 @@ read. This check does not convert the initial structure.
 ### `postprocess(self, log_dir: Optional[str]=None, cfg_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
 
 The method calls `collect_result()` and then `backup_result()`. The defaults
-are `Config.rmc_log_dir` for `log_dir` and the current calculation name for
+are `Config.rmc_log_dir` for `log_dir` and the initial base name for
 `cfg_name`. The compatibility argument `element_info` has no effect on
 archiving. The method returns `True` after both calls complete.
 
@@ -123,20 +117,19 @@ Omitting it produces VASP4 format.
 
 ### Methods of `RmcPot`
 
-| Method | Definition line | Description |
+| Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
-| `__init__()` | 30 | Set the calculation name, DAT, log and run settings. |
-| `rmc_dat` | 107 | Property holding the `RmcPotDat` editor for this calculation. |
-| `get_cfg_name()` | 111 | Return the current calculation name. |
-| `set_cfg_name()` | 115 | Update the calculation name for the run, DAT and log. |
-| `set_tag()` | 134 | Compatibility interface for calling set_xxx methods of RmcPotData. |
-| `get_tag()` | 150 | Compatibility interface for calling get_xxx methods of RmcPotData. |
-| `init()` | 169 | RMC-DFT begins with RMC, but the structural file starts from a VASP-based format |
-| `preprocess()` | 179 | Check the input files required before running RMC_POT. |
-| `postprocess()` | 263 | Postprocessing |
-| `check_fnc_cutoff_consistency()` | 304 | Before running RMC_POT, check the rmin in *.fnc against the hard-sphere cutoff in *.dat |
-| `run()` | 706 | Run RMC |
-| `ensure_vasp5_format()` | 847 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
+| `__init__()` | 31 | When a config instance is supplied, cfg_name is not required. |
+| `rmc_dat()` | 111 | No description in source |
+| `set_cfg_name()` | 115 | No description in source |
+| `set_tag()` | 135 | Compatibility interface for calling set_xxx methods of RmcPotData. |
+| `get_tag()` | 151 | Compatibility interface for calling get_xxx methods of RmcPotData. |
+| `init()` | 170 | RMC-DFT begins with RMC, but the structural file starts from a VASP-based format |
+| `preprocess()` | 180 | Check the input files required before running RMC_POT. |
+| `postprocess()` | 264 | Postprocessing |
+| `check_fnc_cutoff_consistency()` | 305 | Before running RMC_POT, check the rmin in *.fnc against the hard-sphere cutoff in *.dat |
+| `run()` | 703 | Run RMC |
+| `ensure_vasp5_format()` | 845 | RMC_POT lacks elemental-species information and can only generate the equivalent of a VASP4 POSCAR |
 
 ## Argument and return-value list based on source code
 
@@ -153,7 +146,7 @@ Omitting it produces VASP4 format.
 | `use_free_format` | `bool` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `None`. Definition location: `rmc_pot.py:30`.
+Return type annotation: `None`。Definition location: `rmc_pot.py:34`。
 
 ### `RmcPot.rmc_dat`
 
@@ -161,11 +154,7 @@ Return type annotation: `None`. Definition location: `rmc_pot.py:30`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `Not specified`. Definition location: `rmc_pot.py:107`.
-
-### `RmcPot.get_cfg_name`
-
-Takes only `self` and returns a `str`.
+Return type annotation: `Not specified`。Definition location: `rmc_pot.py:114`。
 
 ### `RmcPot.set_cfg_name`
 
@@ -174,7 +163,7 @@ Takes only `self` and returns a `str`.
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
 
-Return type annotation: `Not specified`. Definition location: `rmc_pot.py:115`.
+Return type annotation: `Not specified`。Definition location: `rmc_pot.py:117`。
 
 ### `RmcPot.set_tag`
 
@@ -184,7 +173,7 @@ Return type annotation: `Not specified`. Definition location: `rmc_pot.py:115`.
 | `tag_name` | `str` |
 | `args` | `Not specified` |
 
-Return type annotation: `None`. Definition location: `rmc_pot.py:134`.
+Return type annotation: `None`。Definition location: `rmc_pot.py:132`。
 
 ### `RmcPot.get_tag`
 
@@ -194,7 +183,7 @@ Return type annotation: `None`. Definition location: `rmc_pot.py:134`.
 | `tag_name` | `str` |
 | `args` | `Not specified` |
 
-Return type annotation: `Not specified`. Definition location: `rmc_pot.py:150`.
+Return type annotation: `Not specified`。Definition location: `rmc_pot.py:148`。
 
 ### `RmcPot.init`
 
@@ -203,7 +192,7 @@ Return type annotation: `Not specified`. Definition location: `rmc_pot.py:150`.
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
 
-Return type annotation: `Not specified`. Definition location: `rmc_pot.py:169`.
+Return type annotation: `Not specified`。Definition location: `rmc_pot.py:167`。
 
 ### `RmcPot.preprocess`
 
@@ -211,7 +200,7 @@ Return type annotation: `Not specified`. Definition location: `rmc_pot.py:169`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `bool`. Definition location: `rmc_pot.py:179`.
+Return type annotation: `bool`。Definition location: `rmc_pot.py:181`。
 
 ### `RmcPot.postprocess`
 
@@ -222,7 +211,7 @@ Return type annotation: `bool`. Definition location: `rmc_pot.py:179`.
 | `cfg_name` | `Optional[str]` |
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-Return type annotation: `bool`. Definition location: `rmc_pot.py:263`.
+Return type annotation: `bool`。Definition location: `rmc_pot.py:261`。
 
 ### `RmcPot.check_fnc_cutoff_consistency`
 
@@ -231,7 +220,7 @@ Return type annotation: `bool`. Definition location: `rmc_pot.py:263`.
 | `self` | `Not specified` |
 | `cfg_name` | `Optional[str]` |
 
-Return type annotation: `bool`. Definition location: `rmc_pot.py:304`.
+Return type annotation: `bool`。Definition location: `rmc_pot.py:342`。
 
 ### `RmcPot.run`
 
@@ -242,7 +231,7 @@ Return type annotation: `bool`. Definition location: `rmc_pot.py:304`.
 | `blocking` | `Optional[bool]` |
 | `save_stdout` | `Optional[bool]` |
 
-Return type annotation: `bool`. Definition location: `rmc_pot.py:706`.
+Return type annotation: `bool`。Definition location: `rmc_pot.py:740`。
 
 ### `RmcPot.ensure_vasp5_format`
 
@@ -252,7 +241,7 @@ Return type annotation: `bool`. Definition location: `rmc_pot.py:706`.
 | `element_info` | `Optional[str]` |
 | `logger` | `XLogger` |
 
-Return type annotation: `bool`. Definition location: `rmc_pot.py:847`.
+Return type annotation: `bool`。Definition location: `rmc_pot.py:850`。
 
 ### Converting CFG to VASP format
 

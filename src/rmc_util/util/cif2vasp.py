@@ -1,4 +1,3 @@
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """CIF の結晶構造を分率座標の VASP POSCAR 形式に書き出す。"""
 
 import logging
@@ -65,14 +64,11 @@ def _cif2vasp_validate_sites(
             if position is not None:
                 # セル境界をまたいで同じ位置にある行も検出する。
                 try:
-                    values = []
-                    for token in position:
-                        values.append(Decimal(token.partition("(")[0]))
-                    fractional_coordinates = []
-                    for coordinate in values:
-                        offset = coordinate.to_integral_value(rounding=ROUND_FLOOR)
-                        fractional_coordinates.append(coordinate - offset)
-                    key = tuple(fractional_coordinates)
+                    values = [Decimal(value.partition("(")[0]) for value in position]
+                    key = tuple(
+                        value - value.to_integral_value(rounding=ROUND_FLOOR)
+                        for value in values
+                    )
                 except InvalidOperation as error:
                     raise ValueError(f"{context} を読み取れません。") from error
                 if key in occupied_sites:
@@ -153,11 +149,10 @@ def cif2vasp(
     )
     logger.info(f"Converting {input_name} to {output_name}")
     read_parameters = signature(Structure.from_file).parameters
-    accepts_parser_options = False
-    for parameter in read_parameters.values():
-        if parameter.kind == Parameter.VAR_KEYWORD:
-            accepts_parser_options = True
-            break
+    accepts_parser_options = any(
+        parameter.kind == Parameter.VAR_KEYWORD
+        for parameter in read_parameters.values()
+    )
     if accepts_parser_options:
         structure = Structure.from_file(
             input_name,
@@ -177,18 +172,15 @@ def cif2vasp(
             )
 
     # 出力する元素順に合わせ、同じ元素の座標を連続させる。
-    counts = Counter()
-    for site in structure:
-        counts[site.specie.symbol] += 1
+    counts = Counter(site.specie.symbol for site in structure)
     elements = set(counts)
     ordered_elements = parse_elements(element_info)
     if sort_elements:
         ordered_elements = sorted(elements)
     elif ordered_elements is None:
-        matching_orders = set()
-        for order in block_element_orders:
-            if set(order) == elements:
-                matching_orders.add(order)
+        matching_orders = {
+            order for order in block_element_orders if set(order) == elements
+        }
         if len(matching_orders) != 1:
             parsed_elements = ", ".join(sorted(elements))
             raise ValueError(
@@ -200,9 +192,7 @@ def cif2vasp(
     if len(ordered_elements) != len(elements) or set(ordered_elements) != elements:
         raise ValueError("element_info に CIF の全元素を重複なく指定してください。")
 
-    element_indices = {}
-    for index, symbol in enumerate(ordered_elements):
-        element_indices[symbol] = index
+    element_indices = {element: index for index, element in enumerate(ordered_elements)}
     ordered_structure = structure.get_sorted_structure(
         key=lambda site: element_indices[site.specie.symbol],
     )
@@ -211,14 +201,7 @@ def cif2vasp(
         f"CIF site occupancy: {explicit_count} explicitly equal to 1; "
         f"{omitted_count} unspecified. All {len(structure)} parsed sites are fully occupied."
     )
-
-    composition_fields = []
-    for symbol in ordered_elements:
-        try:
-            composition_fields.append(f"{symbol}={counts[symbol]}")
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
-    composition = ", ".join(composition_fields)
+    composition = ", ".join(f"{element}={counts[element]}" for element in ordered_elements)
     logger.info(f"VASP atom counts (output order): {composition}")
     poscar.write_file(output_name, direct=True, vasp4_compatible=False)
     logger.info(f"Wrote {output_name}")

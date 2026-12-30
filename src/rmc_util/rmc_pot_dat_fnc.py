@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """
 K.NAKADA, kengo.nakada@gmail.com
 
@@ -122,10 +123,7 @@ class RmcPotDatFnc:
         if count < 1:
             raise ValueError("atom_count は1以上である必要があります。")
         self._atom_count = count
-        atoms = {}
-        for index in range(1, count + 1):
-            atoms[index] = []
-        self._atoms = atoms
+        self._atoms = {index: [] for index in range(1, count + 1)}
         self._ranges = {}
         if title is not None:
             self._title = str(title)
@@ -159,20 +157,16 @@ class RmcPotDatFnc:
 
         try:
             type_count = int(lines[marker + 1].split()[0])
-            rmins = []
-            for token in lines[marker + 2].split():
-                rmins.append(float(token))
-            rmaxs = []
-            for token in lines[marker + 3].split():
-                rmaxs.append(float(token))
+            rmins = [float(value) for value in lines[marker + 2].split()]
+            rmaxs = [float(value) for value in lines[marker + 3].split()]
         except (IndexError, ValueError) as exc:
             raise ValueError("FNC type header を読み取れません。") from exc
         if len(rmins) != type_count or len(rmaxs) != type_count:
             raise ValueError("FNC type数とrmin/rmax数が一致しません。")
-        ranges = {}
-        for type_index, pair in enumerate(zip(rmins, rmaxs), start=1):
-            ranges[type_index] = pair
-        self._ranges = ranges
+        self._ranges = {
+            index: (rmins[index - 1], rmaxs[index - 1])
+            for index in range(1, type_count + 1)
+        }
 
         cursor = marker + 4
         while cursor < len(lines) and not lines[cursor].strip():
@@ -198,18 +192,15 @@ class RmcPotDatFnc:
             if neighbour_count:
                 if cursor + 1 >= len(lines):
                     raise ValueError("FNC neighbour entry が不足しています。")
-                indices = []
-                for token in lines[cursor].split():
-                    indices.append(int(token))
-                types = []
-                for token in lines[cursor + 1].split():
-                    types.append(int(token))
+                indices = [int(value) for value in lines[cursor].split()]
+                types = [int(value) for value in lines[cursor + 1].split()]
                 cursor += 2
                 if len(indices) != neighbour_count or len(types) != neighbour_count:
                     raise ValueError("FNC neighbour数がheaderと一致しません。")
-                neighbours = []
-                for neighbour_index, constraint_type in zip(indices, types):
-                    neighbours.append(FncNeighbour(neighbour_index, constraint_type))
+                neighbours = [
+                    FncNeighbour(index, constraint_type)
+                    for index, constraint_type in zip(indices, types)
+                ]
             self._atoms[atom_index] = neighbours
 
         self.validate()
@@ -229,39 +220,25 @@ class RmcPotDatFnc:
             ValueError: 原子番号、制約タイプ、またはペアの相互登録が不正な場合。
         """
         self.validate()
-        if out_name is None:
-            path = self._path
-        else:
-            path = self._resolve_path(out_name)
+        path = self._path if out_name is None else self._resolve_path(out_name)
         type_count = len(self._ranges)
         output = [
             self._title,
             "",
             " No. of possible rmin-rmax pairs:",
             " %d" % type_count,
+            " ".join(self._format_float(self._ranges[index][0]) for index in range(1, type_count + 1)),
+            " ".join(self._format_float(self._ranges[index][1]) for index in range(1, type_count + 1)),
+            "",
+            " %d" % self._atom_count,
+            "",
         ]
-        for column in (0, 1):
-            distances = []
-            for index in range(1, type_count + 1):
-                distances.append(self._format_float(self._ranges[index][column]))
-            output.append(" ".join(distances))
-        output.extend(["", " %d" % self._atom_count, ""])
         for atom_index in range(1, self._atom_count + 1):
             neighbours = self._atoms[atom_index]
             output.append("%d %d" % (atom_index, len(neighbours)))
-            if not neighbours:
-                continue
-            atom_numbers = []
-            constraint_types = []
-            try:
-                for neighbour in neighbours:
-                    atom_numbers.append(str(neighbour.atom_index))
-                for neighbour in neighbours:
-                    constraint_types.append(str(neighbour.constraint_type))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-            output.append(" ".join(atom_numbers))
-            output.append(" ".join(constraint_types))
+            if neighbours:
+                output.append(" ".join(str(item.atom_index) for item in neighbours))
+                output.append(" ".join(str(item.constraint_type) for item in neighbours))
         path.write_text("\n".join(output).rstrip() + "\n", encoding="utf-8")
         self._logger.info("[rmc_pot_dat_fnc] write %s" % path)
 
@@ -355,10 +332,7 @@ class RmcPotDatFnc:
             ValueError: 番号が 1 からの連番でない、下限が上限以上、または自動保存時の
                 検証で未定義の制約タイプを参照するペアがある場合。
         """
-        if isinstance(ranges, Mapping):
-            items = ranges.items()
-        else:
-            items = enumerate(ranges, 1)
+        items = ranges.items() if isinstance(ranges, Mapping) else enumerate(ranges, 1)
         new_ranges: Dict[int, Tuple[float, float]] = {}
         for type_id, pair in items:
             if len(pair) != 2:
@@ -405,10 +379,7 @@ class RmcPotDatFnc:
         atom = self._check_atom_index(atom_index)
         converted: List[FncNeighbour] = []
         for value in neighbours:
-            if isinstance(value, FncNeighbour):
-                item = value
-            else:
-                item = FncNeighbour(int(value[0]), int(value[1]))
+            item = value if isinstance(value, FncNeighbour) else FncNeighbour(int(value[0]), int(value[1]))
             self._check_atom_index(item.atom_index)
             self._check_constraint_type(item.constraint_type)
             converted.append(item)
@@ -535,9 +506,9 @@ class RmcPotDatFnc:
         """
         atom1 = self._check_atom_index(atom_index1)
         atom2 = self._check_atom_index(atom_index2)
-        self._remove_neighbour(atom1, atom2)
+        self._atoms[atom1] = [item for item in self._atoms[atom1] if item.atom_index != atom2]
         if reciprocal:
-            self._remove_neighbour(atom2, atom1)
+            self._atoms[atom2] = [item for item in self._atoms[atom2] if item.atom_index != atom1]
         self._write_if_requested(auto_write)
 
     def clear_atom_neighbours(
@@ -562,16 +533,11 @@ class RmcPotDatFnc:
         self._atoms[atom] = []
         if reciprocal:
             for item in old:
-                self._remove_neighbour(item.atom_index, atom)
+                self._atoms[item.atom_index] = [
+                    other for other in self._atoms[item.atom_index]
+                    if other.atom_index != atom
+                ]
         self._write_if_requested(auto_write)
-
-    def _remove_neighbour(self, atom_index: int, other_index: int) -> None:
-        """指定した原子の近接リストから相手との登録を除く。"""
-        remaining = []
-        for neighbour in self._atoms[atom_index]:
-            if neighbour.atom_index != other_index:
-                remaining.append(neighbour)
-        self._atoms[atom_index] = remaining
 
     def add_template_instance(
         self,
@@ -643,9 +609,7 @@ class RmcPotDatFnc:
             ValueError: 原子番号が範囲外、同じ原子番号の重複により自己参照が生じる、
                 または指定した制約タイプを登録できない場合。
         """
-        values = []
-        for value in atom_indices:
-            values.append(self._check_atom_index(value))
+        values = [self._check_atom_index(value) for value in atom_indices]
         for i, atom1 in enumerate(values):
             for atom2 in values[i + 1:]:
                 self.add_pair(atom1, atom2, constraint_type, auto_write=False)
@@ -786,10 +750,7 @@ class RmcPotDatFnc:
         Args:
             auto_write: 直ちに FNC を保存するか。None の場合はインスタンスの設定に従う。
         """
-        if auto_write is None:
-            enabled = self._auto_write
-        else:
-            enabled = bool(auto_write)
+        enabled = self._auto_write if auto_write is None else bool(auto_write)
         if enabled:
             self.write()
 

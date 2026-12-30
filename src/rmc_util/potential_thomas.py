@@ -1,4 +1,3 @@
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """Thomas らの柔軟な Na アルミノケイ酸塩骨格を RMC_POT 入力へ変換する。"""
 
 import json
@@ -59,12 +58,8 @@ class ThomasPotential:
 
     @staticmethod
     def _validate_elements(elements: Sequence[str]) -> None:
-        for element in elements:
-            try:
-                if not isinstance(element, str):
-                    raise ValueError("elements は原子の元素記号を文字列で指定してください。")
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
+        if any(not isinstance(element, str) for element in elements):
+            raise ValueError("elements は原子の元素記号を文字列で指定してください。")
         if not {"Si", "O"} <= set(elements) <= {"Si", "Al", "O", "Na"}:
             raise ValueError("Thomas の骨格には Si と O、および任意の Al と Na が必要です。")
         if elements.count("Na") != elements.count("Al"):
@@ -79,16 +74,15 @@ class ThomasPotential:
         self._elements = tuple(elements)
         self._validate_elements(self._elements)
 
-        neighbours: Dict[int, Set[int]] = {}
-        for atom_index in range(1, len(elements) + 1):
-            neighbours[atom_index] = set()
+        neighbours: Dict[int, Set[int]] = {
+            index: set() for index in range(1, len(elements) + 1)
+        }
         for pair in bonds:
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
                 raise ValueError(f"結合には2つの原子番号が必要です: {pair}")
             i, j = pair
-            for atom_index in pair:
-                if type(atom_index) is not int or atom_index not in neighbours:
-                    raise ValueError(f"結合の原子番号が CFG の範囲外です: {pair}")
+            if any(type(index) is not int or index not in neighbours for index in pair):
+                raise ValueError(f"結合の原子番号が CFG の範囲外です: {pair}")
             pair_elements = {elements[i - 1], elements[j - 1]}
             if pair_elements not in ({"Si", "O"}, {"Al", "O"}):
                 raise ValueError(f"Thomas の結合は Si–O または Al–O です: {pair}")
@@ -113,14 +107,9 @@ class ThomasPotential:
             )
 
         for index, element in enumerate(elements, start=1):
+            connected = neighbours[index]
             if element == "O":
-                al_count = 0
-                try:
-                    for other in neighbours[index]:
-                        if elements[other - 1] == "Al":
-                            al_count += 1
-                except StopIteration as exc:
-                    raise RuntimeError("generator raised StopIteration") from exc
+                al_count = sum(elements[other - 1] == "Al" for other in connected)
                 if al_count == 2:
                     raise ValueError(f"Al–O–Al の酸素には Thomas の型がありません: {index}")
                 atom_types[index] = "O_Si"
@@ -157,17 +146,10 @@ class ThomasPotential:
             ValueError: 組成が対象外、または指定範囲内に条件を満たす結合表がない。
         """
         structure = read_atomic_cfg_structure(filename, element_info)
-        elements = []
-        for site in structure:
-            elements.append(site.specie.symbol)
+        elements = [site.specie.symbol for site in structure]
         cls._validate_elements(elements)
-        tetrahedra = []
-        oxygens = []
-        for site_index, element_symbol in enumerate(elements):
-            if element_symbol in cls._BONDS:
-                tetrahedra.append(site_index)
-            if element_symbol == "O":
-                oxygens.append(site_index)
+        tetrahedra = [i for i, element in enumerate(elements) if element in cls._BONDS]
+        oxygens = [i for i, element in enumerate(elements) if element == "O"]
         required = 4 * len(tetrahedra)
         if 2 * len(oxygens) != required:
             raise ValueError(
@@ -201,16 +183,16 @@ class ThomasPotential:
         flow = max_flow_min_cost(graph, "source", "sink")
         count = sum(flow["source"].values())
         if count != required:
-            missing = []
-            for t_index in tetrahedra:
-                if flow["source"][t_index] < 4:
-                    missing.append(
-                        f"{t_index + 1} ({elements[t_index]} "
-                        f"{flow['source'][t_index]}/4)"
-                    )
-            for o_index in oxygens:
-                if flow[o_index]["sink"] < 2:
-                    missing.append(f"{o_index + 1} (O {flow[o_index]['sink']}/2)")
+            missing = [
+                f"{index + 1} ({elements[index]} {flow['source'][index]}/4)"
+                for index in tetrahedra
+                if flow["source"][index] < 4
+            ]
+            missing.extend(
+                f"{index + 1} (O {flow[index]['sink']}/2)"
+                for index in oxygens
+                if flow[index]["sink"] < 2
+            )
             raise ValueError(
                 f"{filename}: Si–O {cutoffs.si_o} Å, Al–O {cutoffs.al_o} Å の"
                 f"周期 T–O 候補 {len(candidates)} 本から最大 {count}/{required} 本を"
@@ -218,10 +200,11 @@ class ThomasPotential:
                 f"(原子番号、元素、選択数/必要数): {', '.join(missing[:20])}"
             )
 
-        bonds = []
-        for edge, destination in zip(candidates, destinations):
-            if flow[edge.node_u][destination]:
-                bonds.append((edge.node_u + 1, edge.node_v + 1))
+        bonds = [
+            (edge.node_u + 1, edge.node_v + 1)
+            for edge, destination in zip(candidates, destinations)
+            if flow[edge.node_u][destination]
+        ]
         return elements, bonds
 
     @classmethod
@@ -270,12 +253,8 @@ class ThomasPotential:
             まだ保存していない TOP オブジェクトと DAT の LJ 設定引数。
             混合則は Lorentz–Berthelot を用いる近似。UB を含まない。
         """
-        try:
-            for value in (cutoff, sigma):
-                if not isfinite(value) or value <= 0:
-                    raise ValueError("cutoff と sigma は有限の正数を指定してください。")
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
+        if any(not isfinite(value) or value <= 0 for value in (cutoff, sigma)):
+            raise ValueError("cutoff と sigma は有限の正数を指定してください。")
         if type(exclusions) is not int or not 1 <= exclusions <= 3:
             raise ValueError("exclusions は 1～3 の整数を指定してください。")
 
@@ -284,26 +263,23 @@ class ThomasPotential:
             raise FileExistsError(f"新規 Thomas 入力の TOP がすでにあります: {target}")
 
         present_types = set(self._atom_types.values())
-        type_rank = {}
-        for type_name in self._NONBONDED:
-            if type_name in present_types:
-                type_rank[type_name] = len(type_rank)
+        type_order = tuple(name for name in self._NONBONDED if name in present_types)
+        type_rank = {name: rank for rank, name in enumerate(type_order)}
         rmc_indices = sorted(
             self._atom_types,
             key=lambda index: type_rank[self._atom_types[index]],
         )
-        serials = {}
+        serials = {index: serial for serial, index in enumerate(rmc_indices, start=1)}
         atoms = []
-        for serial, index in enumerate(rmc_indices, start=1):
-            serials[index] = serial
+        for index in rmc_indices:
             name = self._atom_types[index]
             atoms.append(
                 {
-                    "serial": serial,
+                    "serial": serials[index],
                     "rmc_index": index,
                     "atom_type": name,
                     "atom_name": self._elements[index - 1],
-                    "charge_group": serial,
+                    "charge_group": serials[index],
                     "charge": self._NONBONDED[name][0],
                 }
             )
@@ -346,16 +322,10 @@ class ThomasPotential:
             angles=angles,
         )
         topology.validate()
-        lj_sigma = []
-        lj_epsilon = []
-        for type_name in type_rank:
-            parameters = self._NONBONDED[type_name]
-            lj_sigma.append(parameters[1])
-            lj_epsilon.append(parameters[2])
         return topology, {
-            "ngr_types": len(type_rank),
-            "lj_sigma": tuple(lj_sigma),
-            "lj_epsilon": tuple(lj_epsilon),
+            "ngr_types": len(type_order),
+            "lj_sigma": tuple(self._NONBONDED[name][1] for name in type_order),
+            "lj_epsilon": tuple(self._NONBONDED[name][2] for name in type_order),
             "cutoff_vdw": cutoff,
             "sigma_mixing": "arithmetic",
             "overall_sigma": sigma,

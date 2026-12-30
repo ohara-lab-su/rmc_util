@@ -1,4 +1,3 @@
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """インストール済みの雛形をカレントディレクトリに配置する。"""
 
 import argparse
@@ -23,6 +22,7 @@ _SCRIPT_DESCRIPTIONS = {
     "cfg2poscar.py": "RMC_POT の CFG を VASP POSCAR 形式へ変換",
     "cif2poscar.py": "CIF を VASP POSCAR 形式へ変換",
     "config.yml": "RMC_POT の実行設定テンプレート",
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     "plot_fit.py": ".fit の計算値と実験値を比較、または指定列を描画",
     "plot_hst.py": ".hst の χ² の推移を表示",
     "plot_ppcf.py": ".ppcf の原子種ペア別の g(r) を重ねて表示",
@@ -57,10 +57,7 @@ def find_installed_scripts() -> List[Path]:
             source = Path(distribution.locate_file(file))
             if source.is_file() and source.name not in sources_by_name:
                 sources_by_name[source.name] = source
-    installed_scripts = []
-    for name in sorted(sources_by_name):
-        installed_scripts.append(sources_by_name[name])
-    return installed_scripts
+    return [sources_by_name[name] for name in sorted(sources_by_name)]
 
 
 def install_scripts(
@@ -94,9 +91,7 @@ def install_scripts(
             "pipでインストールした環境のshare/rmc_util/scriptsを確認してください。"
         )
     if script_name is not None:
-        sources_by_name = {}
-        for source in sources:
-            sources_by_name[source.name] = source
+        sources_by_name = {source.name: source for source in sources}
         selected = sources_by_name.get(script_name)
         if selected is None:
             selected = sources_by_name.get(f"{script_name}.py")
@@ -129,6 +124,7 @@ def install_scripts(
     return copied, skipped
 
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """利用可能なファイルを一覧表示するか、作業ディレクトリに配置する。"""
     parser = argparse.ArgumentParser(prog="rmc_util")
@@ -150,14 +146,12 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "list" or args.target == "list":
+        names = [source.name for source in find_installed_scripts()]
         command_prefix = f"{parser.prog} install "
-        sources = find_installed_scripts()
-        width = len("COMMAND")
-        for source in sources:
-            width = max(width, len(command_prefix + source.name))
+        command_lengths = [len(command_prefix + name) for name in names]
+        width = max([len("COMMAND"), *command_lengths])
         print(f"{'COMMAND':<{width}}  DESCRIPTION")
-        for source in sources:
-            name = source.name
+        for name in names:
             description = _SCRIPT_DESCRIPTIONS.get(name, "作業ディレクトリ用の配布ファイル")
             print(f"{command_prefix + name:<{width}}  {description}")
         return

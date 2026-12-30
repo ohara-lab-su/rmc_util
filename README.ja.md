@@ -166,15 +166,14 @@ fixed format と free format に共通する計算条件は同じ API で扱え�
 `RmcPot` は RMC_POT の実行を扱います。現在の実装では、preprocess、入力検証、RMC_POT の実行、計算後の結果回収・退避に加え、FNC
 の距離制約と原子種間 cutoff の整合性確認などを行えます。
 
-### 構造制約と DAT 形式
+### 自由形式の構造制約
 
-角度分布と第一近接の配位数は、固定形式と自由形式で同じメソッドを使います。
-第二近接を含む SNC / Qn と結合原子価和（BVS）は自由形式で設定します。
+自由形式 `.dat` では、Python から次のような構造制約を設定できます。
 
-- 角度分布には `set_angle_constraint()` を使います。
-- 配位数ごとの割合には `set_coord_constraint()`、平均には `add_average_coord_constraint()` を使います。
-- SNC / Qn には `set_qn_constraint()` を使います。
-- BVS には `set_bvs_constraint()` を使います。
+- angle constraint
+- coordination constraint
+- SNC / Qn constraint
+- BVS constraint
 
 ### ポテンシャル
 
@@ -421,25 +420,15 @@ rmc_dat.write()
 既存ファイルの形式と値を引き継ぎ、Config は新規生成時の初期値として使います。
 既存形式と食い違う形式を `init()` に明示するとエラーになります。
 
-自由形式が必要な機能を使う場合は `use_free_format=True` に変更し、`set_element_info()` で CFG の型順を指定します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format()` で編集対象の形式を確認できます。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
+自由形式が必要な機能を使う場合は `use_free_format=True` に変更し、`set_element_info()` で CFG の型順を指定します。`prefer_existing=False` で既存 DAT があれば `.dat.bak_init` に退避します。`rmc_dat.is_free_format` で編集対象の形式を確認できます。`CONTINUE_NUMBERED_INIT` は RMC–DFT が次回も番号付き init を使うかを指定する Python 側の設定です。
 
-新規テンプレートには XRD が1件あります。実験ファイルと範囲を設定する前に
-`get_data_flags()` で GR、ND、XRD、EXAFS の件数を確認できます。
-固定・自由とも `set_exp_filename()` と `set_exp_range()` の `exp_index` で
-既存の実験系列を選びます。固定では上記の種別順、自由では `[ EXP ]` の出現順に
-0から数えます。配位数制約には別の `index` を使います。複数の系列を残す場合は、
-必要なレコードを含む DAT を開き、`set_data_flags()` による種別の再選択を避けます。
-各設定は独立していれば順序を入れ替えられます。
-外部重みを検証する前に実験ファイルを指定します。自由形式で同じ XRD の係数モードは
-後の指定が有効です。AENET から LJ に切り替える場合は先に AENET を解除します。
-[DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
+既存の `EXP`・`COORD` は番号ごとに編集でき、独立した項目の順序は入れ替えられます。新しい実験を使う場合は対象の `EXP` を用意し、外部重みを検証・登録する前に実験ファイルを指定します。同じ X 線セットの係数モードは後の指定が有効です。AENET から LJ に切り替える場合は先に AENET を解除します。 [DAT の保存と設定順](docs/ja/api/rmc_pot_dat.md#dat-save-order)
 
 ### 固定・自由 DAT の Python API
 
 最大移動距離は両形式で `rmc_dat.get_maximum_moves()` で読み、
 `rmc_dat.set_maximum_moves(values)` で設定します。単位は Å です。
-固定形式の取得結果は先頭2値のタプルです。2値未満では `ValueError` になります。
-自由形式では原子タイプ順の全値をリストで返します。
+取得時は固定形式が先頭2値のタプル、自由形式が原子タイプ順の全値のリストを返します。
 `get_max_moves()` は廃止予定の互換名です。
 
 計算条件には `RmcPotDat` の用途別メソッドを使います。固定形式の汎用行操作と
@@ -508,15 +497,11 @@ X 線1件で `Ni3Fe1_08W.xsq` の全 1,065 点を使う例です。第2列が `S
 
 中心合わせは固定の半径行の第2値、自由の `RECENTRE-SPHERE` を 1 にするか、Python の `recentre=True` で有効にします。シフト0、半径25 Å、ビン幅0.1 Å なら250ビンで、xmax は0.5です。固定 DAT の標準 X 線1件例では物理5・24・25行目、自由 DAT では `R-SPACING = 0.1`、`BIN-SHIFT = 0`、`XMAX-FACTOR = 0.5` に対応し、Python では `set_r_spacing(0.1)`、`set_initial_bin_shift(0)`、`set_xmax_used(0.5)` を使います。CFG のセットアップや固定 DAT の実験データ0件・X線1件の物理行の詳細も Pages にあります。 [計算例](docs/ja/guide/input.md#noper-calculation) · [DAT と Python の設定例](docs/ja/guide/input.md#noper-dat-python)
 
-## 例：角度分布、配位数と Qn
+## 例：自由形式の coordination / Qn constraint
 
-SiO₂ で O–Si–O の角度と Si の周囲の O の数を指定する場合は、
-固定形式と自由形式の両方で `set_angle_constraint()` と `set_coord_constraint()`
-を使えます。距離の単位は Å、割合は0～1、`index` は制約の種類ごとに0から数えます。
-固定形式の件数と付随行はこれらのメソッドが一緒に更新します。
+自由形式では、構造制約を Python から直接設定できます。
 
-Si–O–Si の連結を指定するには、自由形式で `set_qn_constraint()` を使います。
-SNC では [コンパイルオプション](#rmc-pot-build-options)の Qn / SNC 用実行ファイルを使います。ゼオライトの例では Si と Al の両方を第二近接候補にでき、Al–O–Al を除く場合は Al 中心の候補から Al を外します。 [固定・自由の角度と配位数の実物](docs/ja/tutorial/input_editing.md#geometry-dat)・[SNC の DAT と Python](docs/ja/tutorial/constraints.md#snc-dat)
+固定形式の COS・COORD は付随行ごと手編集します。自由形式では距離窓を Å、割合を0〜1、Python の `index` を同名セクション内の0始まりで指定します。SNC では [コンパイルオプション](#rmc-pot-build-options)の Qn / SNC 用実行ファイルを使います。ゼオライトの例では Si と Al の両方を第二近接候補にでき、Al–O–Al を除く場合は Al 中心の候補から Al を外します。 [固定・自由の角度と配位数の実物](docs/ja/tutorial/input_editing.md#geometry-dat)・[SNC の DAT と Python](docs/ja/tutorial/constraints.md#snc-dat)
 
 **固定形式を直接編集する場合。** 配布の X 線1件例で、XRD ブロック直後の COS・COORD・平均配位数の件数行を次の5行に置き換えます。順に COS の件数とビン幅、角度分布、COORD の件数と近接型数・サブ制約数、4配位のレコード、平均配位数の件数です。次行以降にポテンシャルや FNC のレコードが続きます。追加後に後続項目を直すときは、標準テンプレートの物理行番号ではなく配置後の実際の行を使います。固定形式に SNC は追加できません。
 
@@ -552,12 +537,7 @@ STYPE_FROM_TO = 1 1.45 1.80
 COORDNUM_FRACT_SIGMA = 4 1.0 0.04
 ```
 
-**Python での設定例**　次は自由形式で3種類の制約を設定する例です。
-固定形式で角度と第一近接配位数を設定する場合は、冒頭の基本例の `rmc_dat.write()` の前に
-`set_angle_constraint()` と `set_coord_constraint()` の2つの呼び出しだけを入れます。
-この例の数値は制約に関する部分です。密度、最接近距離、移動幅、実験データも試料に合わせます。
-
-使う制約の呼び出しを選び、配布版の SiO₂ 用 Q5・Q4・Q3 の分布を使う場合は、最後の Q4 一件を `(配位数, 割合, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` の3件に置き換え、各 `index` を 0、1、2 とします。手書きでは `COORDNUM_FRACT_SIGMA` を変えた独立の `[ SNC ]` を3つ置きます。
+**Python で作る場合。** 以下は3つの制約を設定する例です。使う制約の呼び出しを選び、配布版の SiO₂ 用 Q5・Q4・Q3 の分布を使う場合は、最後の Q4 一件を `(配位数, 割合, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` の3件に置き換え、各 `index` を 0、1、2 とします。手書きでは `COORDNUM_FRACT_SIGMA` を変えた独立の `[ SNC ]` を3つ置きます。
 
 ```python
 from rmc_util import RmcPotDat
@@ -680,7 +660,6 @@ CFG / POSCAR 変換などの構造変換・補助機能は `rmc_util.util` に�
 ## ドキュメント
 
 - [変更履歴](CHANGELOG.ja.md)
-- [旧版からの移行と出力の比較](docs/ja/guide/compatibility.md)
 - [ドキュメントホーム](docs/ja/index.md)
 - [RMC 法と RMC_POT](docs/ja/guide/overview.md)
 - [入力ファイル](docs/ja/guide/input.md)

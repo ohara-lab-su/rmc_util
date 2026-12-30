@@ -1,6 +1,6 @@
 # `rmc_util.rmc_pot_ppcf`
 
-ソース: `src/rmc_util/rmc_pot_ppcf.py`（定義行は `v0.3.0` 基準）
+ソース: `src/rmc_util/rmc_pot_ppcf.py`
 
 ## クラス `RmcPotPpcf`
 
@@ -39,14 +39,14 @@ Return one partial g_ij(r) selected by its zero-based index.
 
 ### `RmcPotPpcf` のメソッド
 
-| メソッド | 定義位置 | 説明 |
+| メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | `__init__()` | 17 | Args: |
 | `load()` | 42 | ソース内に説明なし |
-| `get_r()` | 85 | ソース内に説明なし |
-| `get_gij()` | 88 | ソース内に説明なし |
-| `get_single()` | 91 | Return one partial g_ij(r) selected by its zero-based index. |
-| `get_labels()` | 97 | ソース内に説明なし |
+| `get_r()` | 82 | ソース内に説明なし |
+| `get_gij()` | 85 | ソース内に説明なし |
+| `get_single()` | 88 | Return one partial g_ij(r) selected by its zero-based index. |
+| `get_labels()` | 94 | ソース内に説明なし |
 
 ## ソースコードに基づく引数・戻り値一覧
 
@@ -60,7 +60,7 @@ Return one partial g_ij(r) selected by its zero-based index.
 | `config` | `Optional[Config]` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot_ppcf.py:17`。
+戻り値の型注釈: `指定なし`。定義位置: `rmc_pot_ppcf(9).py:17`。
 
 ### `RmcPotPpcf.load`
 
@@ -68,7 +68,7 @@ Return one partial g_ij(r) selected by its zero-based index.
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_ppcf.py:42`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_ppcf(9).py:42`。
 
 ### `RmcPotPpcf.get_r`
 
@@ -76,7 +76,7 @@ Return one partial g_ij(r) selected by its zero-based index.
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf.py:85`。
+戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf(9).py:82`。
 
 ### `RmcPotPpcf.get_gij`
 
@@ -84,7 +84,7 @@ Return one partial g_ij(r) selected by its zero-based index.
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf.py:88`。
+戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf(9).py:85`。
 
 ### `RmcPotPpcf.get_single`
 
@@ -93,7 +93,7 @@ Return one partial g_ij(r) selected by its zero-based index.
 | `self` | `指定なし` |
 | `index` | `int` |
 
-戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf.py:91`。
+戻り値の型注釈: `np.ndarray`。定義位置: `rmc_pot_ppcf(9).py:88`。
 
 ### `RmcPotPpcf.get_labels`
 
@@ -101,5 +101,5 @@ Return one partial g_ij(r) selected by its zero-based index.
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[str]`。定義位置: `rmc_pot_ppcf.py:97`。
+戻り値の型注釈: `List[str]`。定義位置: `rmc_pot_ppcf(9).py:94`。
 

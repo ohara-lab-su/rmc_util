@@ -24,7 +24,8 @@ from x_logger import XLogger
 
 class RmcPot:
     """
-    計算名と DAT、ログを対応付け、RMC_POT の入力検査、実行、結果の退避を行う。
+    Utility class for managing and running local RMC commands.
+    And parsing configuration files.
     """
 
     def __init__(
@@ -38,14 +39,14 @@ class RmcPot:
         logger: Optional[XLogger] = None,  # XLogger(),  # instance
     ) -> None:
         """
-        計算名は明示した cfg_name、渡された DAT の計算名、初期設定の順で使う。
+        config インスタンスを与えると、cfg_name はいらない
 
         Args:
             rmc_log: RMC_POT のログ処理用のインスタンス
             rmc_dat: RMC_POT のDAT処理用のインスタンス
-            config (Config): 計算名の初期値と実行条件。
+            config (Config): 全てのインスタンスが同じ Config()
             logger (XLogger): 全てインスタンスが同じ XLogger()
-            cfg_name (str): DAT、CFG、ログなどに共通する計算名。
+            cfg_name (str): cfg-filename
         """
         # ------------------------------------------------------------
         # 1. logger と config を決定
@@ -58,12 +59,14 @@ class RmcPot:
         # ------------------------------------------------------------
         # 2. cfg_name の決定
         # ------------------------------------------------------------
+        # config インスタンスが cfg_name を持っていれば、それを使っても良い
+        # 逆に引数で明示された cfg_name は config に反映する
         if cfg_name is None:
-            if rmc_dat is None:
-                cfg_name = self._config.cfg_name
-            else:
-                cfg_name = rmc_dat.get_cfg_name()
+            cfg_name = self._config.cfg_name
+        else:
+            self._config.cfg_name = cfg_name
 
+        # このクラス自身も cfg_name を内部保持する
         self._cfg_name: str = cfg_name
 
         # Config 内の auto_write を取り出して内部保持
@@ -72,16 +75,19 @@ class RmcPot:
         # ------------------------------------------------------------
         # 3. RMC ログ処理クラスの準備
         # ------------------------------------------------------------
+        # 引数で外部から渡されていなければ、ここで新規作成
         if rmc_log is None:
             rmc_log = RmcPotLog(
                 config=self._config,
-                cfg_name=cfg_name,
                 logger=self._logger,
             )
-        else:
-            self._logger.info(f"[rmc_pot] == rmc_log.set_cfg_name({cfg_name})")
-            rmc_log.set_cfg_name(cfg_name)
+
         self._rmc_log: RmcPotLog = rmc_log
+
+        # RMC ログクラスに cfg_name を反映
+        # self._logger.info("")
+        self._logger.info(f"[rmc_pot] == rmc_log.set_cfg_name({cfg_name})")
+        self._rmc_log.set_cfg_name(cfg_name)
 
         # ------------------------------------------------------------
         # 4. RMC データ処理クラス (.dat) の準備
@@ -96,8 +102,6 @@ class RmcPot:
                 logger=self._logger,
             )
             rmc_dat.init()
-        elif rmc_dat.get_cfg_name() != cfg_name:
-            rmc_dat.set_cfg_name(cfg_name)
 
         self._rmc_dat: RmcPotDat = rmc_dat
         # self._logger.info("")
@@ -108,10 +112,6 @@ class RmcPot:
         """このインスタンスで使う RmcPotDat を返す。"""
         return self._rmc_dat
 
-    def get_cfg_name(self) -> str:
-        """入力検査、計算、結果の読込みに使う計算名を返す。"""
-        return self._cfg_name
-
     def set_cfg_name(self, cfg_name: str):
         """RMC の基底名を設定し、保持している DAT とログの参照先に反映する。
 
@@ -119,6 +119,7 @@ class RmcPot:
             cfg_name: RMC の入出力ファイルの基底名。
         """
         self._cfg_name = cfg_name
+        self._config.cfg_name = cfg_name
 
         # rmc_dat に cfg_name をセットする
         if self._rmc_dat:
@@ -573,12 +574,8 @@ class RmcPot:
                 return []
 
             try:
-                neighbours = []
-                for token in lines[cursor].split():
-                    neighbours.append(int(token))
-                constraint_types = []
-                for token in lines[cursor + 1].split():
-                    constraint_types.append(int(token))
+                neighbours = [int(value) for value in lines[cursor].split()]
+                constraint_types = [int(value) for value in lines[cursor + 1].split()]
             except ValueError:
                 return []
 
@@ -724,6 +721,7 @@ class RmcPot:
             cfg_name = self._cfg_name
         self._logger.info(f"[rmc_pot] == run(cfg_name={cfg_name})")
 
+        # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
         # 子プロセスが読む DAT を検査してから、ログの準備と起動に進む。
         try:
             RmcPotDat.validate_lammps_shik_input_file(cfg_name, logger=self._logger)

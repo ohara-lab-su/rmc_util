@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """
 K.NAKADA, kengo.nakada@gmail.com
 
@@ -150,20 +151,18 @@ class RmcPotDatFixed:
         if self._config.rmc_data_flags is not None:
             self.set_data_flags(self._config.rmc_data_flags, auto_write=False)
 
-        # 実験がないときは、ファイル名・使用点・重みの初期値を適用しない。
-        if any(self.get_data_flags()):
-            if self._config.rmc_exp_filename is not None:
-                self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
+        if self._config.rmc_exp_filename is not None:
+            self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
 
-            if self._config.rmc_exp_range is not None:
-                self.set_exp_range(
-                    self._config.rmc_exp_range[0],
-                    self._config.rmc_exp_range[1],
-                    auto_write=False,
-                )
+        if self._config.rmc_exp_range is not None:
+            self.set_exp_range(
+                self._config.rmc_exp_range[0],
+                self._config.rmc_exp_range[1],
+                auto_write=False,
+            )
 
-            if self._config.rmc_sigma_factor is not None:
-                self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
+        if self._config.rmc_sigma_factor is not None:
+            self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
 
         if self._config.rmc_num_atoms_per_move is not None:
             self.set_num_atoms_per_move(
@@ -181,6 +180,7 @@ class RmcPotDatFixed:
             cfg_name: cfg_name に指定する値。
         """
         self._cfg_name = cfg_name
+        self._config.cfg_name = cfg_name
 
     def create_dat_file(self, basename: str) -> bool:
         """
@@ -211,9 +211,7 @@ class RmcPotDatFixed:
             ".true." もしくは ".false."
         """
         if isinstance(v, bool):
-            if v:
-                return ".true."
-            return ".false."
+            return ".true." if v else ".false."
         s = str(v).strip().lower()
         if s in (".true.", "true", "t", "1", "yes", "y"):
             return ".true."
@@ -246,13 +244,7 @@ class RmcPotDatFixed:
         seq: Sequence[Union[int, float]],
     ) -> str:
         """数値列を空白区切りで整形。"""
-        fields = []
-        for value in seq:
-            try:
-                fields.append(cls._fmt_number(value))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        return " ".join(fields)
+        return " ".join(cls._fmt_number(v) for v in seq)
 
     # --------------------
     # 基本 I/O
@@ -299,11 +291,7 @@ class RmcPotDatFixed:
         Args:
             out_name (str): 出力先。未指定なら self._cfg_name に上書き保存。
         """
-        if out_name is None:
-            output_name = self._cfg_name
-        else:
-            output_name = out_name
-        target = Path(f"{output_name}.dat")
+        target = Path(f"{self._cfg_name if out_name is None else out_name}.dat")
         stream = target.open("w", encoding="utf-8")
         try:
             for value, comment in self._lines:
@@ -482,6 +470,7 @@ class RmcPotDatFixed:
     ) -> None:
         """1 行目 comment を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_comment = {comment}")
+        self._config.rmc_comment = comment
         self._set_line(1, comment, auto_write=auto_write)
 
     def get_density(self) -> float:
@@ -501,7 +490,13 @@ class RmcPotDatFixed:
             return float(self._get_line(2).split()[0])
 
         except (IndexError, ValueError):
-            raise ValueError("固定形式 DAT の2行目から数密度を読み取れません。")
+            if self._config.number_density_A3 is not None:
+                return float(self._config.number_density_A3)
+
+            raise ValueError(
+                "number density が未設定です。"
+                " .dat の 2 行目にもなく、config.number_density_A3 も None です。"
+            )
 
     def set_density(
         self,
@@ -511,7 +506,8 @@ class RmcPotDatFixed:
     ) -> None:
         """2 行目 density を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_density = {rho}")
-        self._set_line(2, float(rho), auto_write=auto_write)
+        self._config.number_density_A3 = float(rho)
+        self._set_line(2, rho, auto_write=auto_write)
 
     def get_cutoffs(self) -> List[Union[int, float]]:
         """
@@ -532,7 +528,7 @@ class RmcPotDatFixed:
         """
         toks = self._get_line(3).split()
         try:
-            return list(toks)
+            return [tok for tok in toks]
         except ValueError as exc:
             raise ValueError(f"cut offs 行に数値以外の値があります: {toks!r}") from exc
 
@@ -614,6 +610,8 @@ class RmcPotDatFixed:
             if not isinstance(v, (int, float)):
                 raise TypeError(f"cut offs には数値のみを指定してください: {v!r}")
 
+        self._config.rmc_cutoffs = seq
+
         # set_line はコメントを保持したまま値部を置換する
         self._set_line(3, seq, auto_write=auto_write)
 
@@ -672,6 +670,8 @@ class RmcPotDatFixed:
             if not isinstance(v, (int, float)):
                 raise ValueError(f"maximum moves には数値のみ指定してください: {v!r}")
 
+        self._config.rmc_max_moves = seq
+
         # 4 行目へそのまま書き込む
         self._set_line(4, seq, auto_write=auto_write)
 
@@ -695,7 +695,13 @@ class RmcPotDatFixed:
         except (IndexError, ValueError):
             pass
 
-        raise ValueError("固定形式 DAT の5行目から r の間隔を読み取れません。")
+        if self._config.rmc_r_spacing is not None:
+            return float(self._config.rmc_r_spacing)
+
+        raise ValueError(
+            "r spacing が未設定です。"
+            " .dat の 5 行目にもなく、config.rmc_r_spacing も None です。"
+        )
 
     def set_r_spacing(
         self,
@@ -705,9 +711,9 @@ class RmcPotDatFixed:
     ) -> None:
         """5 行目 r spacing を更新。"""
         self._logger.info(f"[rmc_pot_dat] set_r_spacing = {dr}")
+        self._config.rmc_r_spacing = float(dr)
         tokens = self._get_line(5).split()
-        values = self._fixed_mixed_record([float(dr), *tokens[1:]])
-        self._set_line(5, values, auto_write=auto_write)
+        self._set_line(5, self._fixed_mixed_record([dr, *tokens[1:]]), auto_write=auto_write)
 
     def get_moveout_option(self) -> bool:
         """
@@ -747,7 +753,13 @@ class RmcPotDatFixed:
         except IndexError:
             pass
 
-        raise ValueError("固定形式 DAT の6行目から moveout の指定を読み取れません。")
+        if self._config.rmc_moveout_option is not None:
+            return bool(self._config.rmc_moveout_option)
+
+        raise ValueError(
+            "moveout option が未設定です。"
+            " .dat の 6 行目にもなく、config.rmc_moveout_option も None です。"
+        )
 
     def set_moveout_option(
         self,
@@ -782,6 +794,7 @@ class RmcPotDatFixed:
         """
         token = self._to_bool_token(use_moveout)
         self._logger.info(f"[rmc_pot_dat] set_moveout_option = {token}")
+        self._config.rmc_moveout_option = bool(use_moveout)
         self._set_line(6, token, auto_write=auto_write)
 
     def get_num_config_to_collect(self) -> int:
@@ -985,6 +998,7 @@ class RmcPotDatFixed:
         except ValueError as exc:
             raise ValueError(f"9 行目に数値以外の値があります: {toks!r}") from exc
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_run_time(
         self, time_limit_min: float, *, auto_write: Optional[bool] = None
     ) -> None:
@@ -1026,6 +1040,10 @@ class RmcPotDatFixed:
             )
 
         values = [self._fmt_number(time_limit_min), str(float(save_interval_step))]
+        self._config.rmc_time_and_save = (
+            float(time_limit_min),
+            int(save_interval_step),
+        )
         self._set_line(9, values, auto_write=auto_write)
 
     def _set_last_gen(
@@ -1043,28 +1061,45 @@ class RmcPotDatFixed:
         self._set_line(9, [str(-last_gen), *values[1:]], auto_write=auto_write)
 
     def get_data_flags(self) -> Tuple[int, int, int, int]:
-        """10行目から GR、ND、XRD、EXAFS の順に実験系列の件数を返す。"""
+        """
+        10 行目（g(r), neutron, x-ray, EXAFS の出力フラグ）を取得する。
+
+        Notes:
+            各整数は、その物理量の計算・出力を行うかどうかを指定する。
+
+            順序は常に以下で固定される（RMC_POT マニュアル II.E 節より）:
+                1. g(r) の計算フラグ
+                2. neutron S(Q) の計算フラグ
+                3. X-ray F(Q) の計算フラグ
+                4. EXAFS χ(k) の計算フラグ
+
+            仕様:
+                - 0: 無効（そのデータ種を出力・比較しない）
+                - 1: 有効（そのデータ種を出力・比較する）
+
+            例:
+                0 0 1 0  ! g(r), neutron, x-ray, EXAFS
+                → g(r)=0, neutron=0, x-ray=1, EXAFS=0
+                → X線データのみ出力・比較対象とする設定。
+
+        Returns:
+            tuple[int, int, int, int]:
+                (gr_flag, neutron_flag, xray_flag, exafs_flag)
+        """
         try:
             tokens = self._get_line(10).split()
             if len(tokens) >= 4:
-                return self._get_data_flags_as_ints(tokens)
+                return tuple(int(v) for v in tokens[:4])  # type: ignore[return-value]
         except (IndexError, ValueError):
             pass
 
-        raise ValueError("固定形式 DAT の10行目から実験系列の件数を読み取れません。")
+        if self._config.rmc_data_flags is not None:
+            return tuple(int(v) for v in self._config.rmc_data_flags[:4])  # type: ignore[return-value]
 
-    @staticmethod
-    def _get_data_flags_as_ints(
-        values: Sequence[Union[int, str]],
-    ) -> Tuple[int, int, int, int]:
-        """実験レコードの先頭4項目を整数に変換する。"""
-        flags = []
-        for value in values[:4]:
-            try:
-                flags.append(int(value))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        return tuple(flags)  # type: ignore[return-value]
+        raise ValueError(
+            "data flags が未設定です。"
+            " .dat の 10 行目にもなく、config.rmc_data_flags も None です。"
+        )
 
     def set_data_flags(
         self,
@@ -1078,14 +1113,14 @@ class RmcPotDatFixed:
         g(r)、中性子 S(Q)、X 線 F(Q)、EXAFS χ(k) の順に指定する。
         たとえば (0, 0, 1, 0) は X 線 F(Q) のみを比較対象にする。
         部分係数を指定すると、標準 XRD 1 件を ND 1 件に切り替えるか、
-        既存の ND 1 件の係数を更新する。実験の内容と件数が合わない変更は行わない。
+        既存の ND 1 件の係数を更新する。省略時は件数欄を更新する。
 
         Args:
             flags: データ種ごとの0（なし）または1（1件）を指定した4要素の列。
             auto_write: True で即時保存。None はインスタンスの既定に従う。
 
         Raises:
-            ValueError: 件数の指定が不正な場合、または件数と実験レコードが対応しない場合。
+            ValueError: 要素数が4でないか、整数の0または1以外が含まれる場合。
         """
         values = list(flags)
 
@@ -1093,132 +1128,65 @@ class RmcPotDatFixed:
             raise ValueError(
                 f"flags は 4 要素 (g(r), neutron, x-ray, EXAFS) が必要です: {values!r}"
             )
-
-        for flag in values:
-            try:
-                valid = isinstance(flag, int) and flag in (0, 1)
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-            if not valid:
-                raise ValueError(f"flags には 0 または 1 のみ指定可能です: {values!r}")
+        if not all(isinstance(v, int) and v in (0, 1) for v in values):
+            raise ValueError(f"flags には 0 または 1 のみ指定可能です: {values!r}")
 
         self._logger.info(f"[rmc_pot_dat] flags: {values!r}")
-        current = self.get_data_flags()
         if partial_coeffs is not None:
-            coeffs = self._validate_partial_coeffs(partial_coeffs)
+            coeffs = [float(value) for value in partial_coeffs]
+            if not coeffs or not all(isfinite(value) for value in coeffs):
+                raise ValueError("部分散乱係数には有限な数値列を指定してください。")
+            current = self.get_data_flags()
             if values != [0, 1, 0, 0] or current not in ((0, 0, 1, 0), (0, 1, 0, 0)):
                 self._logger.warning(
                     "[rmc_pot_dat_fixed] ND coefficients require a single XRD or ND record."
                 )
                 return False
             if current == (0, 0, 1, 0):
-                line = self._exp_at_index(0)["sigma"]
-                float(self._get_line(line).split()[0])
+                float(self._get_line(14).split()[0])
                 self._insert_line(
-                    line,
+                    14,
                     coeffs,
                     comment="partial coefficients",
                     auto_write=False,
                 )
             else:
                 self.set_partial_coeffs(coeffs, auto_write=False)
-        elif values == [0, 0, 0, 0]:
+        current = self.get_data_flags()
+        if values == [0, 0, 0, 0]:
             if current not in ((0, 0, 0, 0), (0, 0, 1, 0)):
                 raise ValueError("固定形式の実験レコードを安全に除去できません。")
             if current == (0, 0, 1, 0):
-                last = self._exp_at_index(0)["last"]
-                del self._lines[10:last]
+                del self._lines[10:18]
+            self._config.rmc_data_flags = values
             self._set_line(10, values, auto_write=auto_write)
             return None
-        elif tuple(values) != current:
-            raise ValueError(
-                "固定 DAT の実験件数だけを変えるとレコードが対応しません。"
-                "対象の系列を含む DAT を指定してください。"
-            )
+        self._config.rmc_data_flags = values
         tokens = self._get_line(10).split()
-        flag_tokens = []
-        for flag in values:
-            flag_tokens.append(str(flag))
-        self._set_line(10, flag_tokens + tokens[4:], auto_write=auto_write)
+        self._set_line(10, [str(v) for v in values] + tokens[4:], auto_write=auto_write)
         if partial_coeffs is not None:
             return True
         return None
 
-    # v2023.1 II.C.1。実験の種類ごとに、1行を占める項目を読込順に並べる。
-    _EXPERIMENT_FIELDS = {
-        "GR": ("filename", "points", "subtract", "coeffs", "sigma", "amplitude"),
-        "ND": (
-            "filename", "points", "subtract", "coeffs", "sigma", "amplitude",
-            "constant", "linear", "quadratic",
-        ),
-        "XRD": (
-            "filename", "points", "subtract", "sigma", "amplitude",
-            "constant", "linear", "quadratic",
-        ),
-        "EXAFS": (
-            "bins", "power", "filename", "count", "points", "absorber",
-            "backscatter", "sigma", "amplitude", "constant",
-        ),
-    }
-
-    def _experiment_records(self) -> List[Dict[str, int]]:
-        """実験の各項目がある物理行を求める。後続の拘束の開始位置もここで決まる。"""
-        header = self._get_line(10).split()
-        if len(header) < 4:
-            raise ValueError("固定 DAT の実験件数が不足しています。")
-        records = []
-        line = 11
-        counts = self._get_data_flags_as_ints(header)
-        for kind, count in zip(self._EXPERIMENT_FIELDS, counts):
-            if count < 0:
-                raise ValueError("実験件数には負の値を指定できません。")
-            for _ in range(count):
-                fields = {}
-                for field in self._EXPERIMENT_FIELDS[kind]:
-                    fields[field] = line
-                    line += 1
-
-                # 件数だけ変更された DAT で、別の系列や後続の制約を上書きしない。
-                if line - 1 > len(self._lines):
-                    raise ValueError(f"固定 DAT の {kind} の実験レコードが不足しています。")
-                points = self._get_line(fields["points"]).split()
-                amplitude = self._get_line(fields["amplitude"]).split()
-                if len(points) < 2 or not amplitude:
-                    raise ValueError(f"固定 DAT の {kind} の使用点または振幅の欄が不正です。")
-
-                # 振幅の第2値が1なら、GR は定数項から、ND・XRD は三次項を追加で読む。
-                cubic = False
-                if kind != "EXAFS" and len(amplitude) > 1:
-                    cubic = self._to_bool_token(amplitude[1]) == ".true."
-                if cubic:
-                    if kind == "GR":
-                        for field in ("constant", "linear", "quadratic"):
-                            fields[field] = line
-                            line += 1
-                    fields["cubic"] = line
-                    line += 1
-                    if line - 1 > len(self._lines):
-                        raise ValueError(f"固定 DAT の {kind} の三次背景の欄が不足しています。")
-                fields["last"] = line - 1
-                records.append(fields)
-        return records
-
-    def _exp_at_index(self, exp_index: int) -> Dict[str, int]:
-        """0始まりの系列番号を固定 DAT の項目別の行番号に対応させる。"""
-        records = self._experiment_records()
-        if type(exp_index) is not int or not 0 <= exp_index < len(records):
-            raise ValueError(f"固定 DAT に実験系列 {exp_index} がありません（0始まり）。")
-        return records[exp_index]
-
     def get_exp_filename(self, *, exp_index: int = 0) -> str:
-        """指定した実験系列のデータファイル名を返す。
-
-        Args:
-            exp_index: GR、ND、XRD、EXAFS の順に全系列を0から数えた番号。
+        """
+        11 行目（実験データファイル名）を返す（旧来固定フォーマット）。
 
         Notes:
-            - EXAFS はビン範囲と k のべきの次にファイル名がある。
-              後方散乱係数ファイルは別の項目である。
+            - .dat ファイルの 10 行目には、
+              g(r), neutron S(Q), X-ray F(Q), EXAFS χ(k) の順に
+              4 つの整数が並びます。これらは各データ種のブロック数を表し、
+              0 は「そのデータ種のブロックが無い」ことを意味します。
+
+            - 11 行目以降には、ブロック数が 1 以上のデータ種だけが
+              上記の順番で並びます。各データ種について 2 行が 1 ブロックで、
+              1 行目が実験データファイル名、
+              2 行目が使用点範囲（開始・終了の 2 整数）です。
+
+            - このメソッドは、そのうち最初のブロック（= 11 行目）に書かれている
+              実験データファイル名だけを返します。
+              例えば 10 行目が ``0 0 1 0`` の場合、11 行目は X-ray F(Q) 用の
+              実験データファイル名になります。
 
             - 実験データファイル（.dat が参照する外部ファイル）のフォーマットは
               次のように固定されています。
@@ -1242,12 +1210,29 @@ class RmcPotDatFixed:
               8 列のファイルは 3 元系（Q, F(Q), c11, c12, c13, c22, c23, c33）
               に対応します。
         """
-        line = self._exp_at_index(exp_index)["filename"]
-        tokens = self._get_line(line).split()
-        if tokens:
-            self._logger.info(f'[rmc_pot_dat] == get_exp_filename: "{tokens[0]}"')
-            return tokens[0]
-        raise ValueError(f"実験系列 {exp_index} にファイル名がありません。")
+        if exp_index != 0:
+            raise ValueError(
+                "固定形式は先頭の実験ブロック（exp_index=0）に対応します。"
+            )
+        try:
+            line = self._get_line(11)
+            self._logger.info(f'[rmc_pot_dat] == get_exp_filename: "{line}"')
+            tokens = line.split()
+            if tokens:
+                return tokens[0]
+        except IndexError:
+            pass
+
+        if self._config.rmc_exp_filename is not None:
+            self._logger.info(
+                f'[rmc_pot_dat] == get_exp_filename(from config): "{self._config.rmc_exp_filename}"'
+            )
+            return self._config.rmc_exp_filename
+
+        raise ValueError(
+            "実験データファイル名が未設定です。"
+            " .dat の 11 行目にもなく、config.rmc_exp_filename も None です。"
+        )
 
     def set_exp_filename(
         self,
@@ -1256,12 +1241,17 @@ class RmcPotDatFixed:
         exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """指定した実験系列のデータファイル名を更新する。
-
-        EXAFS の実験ファイルがあれば、先頭の点数を全点欄に反映する。
-        使用点は ``set_exp_range()`` で独立に指定する。
+        """
+        11 行目（実験データファイル名）を更新する（旧来固定フォーマット）。
 
         Notes:
+            .dat 側の決まり（旧来固定）:
+                - 10 行目の順序は常に:
+                    g(r), neutron S(Q), X-ray F(Q), EXAFS χ(k)
+                - 11 行目は、上記で有効な最初のブロックが X-ray の場合には
+                  その「ファイル名行」となる（例: `0 0 1 0`）。
+                  本メソッドは **11 行目のみ** を対象として文字列を書き換える。
+
             実験データファイルの中身（確認用の定義）
                 - 1 行目: N（整数）
                 - 2 行目: タイトル（任意。数値としては読まれない）
@@ -1272,62 +1262,77 @@ class RmcPotDatFixed:
                   - EXAFS χ(k)  : k, χ(k)                                         （2 列）
 
         Args:
-            path: 空白と感嘆符を含まない実験データファイルの相対・絶対パス。
-            exp_index: 全実験系列を0から数えた番号。
+            path: 実験データファイルへのパス（相対・絶対いずれも可）。
+            exp_index: 先頭の実験ブロックを表す0。
             auto_write: True の場合は即時保存。None の場合はインスタンス既定に従う。
         """
-        record = self._exp_at_index(exp_index)
-        file = Path(path)
-        filename = str(file)
-        for char in filename:
-            if char.isspace() or char == "!":
-                raise ValueError(f"DAT の実験ファイル名に空白または ! を使えません: {path}")
-
-        # II.C.1 項目45。全点欄は単一の点数と記入例の「1 N」の両方を保持する。
-        # 配置前にファイル名を指定する場合は、使用点から総点数を推定しない。
-        if "count" in record and file.is_file():
-            stream = file.open("rb")
-            try:
-                header = stream.readline().partition(b"!")[0].split()
-                count = int(header[0])
-            except (IndexError, ValueError) as exc:
-                raise ValueError(f"{file} の先頭行から実験点数を読み取れません。") from exc
-            finally:
-                stream.close()
-            if count < 1:
-                raise ValueError(f"{file} の先頭行に正の実験点数が必要です。")
-            line = record["count"]
-            total = str(count)
-            if len(self._get_line(line).split()) == 2:
-                total = f"1 {count}"
-            self._set_line(line, total, auto_write=False)
-        self._set_line(record["filename"], filename, auto_write=auto_write)
+        if exp_index != 0:
+            raise ValueError(
+                "固定形式は先頭の実験ブロック（exp_index=0）に対応します。"
+            )
+        self._config.rmc_exp_filename = str(Path(path))
+        self._set_line(11, str(Path(path)), auto_write=auto_write)
 
     def _xray_exp_index(self, xrd_index: int, *, read_coeffs: bool) -> int:
-        gr, nd, xrd, _ = self.get_data_flags()
-        if not 0 <= xrd_index < xrd:
-            raise ValueError(f"XRD セット {xrd_index} がありません（0始まり）。")
-        exp_index = gr + nd + xrd_index
-        self._check_exp_index(exp_index)
-        return exp_index
+        """先頭の実験ブロックが X 線の場合にその番号を返す。"""
+        try:
+            counts = [int(token) for token in self._get_line(10).split()]
+            self._get_line(18)  # 先頭の X 線ブロックは通常8行。
+        except (IndexError, ValueError) as error:
+            raise ValueError(
+                "固定形式の実験件数または X 線ブロックが不正です。"
+            ) from error
+        # 物理11行目が X 線のデータファイルになるのは、先行データがない場合。
+        if xrd_index != 0 or len(counts) < 4 or counts[:2] != [0, 0] or counts[2] < 1:
+            raise ValueError(
+                "固定形式では先頭の実験ブロックが X 線の場合に指定できます。"
+            )
+        return 0
 
     def _check_exp_index(self, exp_index: int) -> None:
-        self._exp_at_index(exp_index)
+        """先頭の実験ファイル名と点範囲の物理行を確認する。"""
+        if exp_index != 0 or len(self._lines) < 12:
+            raise ValueError(
+                "固定形式は先頭の実験ブロック（exp_index=0）に対応します。"
+            )
+        if not any(self.get_data_flags()):
+            raise ValueError("固定 DAT に先頭の実験ブロックを用意してください。")
 
-    def get_exp_range(self, *, exp_index: int = 0) -> Tuple[int, int]:
-        """指定した系列の使用点を1始まりの開始点・終了点で返す。
+    def get_exp_range(self) -> Tuple[int, int]:
+        """固定形式 DAT の12行目から実験データの使用点範囲を読む。
 
-        EXAFS は全点欄の次の行を読む。第3値の動径ビン幅は含めない。
+        11行目は実験データのファイル名。範囲はデータ本体の1始まりで、両端を含む。
+        点数行とタイトル行は数えない。たとえば ``1 290`` は先頭から290点を指定する。
+        12行目が読めない場合は設定の rmc_exp_range を使う。実データ点数に対する上限は検査しない。
+
+        Returns:
+            開始点と終了点の組。
+
+        Raises:
+            ValueError: DAT と設定のどちらにも使用点範囲がない場合。
         """
-        line = self._exp_at_index(exp_index)["points"]
-        tokens = self._get_line(line).split()
-        if len(tokens) >= 2:
-            start = int(float(tokens[0]))
-            end = int(float(tokens[1]))
-            if start >= 1 and end >= start:
-                return start, end
+        try:
+            toks = self._get_line(12).split()
+            # 12 行目は 2 つの整数のみである必要
+            if len(toks) == 2:
+                start = int(float(toks[0]))
+                end = int(float(toks[1]))
+                if start >= 1 and end >= start:
+                    return start, end
 
-        raise ValueError(f"実験系列 {exp_index} に使用点範囲がありません。")
+        except (IndexError, ValueError):
+            pass
+
+        if self._config.rmc_exp_range is not None:
+            return (
+                int(self._config.rmc_exp_range[0]),
+                int(self._config.rmc_exp_range[1]),
+            )
+
+        raise ValueError(
+            "実験データ範囲が未設定です。"
+            " .dat の 12 行目にもなく、config.rmc_exp_range も None です。"
+        )
 
     def set_exp_range(
         self,
@@ -1337,20 +1342,29 @@ class RmcPotDatFixed:
         exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """指定した実験系列の使用点範囲を更新し、同じ行の動径ビン幅を保持する。
+        """固定形式 DAT の12行目に実験データの使用点範囲を設定する。
+
+        範囲はデータ本体の1始まりで、両端を含む。終了点は実験ファイルの1行目にある点数以下に設定する。
 
         Args:
             start: 1以上の開始点。
-            end: start 以上の終了点。両端を含む。
-            exp_index: 全実験系列を0から数えた番号。
+            end: start 以上の終了点。
+            exp_index: 先頭の実験ブロックを指定する 0。
             auto_write: True で即時保存。None はインスタンスの既定に従う。
+
+        Raises:
+            ValueError: 範囲が不正、または exp_index が0以外の場合。
         """
+        if exp_index != 0:
+            raise ValueError(
+                "固定形式は先頭の実験ブロック（exp_index=0）に対応します。"
+            )
         if start < 1 or end < start:
             raise ValueError(f"範囲が不正です: start={start}, end={end}")
-        line = self._exp_at_index(exp_index)["points"]
-        points = self._get_line(line).split()
-        points[:2] = [str(int(start)), str(int(end))]
-        self._set_line(line, " ".join(points), auto_write=auto_write)
+
+        # 厳密に「2 トークンのみ」を書き込む
+        self._config.rmc_exp_range = (int(start), int(end))
+        self._set_line(12, f"{int(start)} {int(end)}", auto_write=auto_write)
 
     def set_exp_q_range(
         self,
@@ -1367,6 +1381,12 @@ class RmcPotDatFixed:
         )
         return False
 
+    def _single_nd_record_offset(self) -> int:
+        """標準 ND 1 件の追加係数行による後続レコードのずれを返す。"""
+        if self.get_data_flags() == (0, 1, 0, 0):
+            return 1
+        return 0
+
     def set_exp_r_spacing(
         self,
         spacing: float,
@@ -1375,12 +1395,15 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> bool:
         """実験レコード固有の動径ビン幅 [Å] を設定する。 固定形式の制約はログに表示する。"""
+        if exp_index != 0 or self.get_data_flags() != (0, 1, 0, 0):
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] Per-experiment spacing requires a single ND record."
+            )
+            return False
         if not isfinite(spacing) or spacing <= 0:
             raise ValueError("動径ビン幅は有限な正数で指定してください。")
-        line = self._exp_at_index(exp_index)["points"]
-        points = self._get_line(line).split()
-        points[2:3] = [self._fmt_number(spacing)]
-        self._set_line(line, " ".join(points), auto_write=auto_write)
+        points = self._get_line(12).split()
+        self._set_line(12, points[:2] + [self._fmt_number(spacing)], auto_write=auto_write)
         return True
 
     def set_exp_rfactor(
@@ -1391,10 +1414,14 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> bool:
         """実験データの残差の評価に R-factor を使うか指定する。 固定形式の制約はログに表示する。"""
-        line = self._exp_at_index(exp_index)["sigma"]
+        if exp_index != 0 or self.get_data_flags() not in ((0, 1, 0, 0), (0, 0, 1, 0)):
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] R-factor requires a single ND or XRD record."
+            )
+            return False
+        line = 14 + self._single_nd_record_offset()
         values = self._get_line(line).split()
-        values[1:2] = [self._to_bool_token(enabled)]
-        self._set_line(line, " ".join(values), auto_write=auto_write)
+        self._set_line(line, [values[0], self._to_bool_token(enabled)], auto_write=auto_write)
         return True
 
     def set_nonlinear_fit(
@@ -1456,185 +1483,225 @@ class RmcPotDatFixed:
         )
         return False
 
-    def get_scale_factor(self, *, exp_index: int = 0) -> Union[float, bool]:
-        """指定した実験値から引く定数を返す。EXAFS にこの欄はない。"""
-        record = self._exp_at_index(exp_index)
-        if "subtract" not in record:
-            return False
-        return float(self._get_line(record["subtract"]).split()[0])
+    def get_scale_factor(self) -> float:
+        """標準の X 線1件の配置で、物理13行目の実験値から引く定数を返す。"""
+        return float(self._get_line(13).split()[0])
 
     def set_scale_factor(
         self,
         value: float,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
-    ) -> Optional[bool]:
-        """実験値から引く定数を設定する。通常の S(Q) では1、S(Q)-1 では0を指定する。"""
-        record = self._exp_at_index(exp_index)
-        if "subtract" not in record:
-            self._logger.warning("[rmc_pot_dat_fixed] EXAFS has no constant subtraction.")
-            return False
-        self._set_line(record["subtract"], self._fmt_number(value), auto_write=auto_write)
+    ) -> None:
+        """
+        標準の X 線1件の配置で、物理13行目の実験値から引く定数を設定する。
 
-    def get_sigma_factor(self, *, exp_index: int = 0) -> float:
-        """指定した系列の標準偏差 σ を返す。第2値の R-factor 指定は含めない。"""
-        line = self._exp_at_index(exp_index)["sigma"]
-        tokens = self._get_line(line).split()
-        if tokens:
-            return float(tokens[0])
-        raise ValueError(f"実験系列 {exp_index} に標準偏差がありません。")
+        Args:
+            value: 実験値から減算する定数。通常ビルドで S(Q) を与えるなら1、
+                S(Q)-1 を与えるなら0。
+            auto_write (bool | None): True で即時保存。
+        """
+        self._set_line(13, self._fmt_number(value), auto_write=auto_write)
 
-    @staticmethod
-    def _validate_partial_coeffs(coefficients: Sequence[float]) -> List[float]:
-        """部分散乱係数を数値に変換してから、空の列と非有限値を検査する。"""
-        values = []
-        for token in coefficients:
-            values.append(float(token))
-        message = "部分散乱係数には有限な数値列を指定してください。"
-        if not values:
-            raise ValueError(message)
-        for value in values:
-            if not isfinite(value):
-                raise ValueError(message)
-        return values
+    def get_sigma_factor(self) -> float:
+        """
+        標準の X 線または先頭の中性子実験の標準偏差を取得する。
 
+        Notes:
+            - メトロポリス法で使用する標準偏差 σ（温度因子）を表す。
+            - マニュアルでは “standard deviation” と記載されており、
+              サンプルでは「5E-3 0」や「5E-3 1」のように 2 つの値を取る場合がある。
+              ここでは先頭値 σ のみを返す。
+
+        Returns:
+            float: 標準偏差（σ）。
+        """
+        try:
+            line = 14
+            gr_count, nd_count, _, _ = self.get_data_flags()
+            if not gr_count and nd_count:
+                line = 15
+            toks = self._get_line(line).split()
+            if toks:
+                return float(toks[0])
+        except (IndexError, ValueError):
+            pass
+
+        if self._config.rmc_sigma_factor is not None:
+            return float(self._config.rmc_sigma_factor)
+
+        raise ValueError(
+            "sigma factor が未設定です。"
+            " .dat の実験レコードにもなく、config.rmc_sigma_factor も None です。"
+        )
+
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_partial_coeffs(
         self,
         coefficients: Sequence[float],
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
-        values = self._validate_partial_coeffs(coefficients)
-        record = self._exp_at_index(exp_index)
-        if "coeffs" not in record:
-            raise ValueError("部分散乱係数は GR または ND の系列に指定してください。")
-        self._set_line(record["coeffs"], values, auto_write=auto_write)
+        """先頭の実験に CFG の部分対順で定数散乱係数を設定する。"""
+        values = [float(value) for value in coefficients]
+        if not values or not all(isfinite(value) for value in values):
+            raise ValueError("部分散乱係数には有限な数値列を指定してください。")
+        gr_count, nd_count, _, _ = self.get_data_flags()
+        if gr_count or not nd_count:
+            raise ValueError("先頭の実験に既存の ND レコードが必要です。")
+        line = 14
+        # 既存ブロックの sigma を確認してから係数レコードを更新する。
+        float(self._get_line(line + 1).split()[0])
+        self._set_line(line, values, auto_write=auto_write)
 
     def set_sigma_factor(
         self,
         sigma: float,
         *,
         sigma_mode: str = "normal",
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> Optional[bool]:
-        """指定した系列の重みを設定する。10行目の基準系列の番号は1始まり。
-
-        Args:
-            sigma: 実験データの重みを定める標準偏差。
-            sigma_mode: 通常値（normal）、基準系列（master）、相対値（scalable）。
-            exp_index: 全実験系列を0から数えた番号。
-            auto_write: True で即時保存。None はインスタンスの既定に従う。
-        """
+        """先頭の標準 XRD または ND の重みと基準系列を設定する。"""
         mode = sigma_mode.strip().lower()
         if mode not in ("normal", "master", "scalable"):
             raise ValueError(f"不明な sigma_mode: {sigma_mode}")
-        line = self._exp_at_index(exp_index)["sigma"]
-        current = self._get_line(line).split()
-        header = self._get_line(10).split()
+        flags = self.get_data_flags()
+        single_record = flags in ((0, 0, 1, 0), (0, 1, 0, 0))
+        if mode != "normal" and not single_record:
+            self._logger.warning(
+                "[rmc_pot_dat_fixed] This sigma mode requires a single XRD or ND record."
+            )
+            return False
         weight = float(sigma)
         if mode == "master":
             weight = abs(weight)
         elif mode == "scalable":
             weight = -abs(weight)
-        current[0] = self._fmt_number(weight)
+        line = 14
+        if not flags[0] and flags[1]:
+            line = 15
+        current = self._get_line(line).split()
+        if line == 15:
+            float(current[0])
+        header = self._get_line(10).split()
         if mode == "master":
-            header[4:5] = [str(exp_index + 1)]
-            self._set_line(10, " ".join(header), auto_write=False)
-        elif header[4:5] == [str(exp_index + 1)]:
-            header[4] = "-1"
-            self._set_line(10, " ".join(header), auto_write=False)
-        self._set_line(line, " ".join(current), auto_write=auto_write)
+            self._set_line(10, header[:4] + ["1"], auto_write=False)
+        elif single_record and header[4:5] == ["1"]:
+            self._set_line(10, header[:4] + ["-1"], auto_write=False)
+        self._config.rmc_sigma_factor = weight
+        self._set_line(
+            line,
+            [self._fmt_number(weight), *current[1:]],
+            auto_write=auto_write,
+        )
+        return None
 
-    def _get_fit_flag(self, field: str, exp_index: int) -> bool:
-        record = self._exp_at_index(exp_index)
-        if field not in record:
+    def get_amplitude_scaling(self) -> bool:
+        """標準 XRD・ND で実験曲線の振幅倍率のフィットが有効か返す。
+
+        振幅レコードの先頭値を読む。
+        """
+        tokens = self._get_line(15 + self._single_nd_record_offset()).lower().split(maxsplit=1)
+        if not tokens:
             return False
-        token = self._get_line(record[field]).split()[0]
-        return self._to_bool_token(token) == ".true."
-
-    def _set_fit_flag(
-        self,
-        field: str,
-        value: bool,
-        exp_index: int,
-        auto_write: Optional[bool],
-    ) -> bool:
-        record = self._exp_at_index(exp_index)
-        if field not in record:
-            self._logger.warning(
-                f"[rmc_pot_dat_fixed] Experiment {exp_index} has no {field} fit flag."
-            )
-            return False
-        # 振幅の後ろに付く三次背景の指定はレコードの長さを決めるため保持する。
-        line = record[field]
-        tokens = self._get_line(line).split(maxsplit=1)
-        tokens[0] = self._to_bool_token(value)
-        self._set_line(line, " ".join(tokens), auto_write=auto_write)
-        return True
-
-    def get_amplitude_scaling(self, *, exp_index: int = 0) -> bool:
-        """実験曲線の振幅倍率をフィットするか返す。"""
-        return self._get_fit_flag("amplitude", exp_index)
+        return tokens[0] == "1" or tokens[0].startswith(".t")
 
     def set_amplitude_scaling(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """振幅倍率をフィットするか設定する。False では倍率は1。"""
-        return self._set_fit_flag("amplitude", value, exp_index, auto_write)
+        """RMC_POT が実験曲線全体に掛ける振幅倍率をフィットするか設定する。
+
+        標準 XRD・ND の振幅レコードを更新する。
+        同じ行に三次背景項の使用指定がある場合は保持する。
+
+        Args:
+            value: 振幅倍率をフィットする場合は True。False では倍率は 1。
+            auto_write: True なら即時保存。None はインスタンス既定に従う。
+
+        Returns:
+            設定を更新した場合は True。
+        """
+        tokens = self._get_line(15 + self._single_nd_record_offset()).split(maxsplit=1)
+        flag = self._to_bool_token(value)
+        if len(tokens) == 2:
+            flag = f"{flag} {tokens[1]}"
+        line = 15 + self._single_nd_record_offset()
+        self._set_line(line, flag, auto_write=auto_write)
+        return True
 
     get_renorm = get_amplitude_scaling
     set_renorm = set_amplitude_scaling
 
-    def get_constant_background(self, *, exp_index: int = 0) -> bool:
-        """指定した系列の定数背景補正が有効か返す。"""
-        return self._get_fit_flag("constant", exp_index)
+    def get_constant_background(self) -> bool:
+        """標準 XRD・ND の定数背景補正が有効か返す。
+
+        旧名 ``get_flag_16()`` は固定形式 DAT の物理16行目に由来する。
+        """
+        line = 16 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_constant_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """実験曲線に加える定数項をフィットするか設定する。"""
-        return self._set_fit_flag("constant", value, exp_index, auto_write)
+        """実験曲線に加える定数項をフィットするか設定する。
 
-    def get_linear_background(self, *, exp_index: int = 0) -> bool:
-        """指定した系列の一次背景補正が有効か返す。"""
-        return self._get_fit_flag("linear", exp_index)
+        旧名 ``set_flag_16()`` の番号はX 線1件の標準固定形式 DAT の物理16行目に対応する。
+        """
+        line = 16 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def get_linear_background(self) -> bool:
+        """標準 XRD・ND の一次背景補正が有効か返す。
+
+        旧名 ``get_flag_17()`` は固定形式 DAT の物理17行目に由来する。
+        """
+        line = 17 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_linear_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """実験曲線に加える一次項をフィットするか設定する。"""
-        return self._set_fit_flag("linear", value, exp_index, auto_write)
+        """実験曲線に加える Q の一次項をフィットするか設定する。
 
-    def get_quadratic_background(self, *, exp_index: int = 0) -> bool:
-        """指定した系列の二次背景補正が有効か返す。"""
-        return self._get_fit_flag("quadratic", exp_index)
+        旧名 ``set_flag_17()`` の番号はX 線1件の標準固定形式 DAT の物理17行目に対応する。
+        """
+        line = 17 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def get_quadratic_background(self) -> bool:
+        """標準 XRD・ND の二次背景補正が有効か返す。
+
+        旧名 ``get_flag_18()`` は固定形式 DAT の物理18行目に由来する。
+        """
+        line = 18 + self._single_nd_record_offset()
+        return self._get_line(line).strip().lower().startswith(".t")
 
     def set_quadratic_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """実験曲線に加える二次項をフィットするか設定する。"""
-        return self._set_fit_flag("quadratic", value, exp_index, auto_write)
+        """実験曲線に加える Q の二次項をフィットするか設定する。
 
-    def _add_experiment(
+        旧名 ``set_flag_18()`` の番号はX 線1件の標準固定形式 DAT の物理18行目に対応する。
+        """
+        line = 18 + self._single_nd_record_offset()
+        self._set_line(line, self._to_bool_token(value), auto_write=auto_write)
+        return True
+
+    def add_experiment(
         self, data_type, filename, sigma, *, sigma_mode="normal",
         point_range=None, subtract=0.0, partial_coefficients=None,
         fit_amplitude=False, background_terms=None, histogram_bin_range=None,
@@ -1642,7 +1709,7 @@ class RmcPotDatFixed:
         backscatter_file=None, auto_write=None,
     ):
         """GR・ND・XRD・EXAFS の実験系列を追加する。点番号は 1 始まり。"""
-        kinds = tuple(self._EXPERIMENT_FIELDS)
+        kinds = ("GR", "ND", "XRD", "EXAFS")
         kind = data_type.upper()
         if kind not in kinds or not filename or point_range is None:
             raise ValueError("実験の種類、ファイル名、使用点範囲を指定してください。")
@@ -1661,24 +1728,13 @@ class RmcPotDatFixed:
             values.append(partial_coefficients)
         values.extend((weight, bool(fit_amplitude)))
         if kind in ("ND", "XRD"):
-            try:
-                for term in terms:
-                    values.append(bool(term))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
+            values.extend(bool(term) for term in terms)
         if kind == "EXAFS":
-            for token in (
-                histogram_bin_range,
-                chik_power,
-                fit_point_range,
-                absorber_type,
-                backscatter_file,
-            ):
-                if token is None:
-                    raise ValueError(
-                        "EXAFS のヒストグラム範囲、フィット範囲、吸収原子、後方散乱を指定してください。"
-                    )
-            # II.C.1 項目45の全点欄と46のフィットに使う点の範囲は独立している。
+            if any(value is None for value in (
+                histogram_bin_range, chik_power, fit_point_range,
+                absorber_type, backscatter_file,
+            )):
+                raise ValueError("EXAFS のヒストグラム範囲、フィット範囲、吸収原子、後方散乱を指定してください。")
             values = [
                 histogram_bin_range, chik_power, filename, point_range,
                 fit_point_range, absorber_type, backscatter_file, weight,
@@ -1687,24 +1743,23 @@ class RmcPotDatFixed:
 
         counts = list(self.get_data_flags())
         kind_index = kinds.index(kind)
+        record_lengths = (6, 9, 8, 10)
         index = sum(counts[:kind_index + 1])
         insertion = 10
-        if index > 0:
-            insertion = self._exp_at_index(index - 1)["last"]
+        for count, length in zip(counts[:kind_index + 1], record_lengths):
+            insertion += count * length
         header = self._get_line(10).split()
         if len(header) > 4 and index < int(header[4]):
             header[4] = str(int(header[4]) + 1)
         if sigma_mode == "master":
             header[4:] = [str(index + 1)]
         counts[kind_index] += 1
-        count_tokens = []
-        for experiment_count in counts:
-            count_tokens.append(str(experiment_count))
-        self._set_line(10, count_tokens + header[4:], auto_write=False)
-        records = []
-        for field in values:
-            records.append((self._coerce_value(field), None))
-        self._lines[insertion:insertion] = records
+        self._set_line(10, [str(value) for value in counts] + header[4:], auto_write=False)
+        self._lines[insertion:insertion] = [
+            (self._coerce_value(value), None) for value in values
+        ]
+        self._config.rmc_data_flags = counts
+        self._config.rmc_exp_filename = self._get_line(11)
         if self._resolve_auto_write(auto_write):
             self.write()
         return index
@@ -1722,10 +1777,8 @@ class RmcPotDatFixed:
 
     def _angle_header_line(self):
         """実験系列の直後にある角度制約ヘッダーの位置を返す。"""
-        records = self._experiment_records()
-        if not records:
-            return 11
-        return records[-1]["last"] + 1
+        gr, nd, xrd, exafs = self.get_data_flags()
+        return 11 + 6 * gr + 9 * nd + 8 * xrd + 10 * exafs
 
     def get_angle_constraint_count(self):
         """結合角分布制約の数を返す。"""
@@ -1810,16 +1863,10 @@ class RmcPotDatFixed:
             raise ValueError("近接条件、配位数条件と連続する制約番号を指定してください。")
         types, minima, maxima = zip(*neighbors)
         targets, fractions, sigmas = zip(*subconstraints)
-        weights = []
-        for sigma in sigmas:
-            weights.append(self._fixed_constraint_sigma(sigma, sigma_mode))
+        weights = [self._fixed_constraint_sigma(sigma, sigma_mode) for sigma in sigmas]
         values = [central_type, *types, *minima, *maxima, *targets, *fractions, *weights]
-        sizes = []
-        for token in header[1 : 1 + count]:
-            sizes.append(int(token))
-        subsizes = []
-        for token in header[1 + count : 1 + 2 * count]:
-            subsizes.append(int(token))
+        sizes = [int(value) for value in header[1:1 + count]]
+        subsizes = [int(value) for value in header[1 + count:1 + 2 * count]]
         if index == count:
             sizes.append(len(neighbors))
             subsizes.append(len(subconstraints))
@@ -1861,13 +1908,7 @@ class RmcPotDatFixed:
 
     def _fixed_mixed_record(self, values):
         """ファイル名と数値が混在するレコードを整形する。"""
-        fields = []
-        for value in values:
-            try:
-                fields.append(self._coerce_value(value))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        return " ".join(fields)
+        return " ".join(self._coerce_value(value) for value in values)
 
     def _potential_record_line(self) -> int:
         """実験と拘束の可変長ブロックの後にあるポテンシャル行を返す。"""
@@ -1965,9 +2006,7 @@ class RmcPotDatFixed:
         if lj_power != 12:
             header.append(lj_power)
         values = ([cutoff_vdw, cutoff_coul], ngr_types, lj_sigma, lj_epsilon, vdw_weight, coul_weight)
-        records = []
-        for value in values:
-            records.append((self._coerce_value(value), None))
+        records = [(self._coerce_value(value), None) for value in values]
         self._set_line(flag_line, header, auto_write=False)
         self._lines[flag_line:end] = records
         if self._resolve_auto_write(auto_write):
@@ -2015,6 +2054,7 @@ class RmcPotDatFixed:
             "partials": partials,
         }
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_tabulated_shik_potential(
         self,
         *,
@@ -2116,9 +2156,7 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "Config.element_info に CFG の型順で元素を指定してください。"
                 )
-            elements = []
-            for symbol in order:
-                elements.append(str(symbol).strip())
+            elements = [str(symbol).strip() for symbol in order]
             if not elements or "" in elements or len(set(elements)) != len(elements):
                 raise ValueError(
                     "Config.element_info に重複のない CFG の元素順を指定してください。"
@@ -2151,15 +2189,8 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "部分対番号は重複のない 1 以上の整数で指定してください。"
                 )
-            message = "表ファイル名に空白や ! は使用できません。"
-            if not filename:
-                raise ValueError(message)
-            for char in filename:
-                try:
-                    if char.isspace() or char == "!":
-                        raise ValueError(message)
-                except StopIteration as exc:
-                    raise RuntimeError("generator raised StopIteration") from exc
+            if not filename or any(char.isspace() or char == "!" for char in filename):
+                raise ValueError("表ファイル名に空白や ! は使用できません。")
             sigma_value = float(weight)
             if not isfinite(sigma_value) or sigma_value <= 0:
                 raise ValueError("表の sigma は有限の正数で指定してください。")
@@ -2178,10 +2209,10 @@ class RmcPotDatFixed:
                 raise ValueError(
                     "継続計算に必要な固定形式の TABULATED 設定がありません。"
                 )
-            saved = {}
-            for entry in existing["partials"]:
-                partial_index = entry["partial_index"]
-                saved[partial_index] = (entry["filename"], float(entry["sigma_token"]))
+            saved = {
+                entry["partial_index"]: (entry["filename"], float(entry["sigma_token"]))
+                for entry in existing["partials"]
+            }
             if (
                 saved != requested
                 or existing["cutoff"] != float(cutoff_text)
@@ -2223,6 +2254,7 @@ class RmcPotDatFixed:
         del self._lines[flag_line:end]
         self._set_line(flag_line, 0, auto_write=auto_write)
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_potential(
         self,
         enabled: bool = True,
@@ -2237,6 +2269,7 @@ class RmcPotDatFixed:
                 "[rmc_pot_dat_fixed] LAMMPS-REAXFF requires free-format DAT."
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_debug(
         self,
         enabled: bool = True,
@@ -2249,6 +2282,7 @@ class RmcPotDatFixed:
                 "[rmc_pot_dat_fixed] LAMMPS-REAXFF-DEBUG requires free-format DAT."
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_shik_potential(
         self,
         enabled: bool = True,
@@ -2264,6 +2298,7 @@ class RmcPotDatFixed:
                 "[rmc_pot_dat_fixed] LAMMPS-SHIK requires free-format DAT."
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_shik_debug(
         self,
         enabled: bool = True,
@@ -2288,6 +2323,7 @@ class RmcPotDatFixed:
                 "[rmc_pot_dat_fixed] PUREMD-DEBUG requires free-format DAT."
             )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_puremd_qeq_failure(
         self,
         policy: str,
@@ -2299,6 +2335,7 @@ class RmcPotDatFixed:
             "[rmc_pot_dat_fixed] PUREMD-QEQ-FAILURE requires free-format DAT."
         )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_puremd_charge_model(
         self,
         model: str,
@@ -2420,9 +2457,7 @@ class RmcPotDatFixed:
             ValueError: モード番号が 0～4 の範囲外の場合。
         """
         if isinstance(value, bool):
-            if value:
-                return 1
-            return 0
+            return 1 if value else 0
 
         mode = int(value)
         if mode < 0 or mode > 4:
@@ -2448,11 +2483,7 @@ class RmcPotDatFixed:
             if not s:
                 return []
             return s.split()
-        options = []
-        for v in opt:
-            if str(v).strip():
-                options.append(str(v).strip())
-        return options
+        return [str(v).strip() for v in opt if str(v).strip()]
 
     def set_fnc_switch(
         self,
@@ -2590,12 +2621,8 @@ class RmcPotDatFixed:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = []
-        for value in lines[header_index + 2].split():
-            rmins.append(float(value))
-        rmaxs = []
-        for value in lines[header_index + 3].split():
-            rmaxs.append(float(value))
+        rmins = [float(v) for v in lines[header_index + 2].split()]
+        rmaxs = [float(v) for v in lines[header_index + 3].split()]
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -2658,12 +2685,8 @@ class RmcPotDatFixed:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = []
-        for value in lines[header_index + 2].split():
-            rmins.append(float(value))
-        rmaxs = []
-        for value in lines[header_index + 3].split():
-            rmaxs.append(float(value))
+        rmins = [float(v) for v in lines[header_index + 2].split()]
+        rmaxs = [float(v) for v in lines[header_index + 3].split()]
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -2696,8 +2719,8 @@ class RmcPotDatFixed:
             rmins[type_index - 1] = rmin
             rmaxs[type_index - 1] = rmax
 
-        lines[header_index + 2] = self._fmt_sequence(rmins) + "\n"
-        lines[header_index + 3] = self._fmt_sequence(rmaxs) + "\n"
+        lines[header_index + 2] = " ".join(self._fmt_number(v) for v in rmins) + "\n"
+        lines[header_index + 3] = " ".join(self._fmt_number(v) for v in rmaxs) + "\n"
 
         with path.open("w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -2769,7 +2792,13 @@ class RmcPotDatFixed:
             return int(float(self._get_line(self._line_after_potential(26)).split()[0]))
 
         except (IndexError, ValueError):
-            raise ValueError("固定形式 DAT から1回の試行で動かす原子数を読み取れません。")
+            if self._config.rmc_num_atoms_per_move is not None:
+                return int(self._config.rmc_num_atoms_per_move)
+
+            raise ValueError(
+                "num_atoms_per_move が未設定です。"
+                " .dat の 26 行目にもなく、config.rmc_num_atoms_per_move も None です。"
+            )
 
     def set_num_atoms_per_move(
         self,
@@ -2778,6 +2807,7 @@ class RmcPotDatFixed:
         auto_write: Optional[bool] = None,
     ) -> None:
         """26 行目（number of atoms moved）を設定する。"""
+        self._config.rmc_num_atoms_per_move = int(value)
         self._set_line(
             self._line_after_potential(26), str(int(value)), auto_write=auto_write
         )
@@ -2905,22 +2935,10 @@ class RmcPotDatFixed:
             if allow_flag is None:
                 raise ValueError("原子対の交換可否を指定してください。")
             pairs = [allow_flag]
-        message = "割合は 0～1、原子対の交換可否は 0 または 1 を指定してください。"
-        if not 0 <= fraction <= 1:
-            raise ValueError(message)
-        for flag in pairs:
-            try:
-                if flag not in (0, 1):
-                    raise ValueError(message)
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        line_number = self._line_after_potential(32)
-        swap_flags = [fraction]
-        for flag in pairs:
-            swap_flags.append(int(flag))
+        if not 0 <= fraction <= 1 or any(flag not in (0, 1) for flag in pairs):
+            raise ValueError("割合は 0～1、原子対の交換可否は 0 または 1 を指定してください。")
         self._set_line(
-            line_number,
-            swap_flags,
+            self._line_after_potential(32), [fraction, *[int(flag) for flag in pairs]],
             auto_write=auto_write,
         )
 
@@ -2972,13 +2990,9 @@ class RmcPotDatFixed:
         minimum = 2 * count + 3
         if len(tokens) < minimum:
             raise ValueError("local invariance 行の要素数が不足しています。")
-        sigma = []
-        for token in tokens[1 : count + 1]:
-            sigma.append(float(token))
+        sigma = [float(value) for value in tokens[1 : count + 1]]
         mode = int(tokens[count + 1])
-        ratios = []
-        for token in tokens[count + 2 :]:
-            ratios.append(float(token))
+        ratios = [float(value) for value in tokens[count + 2 :]]
         return count, sigma, mode, ratios
 
     def set_local_invariance(
@@ -3168,10 +3182,7 @@ class RmcPotDatFixed:
         Raises:
             ValueError: 幅を数値に変換できない場合。
         """
-        amplitudes = []
-        for value in self._get_line(line_no_1based).split():
-            amplitudes.append(float(value))
-        return amplitudes
+        return [float(value) for value in self._get_line(line_no_1based).split()]
 
     def set_vibrational_amplitudes(
         self,

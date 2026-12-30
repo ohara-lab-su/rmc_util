@@ -1,15 +1,6 @@
 # Calculation parameters: fixed and free formats
 
-The bundled `rmc.py` passes a `RmcPotDat` object to `run_rmc_init()` in
-`rmc_init.py`. Initialize that object, set the sample parameters and save the
-DAT. The bundled example uses fixed format and the type order Si, Al, O, Na
-for a zeolite. To use the SiO₂ example below, replace the sample settings as a
-group. Create the object as shown below when editing outside the launcher.
-
-For a new input, select the format and pass `prefer_existing=False`. If the
-DAT exists, `init()` copies it to `.dat.bak_init`. To edit an existing input,
-call `init()` on a fresh object and set only the fields to change. An explicit
-format in `init()` that conflicts with the file raises `ValueError`.
+`RmcPotDat` operates on fixed-format and free-format `.dat` files through the same Python API. Use `init()` to open an existing file. Passing an explicit format that conflicts with that DAT raises an error. For a new calculation, set `prefer_existing=False` and choose the file format. An existing `.dat` is backed up to `.bak_init` before regeneration.
 
 ```python
 from rmc_util import RmcPotDat
@@ -20,27 +11,18 @@ rmc_dat.set_comment("comment SiO2")
 rmc_dat.set_density(0.0665715652)
 rmc_dat.set_cutoffs([2.40, 1.25, 2.10])
 rmc_dat.set_maximum_moves([0.01, 0.01])
+rmc_dat.set_sigma_factor(0.05)
 rmc_dat.set_moveout_option(True)
 rmc_dat.set_time_and_save(15, 1)
+rmc_dat.set_exp_range(1, 588)
 rmc_dat.set_r_spacing(0.025)
 rmc_dat.set_data_flags([0, 0, 1, 0])
-rmc_dat.set_exp_filename("sample.xsq")
-rmc_dat.set_exp_range(1, 588)
-rmc_dat.set_sigma_factor(0.05)
 rmc_dat.set_swap_settings(0.0, 0)
 rmc_dat.set_num_atoms_per_move(1)
 rmc_dat.write()
 ```
 
-`set_density()` sets number density (Å⁻³), `set_cutoffs()` the minimum pair
-distances (Å), `set_maximum_moves()` the maximum displacements per type (Å)
-and `set_r_spacing()` the radial bin width (Å). `set_time_and_save(15, 1)`
-requests a 15-minute run with one-minute saves. The template already contains
-one XRD record. This example uses points 1–588 of `sample.xsq`. Changing the
-fixed-format counts alone with `set_data_flags()` creates no new records.
-For multiple datasets, use the existing-DAT workflow with the required
-records already present. Match the type order, density and measurement range
-to your sample.
+`set_density()` sets number density (Å⁻³), `set_cutoffs()` minimum interatomic distances (Å) for each species pair, `set_maximum_moves()` maximum displacements (Å) for each species, and `set_r_spacing()` the radial histogram bin width (Å). `set_time_and_save(15, 1)` configures run and save times. `set_exp_range(1, 588)` specifies the experimental-data point range, and `set_data_flags([0, 0, 1, 0])` selects data types. These are one set of SiO₂ parameters, not universal values; adapt them to the measured points, density, and species order.
 
 ## Examples for different numbers of atomic species
 
@@ -102,29 +84,19 @@ rmc_dat.set_cutoffs([
 rmc_dat.set_maximum_moves([0.01, 0.01, 0.01, 0.01])
 ```
 
-## Set bond angles and coordination numbers
+## Settings specific to free format
 
-Insert the selected examples after initialization and before the final
-`rmc_dat.write()`. Both formats support `set_angle_constraint()` and
-`set_coord_constraint()`. Atom types start at 1 in CFG order. Each constraint
-kind has its own zero-based `index`. Even after adding two angles, the first
-coordination constraint has `index=0`. An existing index replaces a record,
-the current count appends one and a gap raises an error.
-
-Both formats support the history buffer. Choose free format for chemical
-symbols, SNC or AENET. For SiO₂, use the following settings.
+Unlike the shared setters, operations on `[ COS ]`, `[ COORD ]`, `[ SNC ]`, and AENET-potential sections are free-format features. Check `is_free_format` before configuring them. Species indices follow the `.cfg` species order.
 
 ```python
-rmc_dat.set_history_buffer_size(200)
-if rmc_dat.is_free_format():
+if rmc_dat.is_free_format:
     rmc_dat.set_element_info(["Si", "O"])
+    rmc_dat.set_history_buffer_size(200)
 ```
 
 ### Bond angles: SiO₂ and zeolite
 
-Choose the example for your sample. Fixed format shares `dcosth` across all
-angles. The zeolite uses different distribution widths for O–Si–O and O–Al–O
-and a common bin width.
+The following examples use different species indices and distance ranges.
 
 ```python
 # SiO2: 1=Si, 2=O; O-Si-O
@@ -169,11 +141,7 @@ rmc_dat.set_angle_constraint(
 
 ### Coordination: one or multiple neighbor species
 
-Each entry in `neighbors` gives `(type, rmin, rmax)`. Each entry in
-`subconstraints` gives `(coordination number, target fraction, sigma)`.
-For SiO₂, use two targets in one constraint for fourfold and fivefold Si with
-the same neighbor shell. For the zeolite, list both Si and Al in one neighbor
-list to constrain their combined count around O.
+`neighbors` is a list of `(species_index, rmin, rmax)` tuples; `subconstraints` is a list of `(coordination_number, target_fraction, sigma)` tuples. Multiple target coordination numbers can be specified **within one `subconstraints` list**.
 
 ```python
 # SiO2: Si-O coordination distribution
@@ -197,7 +165,7 @@ rmc_dat.set_coord_constraint(
         (2, 1.55, 2.10),  # Al
     ],
     subconstraints=[(2, 1.0, 0.01)],
-    index=0,
+    index=2,
 )
 ```
 
@@ -206,7 +174,7 @@ rmc_dat.set_coord_constraint(
 FNC uses **fixed neighbor relations identified by atom indices** in an existing `.fnc` file. `set_fnc_switch(3)` selects the FNC `MOVE_IN` mode; `set_fnc_switch(4)` selects topology mode. **These modes are alternatives, not simultaneous settings.** In free-format topology mode, `[ BPOT ]` is used while `FNC-TYPE` itself becomes `NONE`.
 
 ```python
-# Update the distances in the existing sample.fnc.
+# Molecular FNC: with an existing aaa.fnc
 rmc_dat.set_fnc_switch(3)
 rmc_dat.set_fnc_distance_ranges({
     1: (1.20, 1.80),  # existing FNC constraint type 1
@@ -214,14 +182,9 @@ rmc_dat.set_fnc_distance_ranges({
 ```
 
 ```python
-# Use sample.top in a separate calculation.
+# Separate calculation: topology mode using aaa.top
 rmc_dat.set_fnc_switch(4)
 ```
-
-Choose one of these examples. In free format, call `rmc_dat.set_fnc_switch(0)`
-to remove `[ BPOT ]` before switching from TOP back to distance FNC. Changes to
-`.fnc` are immediate even with `auto_write=False`. Save the DAT at the end
-with `rmc_dat.write()`.
 
 `set_fnc_distance_ranges()` does not rebuild atom pairs or constraint types in `.fnc`; it only updates distance bounds for existing types. See the RMC_POT manual sections I.N, I.Q, and II for FNC, topology, and potential syntax, and the [FNC API](../api/rmc_pot_dat_fnc.md) and [TOP API](../api/rmc_pot_dat_top.md).
 

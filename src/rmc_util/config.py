@@ -1,19 +1,17 @@
-#!/usr/bin/env python
 """
 K.NAKADA, kengo.nakada@gmail.com (1st, 3rd varsion)
 K.KOBAYASHI (2nd version)
 """
 
-import os
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
-
+from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from pathlib import Path
 import yaml
+import os
+
 from x_logger import XLogger
 
 
 class Config:
-    """計算の初期設定を保持し、指定された YAML の値を適用する。"""
-
     max_rmc_dft_loop: int = 10
 
     N_tot: int = 400  # セルサイズ(原子数)
@@ -26,7 +24,7 @@ class Config:
     # ratios: Sequence[int] = [80, 9, 11]
     ratios: Sequence[int] = [82, 4, 14]
 
-    # 新規 DAT の初期値
+    # RMC parameter mirror
     rmc_comment: Optional[str] = None
     rmc_cutoffs: Optional[Sequence[float]] = None
     rmc_max_moves: Optional[Sequence[float]] = None
@@ -38,7 +36,7 @@ class Config:
     rmc_sigma_factor: Optional[float] = None
     rmc_num_atoms_per_move: Optional[int] = None
 
-    # VASP の初期値
+    # VASP parameter mirror
     vasp_incar_tags: Dict[str, Any] = {}
     vasp_kpoints_mode: Optional[str] = None
     vasp_kpoints_grid: Optional[Tuple[int, int, int]] = None
@@ -48,7 +46,7 @@ class Config:
     # ---------- RMC -----------
     rmc_code: str = "RmcPot"
     rmc_log_dir: str = "rmc_log"
-    cfg_name: str = "aaa"  # 入出力に共通の計算名の初期値
+    cfg_name: str = "aaa"  # aaa.cfg
     rmc_exp_filename: str = "ascast.xsq"
 
     # ------- DFT (VASP) --------
@@ -88,47 +86,103 @@ class Config:
     # 自動セーブ
     auto_write: bool = True
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+    @classmethod
+    def resolve_plot_cfg_name(cls, result_suffix: str) -> str:
+        """現在の計算フォルダーで作図対象の計算名を選ぶ。
+
+        必要な拡張子の aaa の出力があれば最優先する。なければ、
+        config.yml の cfg_name、同名の出力がある一つだけの DAT、
+        作図できる出力が一つだけの場合のファイル名の順に計算名を選ぶ。
+        """
+        directory = Path.cwd()
+        # 名前を省略したときの従来の対象を、出力がある限り使う。
+        if (directory / f"aaa{result_suffix}").is_file():
+            return "aaa"
+
+        config_path = directory / "config.yml"
+        if config_path.is_file():
+            config = cls(str(config_path))
+            cfg_name = vars(config).get("cfg_name")
+            if isinstance(cfg_name, str) and cfg_name:
+                if (directory / f"{cfg_name}{result_suffix}").is_file():
+                    return cfg_name
+
+        # DAT の計算名と出力の計算名を照合し、バックアップは対象外とする。
+        dat_matches = [
+            path.stem
+            for path in directory.glob("*.dat")
+            if path.is_file() and (directory / f"{path.stem}{result_suffix}").is_file()
+        ]
+        if len(dat_matches) == 1:
+            return dat_matches[0]
+
+        results = sorted(
+            path.stem
+            for path in directory.glob(f"*{result_suffix}")
+            if path.is_file()
+        )
+        if not results:
+            raise FileNotFoundError(f"{directory} に *{result_suffix} がありません")
+        if len(results) == 1:
+            return results[0]
+
+        candidates = ", ".join(results)
+        raise ValueError(
+            f"作図する計算名を指定してください。*{result_suffix} の候補: {candidates}"
+        )
+
     def __init__(
         self,
         yaml_path: Optional[str] = None,
         *,
-        logger: Optional[XLogger] = None,
+        logger: Optional[XLogger] = XLogger(),
     ):
-        """指定した設定ファイルの値を、この計算にだけ適用する。"""
-        if not yaml_path:
-            return
-        if logger is None:
-            logger = XLogger()
-        logger.info(f"load_yaml: {yaml_path}")
-        path = os.path.abspath(yaml_path)
-        logger.info(f"abspath: {path}")
-        for key, value in self._read_yaml(path).items():
-            setattr(self, key, value)
+        """
+
+        Args:
+            yaml_path (str):
+            logger (XLogger):
+        """
+        self._logger = logger
+
+        # インスタンスで使いたいときだけ、ここで個別設定
+        if yaml_path:
+            self._load_yaml(yaml_path)
 
     @classmethod
     def load_yaml(cls, yaml_path=None):
-        """定義済みの設定項目のクラス既定値を YAML から読み込む。"""
         if yaml_path is None:
             yaml_path = os.environ.get("RMC_DFT_CONFIG_YAML")
             if yaml_path is None:
                 return
-        for key, value in cls._read_yaml(yaml_path).items():
-            if hasattr(cls, key):
-                setattr(cls, key, value)
+        # with open(yaml_path, "r") as f:
+        with open(yaml_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        for k, v in data.items():
+            if hasattr(cls, k):
+                setattr(cls, k, v)
             else:
-                print("NO SUCH VAR:", key)
+                print("NO SUCH VAR:", k)
 
-    @staticmethod
-    def _read_yaml(yaml_path: str) -> Dict[str, Any]:
-        """UTF-8 の YAML を読み、空のファイルは設定項目なしとして扱う。"""
+    def _load_yaml(self, yaml_path=None):
+        # インスタンス用：インスタンスdictにのみ上書き
+        self._logger.info(f"load_yaml: {yaml_path}")
+        if yaml_path is None:
+            yaml_path = os.environ.get("RMC_DFT_CONFIG_YAML")
+            if yaml_path is None:
+                return
+        yaml_path = os.path.abspath(yaml_path)
+        self._logger.info(f"abspath: {yaml_path}")
         stream = open(yaml_path, "r", encoding="utf-8")
         try:
             data = yaml.safe_load(stream)
         finally:
             stream.close()
         if data is None:
-            return {}
-        return data
+            return
+        for k, v in data.items():
+            setattr(self, k, v)
 
 
 if __name__ == "__main__":

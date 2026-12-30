@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """ゼオライト型 Si/Al/O フレームワークの構造解析ユーティリティ。
 
 RMC の回折プロファイル適合度とは独立に、原子座標から
@@ -166,7 +166,10 @@ def load_zeolite_rmc_config_from_dat(path: Union[str, Path]) -> ZeoliteRmcConfig
             f"{path}: [ GENERAL ] CHEMICAL-SYMBOLS を取得できません。"
         )
 
-    type_to_element = dict(enumerate(element_info, start=1))
+    type_to_element = {
+        index + 1: symbol
+        for index, symbol in enumerate(element_info)
+    }
 
     ranges: Dict[str, BondRange] = {}
 
@@ -275,11 +278,11 @@ def load_zeolite_rmc_config_from_init(path: Union[str, Path]) -> ZeoliteRmcConfi
     if not element_call.args:
         raise ValueError(f"{path}: set_element_info() の引数を取得できません。")
 
-    symbols = []
-    for x in _ast_literal(element_call.args[0]):
-        symbols.append(str(x))
-    element_info = tuple(symbols)
-    type_to_element = dict(enumerate(element_info, start=1))
+    element_info = tuple(str(x) for x in _ast_literal(element_call.args[0]))
+    type_to_element = {
+        index + 1: symbol
+        for index, symbol in enumerate(element_info)
+    }
 
     ranges: Dict[str, BondRange] = {}
 
@@ -430,19 +433,19 @@ def _symbol(structure: Structure, index: int) -> str:
 
 
 def _t_indices(structure: Structure) -> List[int]:
-    indices = []
-    for i, site in enumerate(structure):
-        if site.specie.symbol in {"Si", "Al"}:
-            indices.append(i)
-    return indices
+    return [
+        i
+        for i, site in enumerate(structure)
+        if site.specie.symbol in {"Si", "Al"}
+    ]
 
 
 def _o_indices(structure: Structure) -> List[int]:
-    indices = []
-    for i, site in enumerate(structure):
-        if site.specie.symbol == "O":
-            indices.append(i)
-    return indices
+    return [
+        i
+        for i, site in enumerate(structure)
+        if site.specie.symbol == "O"
+    ]
 
 
 def validate_framework_elements(structure: Structure) -> None:
@@ -450,9 +453,7 @@ def validate_framework_elements(structure: Structure) -> None:
 
     Na や H などの非骨格元素が含まれていてもよい。
     """
-    elements = set()
-    for site in structure:
-        elements.add(site.specie.symbol)
+    elements = {site.specie.symbol for site in structure}
 
     if "O" not in elements:
         raise ValueError("構造中に O がありません。")
@@ -473,10 +474,7 @@ def _distance_and_image(
         frac_i,
         frac_j,
     )
-    image_components = []
-    for x in np.asarray(image, dtype=int):
-        image_components.append(int(x))
-    image_tuple = tuple(image_components)
+    image_tuple = tuple(int(x) for x in np.asarray(image, dtype=int))
     return float(distance), image_tuple
 
 
@@ -588,14 +586,8 @@ def coordination_distributions(
     t4_count = si_counts.get(4, 0) + al_counts.get(4, 0)
     o2_count = o_counts.get(2, 0)
 
-    if total_t:
-        t4_fraction = t4_count / total_t
-    else:
-        t4_fraction = 0.0
-    if total_o:
-        bridging_o_fraction = o2_count / total_o
-    else:
-        bridging_o_fraction = 0.0
+    t4_fraction = t4_count / total_t if total_t else 0.0
+    bridging_o_fraction = o2_count / total_o if total_o else 0.0
 
     return {
         "si_o_coordination": dict(sorted(si_counts.items())),
@@ -697,10 +689,7 @@ def angle_statistics(
     al_o_al: List[float] = []
 
     for t_index, neighbors in t_to_o.items():
-        if _symbol(structure, t_index) == "Si":
-            target = o_si_o
-        else:
-            target = o_al_o
+        target = o_si_o if _symbol(structure, t_index) == "Si" else o_al_o
 
         for (o_i, image_i), (o_j, image_j) in combinations(neighbors, 2):
             vector_i = _vector_to_image(structure, t_index, o_i, image_i)
@@ -803,10 +792,9 @@ def periodic_network_statistics(
                 else:
                     residual = proposed - offsets[v]
                     if np.any(residual != 0):
-                        translation = []
-                        for x in residual:
-                            translation.append(int(x))
-                        cycle_translations.append(tuple(translation))
+                        cycle_translations.append(
+                            tuple(int(x) for x in residual)
+                        )
 
         dimension = _integer_rank(cycle_translations)
         components.append(
@@ -821,16 +809,17 @@ def periodic_network_statistics(
     components.sort(key=lambda item: int(item["size"]), reverse=True)
 
     total_framework = len(framework_nodes)
-    if components:
-        largest_size = int(components[0]["size"])
-        largest_dimension = int(components[0]["periodic_dimension"])
-    else:
-        largest_size = 0
-        largest_dimension = 0
-    if total_framework:
-        largest_fraction = largest_size / total_framework
-    else:
-        largest_fraction = 0.0
+    largest_size = int(components[0]["size"]) if components else 0
+    largest_fraction = (
+        largest_size / total_framework
+        if total_framework
+        else 0.0
+    )
+    largest_dimension = (
+        int(components[0]["periodic_dimension"])
+        if components
+        else 0
+    )
 
     return {
         "component_count": len(components),
@@ -853,15 +842,13 @@ def build_tt_graph(
         IZA の strict primitive-ring / vertex-symbol 解析とは異なる。
     """
     _, o_to_t = _to_neighbor_maps(edges)
-    graph: Dict[int, Set[int]] = {}
-    for t_index in _t_indices(structure):
-        graph[t_index] = set()
+    graph: Dict[int, Set[int]] = {
+        index: set()
+        for index in _t_indices(structure)
+    }
 
     for neighbors in o_to_t.values():
-        neighbor_indices = set()
-        for t_index, _ in neighbors:
-            neighbor_indices.add(t_index)
-        t_indices = sorted(neighbor_indices)
+        t_indices = sorted({index for index, _ in neighbors})
         for t_i, t_j in combinations(t_indices, 2):
             if t_i == t_j:
                 continue
@@ -928,12 +915,14 @@ def shortest_ring_statistics(
     graph = build_tt_graph(structure, edges)
     unique_rings: Set[Tuple[int, ...]] = set()
 
-    undirected_edges = []
-    for u, neighbors in graph.items():
-        for v in neighbors:
-            if u < v:
-                undirected_edges.append((u, v))
-    undirected_edges.sort()
+    undirected_edges = sorted(
+        {
+            tuple(sorted((u, v)))
+            for u, neighbors in graph.items()
+            for v in neighbors
+            if u != v
+        }
+    )
 
     for u, v in undirected_edges:
         path = _shortest_path_without_edge(
@@ -952,9 +941,7 @@ def shortest_ring_statistics(
             if len(ring_nodes) == ring_size:
                 unique_rings.add(ring_nodes)
 
-    counts: Counter[int] = Counter()
-    for ring in unique_rings:
-        counts[len(ring)] += 1
+    counts: Counter[int] = Counter(len(ring) for ring in unique_rings)
 
     return {
         "max_ring_size": max_ring_size,
@@ -977,10 +964,7 @@ def loewenstein_statistics(
     si_o_si_pairs = 0
 
     for neighbors in o_to_t.values():
-        neighbor_indices = set()
-        for index, _ in neighbors:
-            neighbor_indices.add(index)
-        unique_t = sorted(neighbor_indices)
+        unique_t = sorted({index for index, _ in neighbors})
 
         for t_i, t_j in combinations(unique_t, 2):
             total_pairs += 1
@@ -993,10 +977,7 @@ def loewenstein_statistics(
             elif pair == ("Si", "Si"):
                 si_o_si_pairs += 1
 
-    if total_pairs:
-        fraction = al_o_al_pairs / total_pairs
-    else:
-        fraction = 0.0
+    fraction = al_o_al_pairs / total_pairs if total_pairs else 0.0
 
     return {
         "total_t_o_t_pairs": total_pairs,
@@ -1032,11 +1013,12 @@ def evaluate_zeolite_like(
         "largest_component_fraction": (
             largest_fraction >= criteria.min_largest_component_fraction
         ),
+        "periodic_network": (
+            periodic_dimension == 3
+            if criteria.require_3d_periodic_network
+            else True
+        ),
     }
-    if criteria.require_3d_periodic_network:
-        checks["periodic_network"] = periodic_dimension == 3
-    else:
-        checks["periodic_network"] = True
 
     return {
         "is_zeolite_like": all(checks.values()),

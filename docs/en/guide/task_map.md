@@ -1,21 +1,13 @@
 # Manual by Task
 
-To compare measured and calculated S(Q), start with the [first run](../tutorial/first_run.md).
-Use the results to [choose between changing settings and continuing the search](workflow.md).
-If you already have output files, go to [result analysis](../tutorial/analysis.md).
-
-RMC_UTIL is a Python library for preparing inputs, launching RMC_POT and reading
-and analyzing its results. Obtain the RMC_POT engine separately. For background
-and specifications, see [input files](input.md), [output files](output.md) and
-[RMC and RMC_POT](overview.md). Use the table below to integrate the library
-into your own program.
+RMC_UTIL is not the RMC_POT calculation engine itself. It is a Python library for manipulating input files, assisting execution, and reading and analyzing output data. This page maps practical tasks to the relevant classes and documentation. For RMC_POT input specifications, see [Input Files](input.md); for output types, see [Output Files](output.md); and for theoretical background, see [RMC and RMC_POT](overview.md).
 
 ## Mapping Tasks to Modules
 
 | Task | Main modules | Documentation and API |
 | --- | --- | --- |
 | Place editable scripts | `install` | [Installation API](../api/install.md), [README-Based Manual](readme_manual.md) |
-| Run RMC_POT | `RmcPot`, `runners.run_rmc` | [Planning a run](workflow.md), [RmcPot](../api/rmc_pot.md), [Python example and API](../api/runners_run_rmc.md) |
+| Run RMC_POT | `RmcPot`, `runners.run_rmc` | [RmcPot](../api/rmc_pot.md), [Execution API](../api/runners_run_rmc.md) |
 | Read and write `.dat` files | `RmcPotDat`, `RmcPotDatFixed`, `RmcPotDatFree` | [Common API](../api/rmc_pot_dat.md), [Fixed Format](../api/rmc_pot_dat_fixed.md), [Free Format](../api/rmc_pot_dat_free.md) |
 | Manipulate FNC constraints | `RmcPotDatFnc` | [FNC API](../api/rmc_pot_dat_fnc.md), [Structural Constraints](constraints.md) |
 | Manipulate topology files | `RmcPotDatTop` | [Topology API](../api/rmc_pot_dat_top.md), [Input Files](input.md) |
@@ -28,21 +20,13 @@ into your own program.
 
 ## Preparing Inputs
 
-For a fit, supply the atomic configuration `*.cfg` and experimental data.
-The launcher can generate the calculation parameters `*.dat` from `rmc_init.py`.
-In RMC_POT, the order of atom types in `*.cfg` determines the order of partial correlations; it must therefore agree with the partial-specific cutoffs and scattering coefficients in `*.dat`. Fixed-format and free-format `.dat` files have different syntax. In particular, free-format `#002` and `#003` use different default handling of X-ray scattering coefficients, so changing only the first line does not make them equivalent.
+First prepare the atomic configuration `*.cfg`, the simulation parameters `*.dat`, and the experimental data to be fitted. In RMC_POT, the order of atom types in `*.cfg` determines the order of partial correlations; it must therefore agree with the partial-specific cutoffs and scattering coefficients in `*.dat`. Fixed-format and free-format `.dat` files have different syntax. In particular, free-format `#002` and `#003` use different default handling of X-ray scattering coefficients, so changing only the first line does not make them equivalent.
 
 FNC is relevant when molecular connectivity must be preserved, while `*.top` is relevant to topology-based interactions. These input files serve different purposes; structural constraints must not be conflated with potentials. See [RMC_POT Input Files Explained](../reference/rmcpot_input_explained.md) and [Structural Constraints](constraints.md) for their formats.
 
 ## Running a Calculation
 
-For the [first run](../tutorial/first_run.md), supply the initial zeolite
-configuration and X-ray data, run `python rmc.py` and compare the measured
-and calculated S(Q). The [worked examples](../tutorial/workflow.md) show how
-to compare maximum displacements from the same initial structure and how to
-continue from a final configuration. Experimental residuals and the chosen
-structural constraints enter the evaluation of trial moves. After the run,
-[analyze the results](../tutorial/analysis.md) to evaluate the fit and structure.
+`RmcPot` and `runners.run_rmc` are entry points for locating execution-related functionality. During RMC_POT iterations, trial atomic moves are evaluated against experimental residuals and the specified structural constraints. A successful launch must therefore be distinguished from convergence to a useful structure. For actual arguments and invocation procedures, consult the [RmcPot API](../api/rmc_pot.md) and [Execution API](../api/runners_run_rmc.md).
 
 ## Examining Results
 

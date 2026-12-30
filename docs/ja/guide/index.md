@@ -8,7 +8,6 @@ RMC–DFT 全体の目的と、RMC_POT・VASP・MD の位置づけは [RMC–DFT
 :maxdepth: 2
 
 installation
-compatibility
 software
 architecture
 integrations

@@ -27,15 +27,9 @@ RMC_POT supports the original **fixed format** and a **free format** based on se
 
 The default handling of X-ray scattering coefficients differs between `#002` and `#003`. According to section II.C, `#002` defaults to reading coefficients from files, whereas `#003` defaults to calculating them when chemical symbols are supplied. Check consistency with experimental data when using `READ-COEFFS`.
 
-The `RmcPotDatFree` implementation supports template keywords such as `NDENS`, `CUT-OFF`, `MAX-MOVES`, `R-SPACING`, `RUN-TIME`, `SAVE-TIME`, `TYPE`, `DATAFILE`, `POINT-RANGE`, and `SIGMA`. Choose template values for the sample, atom types and experimental range.
+The `RmcPotDatFree` implementation supports template keywords such as `NDENS`, `CUT-OFF`, `MAX-MOVES`, `R-SPACING`, `RUN-TIME`, `SAVE-TIME`, `TYPE`, `DATAFILE`, `POINT-RANGE`, and `SIGMA`. **Template values are not universal recommendations**; they must be selected for the sample, atom types, and experimental range.
 
-The bundled `rmc_init.py` selects fixed format for a new input. A standalone
-`RmcPotDat` creates a free-format file if no format is specified. Opening an
-existing DAT with `init()` keeps its format and values. Setters supporting
-`auto_write` save immediately by default. With `auto_write=False`, call
-`write()` at the end. Editing FNC distances and reordering experimental columns
-write files separately from the DAT. See {ref}`DAT saving and call order <rmc-dat-save-order>`
-for dataset and constraint indices and the order of operations.
+Python setters save immediately with the default `auto_write=True`. Use `auto_write=False` to save at the end. See {ref}`DAT saving and call order <rmc-dat-save-order>` for experiment and constraint indices and potential transitions.
 
 (noper)=
 ## NOPER
@@ -109,13 +103,7 @@ RECENTRE-SPHERE = 0
 | Thread count | Line 25 | Line 33 |
 | Radius and centering | Line 26 | Line 34 |
 
-The line numbers depend on the dataset and constraint counts. Item 83 in the
-manual identifies the radius field. The bundled `rmc.py` also accepts zero
-datasets. In `rmc_init.py`, open an existing zero-dataset input or remove the
-single XRD record from a new template with `set_data_flags([0, 0, 0, 0])`.
-With no datasets, `RmcPot` skips the experimental file check. With the bundled
-`auto_converge=False`, the runner returns after a successful run without
-testing convergence against experimental χ² values.
+Changing experiment or constraint records can move these lines. Item 83 in the manual identifies the radius record. The current Python launcher requires an experimental file, so run the RMC_POT executable directly with the fixed-format zero-dataset example.
 
 **Python setup.** Add these calls to the standard fresh template workflow along with the species, cutoffs, moves, and experimental settings for the sample. Prepare `sample.cfg` as an atomic CFG v3 file.
 
@@ -131,12 +119,7 @@ dat.set_sphere_radius(25.0, recentre=False, auto_write=False)
 dat.write()
 ```
 
-`set_sphere_radius()` writes the radius and matching density. Use
-`set_density_from_sphere_radius()` to update only the density. Automatic
-radius placement in fixed format supports the zero-dataset and standard
-one-XRD layouts without extra constraint records. For the two layouts above,
-`set_initial_bin_shift()` and `set_xmax_used()` locate lines 16 and 17 or
-24 and 25, respectively, using the dataset counts.
+`set_sphere_radius()` writes the radius and matching density. Use `set_density_from_sphere_radius()` to update the density alone. Fixed-format radius placement supports the zero-dataset and standard one-XRD layouts without additional constraint records. When editing the official zero-dataset input, use its physical lines for bin shift and xmax. The existing fixed-format setters for these two fields address lines 24 and 25.
 
 Leave FNC, bonded and nonbonded potentials, and AENET disabled for a non-periodic calculation. Leave the AENET call commented out in the bundled `rmc_init.py`. The current Python API does not check non-periodic settings against an existing periodic DAT or verify the executable's build options. Prepare a fresh non-periodic DAT when switching from periodic input. See sections I.R, II.C, III.A.3, and Appendix 1 of the manual.
 
