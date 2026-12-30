@@ -63,12 +63,12 @@ RMC-DFT 用
 
 ### モジュール関数 `next_log_dir_name()`
 
-- 定義位置：13 行
+- 定義位置：11 行
 - 説明：指定した種別のログディレクトリ（log<整数>_<stage>）から「次に使う」ログ名を決める。単独 RMC では stage を `rmc` とする。
 
 ### モジュール関数 `find_next_log_index()`
 
-- 定義位置：96 行
+- 定義位置：94 行
 - 説明：RMC-DFT 用
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -81,7 +81,7 @@ RMC-DFT 用
 | `stage` | `str` |
 | `log_index_width` | `Optional[int]` |
 
-戻り値の型注釈: `str`。定義位置: `find_next_log_index.py:13`。
+戻り値の型注釈: `str`。定義位置: `find_next_log_index(20261116-081327).py:11`。
 
 ### `find_next_log_index`
 
@@ -90,5 +90,5 @@ RMC-DFT 用
 | `prefix` | `str` |
 | `max_loop` | `int` |
 
-戻り値の型注釈: `Tuple[int, int]`。定義位置: `find_next_log_index.py:96`。
+戻り値の型注釈: `Tuple[int, int]`。定義位置: `find_next_log_index(20261116-081327).py:94`。
 

@@ -3,8 +3,6 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-
 # ppcf_reader.py
 # PPCF (g_ij(r))
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
@@ -32,10 +30,7 @@ class RmcPotPpcf:
         if cfg_name is None:
             cfg_name = config.cfg_name
 
-        if logger:
-            self._logger = logger
-        else:
-            self._logger = XLogger(logger_name="RmcPotFit")
+        self._logger = logger or XLogger(logger_name="RmcPotFit")
         self._cfg_name = cfg_name
         self.filename: str = f"{cfg_name}.ppcf"
 
@@ -66,10 +61,7 @@ class RmcPotPpcf:
                     if len(parts) != expected_columns:
                         continue
                     r_value = float(parts[0])
-                    gij_values_items = []
-                    for v in parts[1:]:
-                        gij_values_items.append(float(v))
-                    gij_values = tuple(gij_values_items)
+                    gij_values = tuple(float(v) for v in parts[1:])
                     r_list.append(r_value)
                     gij_list.append(gij_values)
 

@@ -38,7 +38,7 @@ neighbour information raises `ValueError`.
 
 ## `load_zeolite_rmc_config_from_init(path: str | Path) -> ZeoliteRmcConfig`
 
-Defined at line 261.
+Defined at line 258.
 
 Parse active `set_element_info()` and `set_coord_constraint()` calls in
 `rmc_init*.py` with the Python syntax tree. This reads literal settings without
@@ -46,14 +46,14 @@ running the script or its side effects.
 
 ## `rmc_config_to_cutoffs(config: ZeoliteRmcConfig) -> ZeoliteCutoffs`
 
-Defined at line 335.
+Defined at line 329.
 
 Return `ZeoliteCutoffs` with the Si–O and Al–O ranges from the RMC coordination
 constraints.
 
 ## `find_rmc_parameter_source(directory: str | Path='.') -> Optional[Path]`
 
-Defined at line 348.
+Defined at line 342.
 
 Prefer `aaa.dat`, then the first remaining DAT in filename order, then
 `rmc_init.py` and finally other `rmc_init*.py` files. Return `None` if no source
@@ -61,62 +61,62 @@ is available.
 
 ## `load_zeolite_rmc_config(source: str | Path) -> ZeoliteRmcConfig`
 
-Defined at line 381.
+Defined at line 375.
 
 Select the DAT reader or Python syntax-tree reader by filename extension.
 
 ## Class `ZeoliteCriteria`
 
-Defined at line 400.
+Defined at line 394.
 
 These thresholds screen intermediate RMC structures. Inspect the continuous
 measures alongside the classification. The thresholds have no official IZA status.
 
 ## Class `PeriodicEdge`
 
-Defined at line 418.
+Defined at line 412.
 
 An undirected edge in a periodic graph. The integer lattice vector `shift` locates
 the image of `node_v` relative to the cell of `node_u`.
 
 ## `validate_framework_elements(structure: Structure) -> None`
 
-Defined at line 457.
+Defined at line 451.
 
 Raise `ValueError` unless the structure contains oxygen and at least one of Si or
 Al. Extra species such as Na and H are allowed.
 
 ## `build_to_bonds(structure: Structure, cutoffs: ZeoliteCutoffs=ZeoliteCutoffs()) -> List[PeriodicEdge]`
 
-Defined at line 492.
+Defined at line 481.
 
 Apply the distance cutoffs and return periodic edges with T (Si or Al) as `node_u`
 and oxygen as `node_v`.
 
 ## `coordination_distributions(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[str, object]`
 
-Defined at line 552.
+Defined at line 541.
 
 Count O neighbours for each Si and Al and T neighbours for each O. Return the
 coordination distributions.
 
 ## `bond_length_statistics(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[str, object]`
 
-Defined at line 668.
+Defined at line 651.
 
 Summarize Si–O and Al–O distances separately in Å, using the periodic images
 specified by the edges.
 
 ## `angle_statistics(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[str, object]`
 
-Defined at line 695.
+Defined at line 678.
 
 Calculate the distributions of O–T–O angles within tetrahedra and T–O–T angles
 across oxygen bridges, in degrees.
 
 ## `periodic_network_statistics(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[str, object]`
 
-Defined at line 772.
+Defined at line 752.
 
 Find connected components of the T–O framework. For each spanning tree, edges
 outside the tree give lattice translations. Rank three indicates connectivity in
@@ -124,7 +124,7 @@ three independent lattice directions.
 
 ## `build_tt_graph(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[int, Set[int]]`
 
-Defined at line 860.
+Defined at line 833.
 
 Connect every pair of T atoms sharing an oxygen. The resulting finite quotient
 graph uses atom indices and loses the distinction between periodic images. Ring
@@ -132,7 +132,7 @@ counts on this graph differ from IZA primitive rings and vertex symbols.
 
 ## `shortest_ring_statistics(structure: Structure, edges: Sequence[PeriodicEdge], max_ring_size: int=16) -> Dict[str, object]`
 
-Defined at line 929.
+Defined at line 900.
 
 Remove each T–T edge in turn and search for the shortest alternative path between
 its endpoints. The path and edge form a candidate ring up to `max_ring_size`.
@@ -140,27 +140,27 @@ Rings with the same set of atoms count once.
 
 ## `loewenstein_statistics(structure: Structure, edges: Sequence[PeriodicEdge]) -> Dict[str, object]`
 
-Defined at line 988.
+Defined at line 954.
 
 Return the fraction of T–O–T pairs across bridging oxygens that form Al–O–Al
 links.
 
 ## `framework_density(structure: Structure) -> float`
 
-Defined at line 1031.
+Defined at line 991.
 
 Return the number of framework T atoms per 1,000 Å³.
 
 ## `evaluate_zeolite_like(coordination: Mapping[str, object], network: Mapping[str, object], criteria: ZeoliteCriteria=ZeoliteCriteria()) -> Dict[str, object]`
 
-Defined at line 1037.
+Defined at line 997.
 
 Apply the selected screening thresholds to the coordination and periodic
 connectivity statistics.
 
 ## `analyze_zeolite(structure: Structure, *, cutoffs: ZeoliteCutoffs=ZeoliteCutoffs(), criteria: ZeoliteCriteria=ZeoliteCriteria(), max_ring_size: int=16, calculate_rings: bool=True) -> Dict[str, object]`
 
-Defined at line 1069.
+Defined at line 1030.
 
 Analyze a pymatgen `Structure` and return the results in a dictionary. `cutoffs`
 define bonds and `criteria` govern screening. Set `calculate_rings=False` to skip

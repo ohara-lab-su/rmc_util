@@ -33,8 +33,8 @@ Args:
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | `resolve_plot_cfg_name()` | 91 | 作図する計算名を選ぶ。 |
-| `__init__()` | 137 | Args: |
-| `load_yaml()` | 156 | ソース内に説明なし |
+| `__init__()` | 135 | Args: |
+| `load_yaml()` | 154 | ソース内に説明なし |
 
 ## ソースコードに基づく引数・戻り値一覧
 
@@ -47,7 +47,7 @@ Args:
 | `yaml_path` | `Optional[str]` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `指定なし`。定義位置: `config.py:137`。
+戻り値の型注釈: `指定なし`。定義位置: `config.py:132`。
 
 ### `Config.load_yaml`
 
@@ -56,5 +56,5 @@ Args:
 | `cls` | `指定なし` |
 | `yaml_path` | `指定なし` |
 
-戻り値の型注釈: `指定なし`。定義位置: `config.py:156`。
+戻り値の型注釈: `指定なし`。定義位置: `config.py:151`。
 

@@ -325,33 +325,33 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 43 | 既存の FNC ファイルを読み込むか、新規編集を準備する。 |
-| `path()` | 98 | 現在の FNC の入出力パスを取得する。 |
-| `initialize()` | 106 | 制約を持たない原子表から編集を開始する。 |
-| `load()` | 138 | 既存ファイルを読み込む。 |
-| `write()` | 225 | 現在の内部状態をファイルへ書き出す。 |
-| `set_title()` | 288 | FNC ファイルの先頭行を設定する。 |
-| `get_title()` | 298 | FNC のタイトルを取得する。 |
-| `get_atom_count()` | 306 | FNC に設定された総原子数を取得する。 |
-| `set_distance_range()` | 314 | 1 種類の制約タイプに距離範囲を設定する。 |
-| `set_distance_ranges()` | 346 | 距離範囲表全体を置き換える。 |
-| `get_distance_ranges()` | 383 | 制約タイプごとの距離範囲を取得する。 |
-| `set_atom_neighbours()` | 391 | 指定原子の近接リストを置き換える。 |
-| `get_atom_neighbours()` | 425 | 指定原子の近接リストを取得する。 |
-| `add_neighbour()` | 440 | 指定原子の近接リストに相手原子を追加する。 |
-| `add_pair()` | 475 | 原子対を両方向に登録する。 |
-| `add_pairs()` | 502 | 複数の原子対を両方向に登録する。 |
-| `remove_pair()` | 524 | 指定した原子対の近接登録を削除する。 |
-| `clear_atom_neighbours()` | 558 | 指定原子の近接リストを空にする。 |
-| `add_template_instance()` | 587 | 分子 1 個分の制約を CFG の原子番号に展開する。 |
-| `add_template_instances()` | 615 | 同じ分子内制約を複数の分子に展開する。 |
-| `add_group_complete_graph()` | 637 | 指定された原子グループの全組合せに同じ距離制約を加える。 |
-| `validate()` | 665 | 現在の設定内容を検証する。 |
-| `as_pairs()` | 701 | 登録済みの近接関係を原子対のリストとして取得する。 |
+| `__init__()` | 42 | 既存の FNC ファイルを読み込むか、新規編集を準備する。 |
+| `path()` | 94 | 現在の FNC の入出力パスを取得する。 |
+| `initialize()` | 102 | 制約を持たない原子表から編集を開始する。 |
+| `load()` | 131 | 既存ファイルを読み込む。 |
+| `write()` | 208 | 現在の内部状態をファイルへ書き出す。 |
+| `set_title()` | 257 | FNC ファイルの先頭行を設定する。 |
+| `get_title()` | 267 | FNC のタイトルを取得する。 |
+| `get_atom_count()` | 275 | FNC に設定された総原子数を取得する。 |
+| `set_distance_range()` | 283 | 1 種類の制約タイプに距離範囲を設定する。 |
+| `set_distance_ranges()` | 315 | 距離範囲表全体を置き換える。 |
+| `get_distance_ranges()` | 349 | 制約タイプごとの距離範囲を取得する。 |
+| `set_atom_neighbours()` | 357 | 指定原子の近接リストを置き換える。 |
+| `get_atom_neighbours()` | 388 | 指定原子の近接リストを取得する。 |
+| `add_neighbour()` | 403 | 指定原子の近接リストに相手原子を追加する。 |
+| `add_pair()` | 438 | 原子対を両方向に登録する。 |
+| `add_pairs()` | 465 | 複数の原子対を両方向に登録する。 |
+| `remove_pair()` | 487 | 指定した原子対の近接登録を削除する。 |
+| `clear_atom_neighbours()` | 513 | 指定原子の近接リストを空にする。 |
+| `add_template_instance()` | 541 | 分子 1 個分の制約を CFG の原子番号に展開する。 |
+| `add_template_instances()` | 569 | 同じ分子内制約を複数の分子に展開する。 |
+| `add_group_complete_graph()` | 591 | 指定された原子グループの全組合せに同じ距離制約を加える。 |
+| `validate()` | 617 | 現在の設定内容を検証する。 |
+| `as_pairs()` | 653 | 登録済みの近接関係を原子対のリストとして取得する。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：812 行
+- 定義位置：757 行
 - 説明：SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -367,7 +367,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `auto_write` | `bool` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:43`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:39`。
 
 ### `RmcPotDatFnc.path`
 
@@ -375,7 +375,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Path`。定義位置: `rmc_pot_dat_fnc.py:98`。
+戻り値の型注釈: `Path`。定義位置: `rmc_pot_dat_fnc(10).py:84`。
 
 ### `RmcPotDatFnc.initialize`
 
@@ -386,7 +386,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `title` | `Optional[str]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:106`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:92`。
 
 ### `RmcPotDatFnc.load`
 
@@ -394,7 +394,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:138`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:116`。
 
 ### `RmcPotDatFnc.write`
 
@@ -403,7 +403,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `self` | `指定なし` |
 | `out_name` | `Optional[str]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:225`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:186`。
 
 ### `RmcPotDatFnc.set_title`
 
@@ -413,7 +413,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `title` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:288`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:228`。
 
 ### `RmcPotDatFnc.get_title`
 
@@ -421,7 +421,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_fnc.py:298`。
+戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_fnc(10).py:238`。
 
 ### `RmcPotDatFnc.get_atom_count`
 
@@ -429,7 +429,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_fnc.py:306`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_fnc(10).py:246`。
 
 ### `RmcPotDatFnc.set_distance_range`
 
@@ -441,7 +441,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `rmax` | `float` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:314`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:254`。
 
 ### `RmcPotDatFnc.set_distance_ranges`
 
@@ -451,7 +451,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `ranges` | `Union[Mapping[int, Tuple[float, float]], Sequence[Tuple[float, float]]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:346`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:282`。
 
 ### `RmcPotDatFnc.get_distance_ranges`
 
@@ -459,7 +459,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Dict[int, Tuple[float, float]]`。定義位置: `rmc_pot_dat_fnc.py:383`。
+戻り値の型注釈: `Dict[int, Tuple[float, float]]`。定義位置: `rmc_pot_dat_fnc(10).py:309`。
 
 ### `RmcPotDatFnc.set_atom_neighbours`
 
@@ -470,7 +470,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `neighbours` | `Iterable[Union[FncNeighbour, Tuple[int, int]]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:391`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:317`。
 
 ### `RmcPotDatFnc.get_atom_neighbours`
 
@@ -479,7 +479,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `self` | `指定なし` |
 | `atom_index` | `int` |
 
-戻り値の型注釈: `List[FncNeighbour]`。定義位置: `rmc_pot_dat_fnc.py:425`。
+戻り値の型注釈: `List[FncNeighbour]`。定義位置: `rmc_pot_dat_fnc(10).py:341`。
 
 ### `RmcPotDatFnc.add_neighbour`
 
@@ -492,7 +492,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `reciprocal` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:440`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:353`。
 
 ### `RmcPotDatFnc.add_pair`
 
@@ -504,7 +504,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `constraint_type` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:475`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:381`。
 
 ### `RmcPotDatFnc.add_pairs`
 
@@ -514,7 +514,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `pairs` | `Iterable[Tuple[int, int, int]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:502`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:405`。
 
 ### `RmcPotDatFnc.remove_pair`
 
@@ -526,7 +526,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `reciprocal` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:524`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:421`。
 
 ### `RmcPotDatFnc.clear_atom_neighbours`
 
@@ -537,7 +537,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `reciprocal` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:558`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:444`。
 
 ### `RmcPotDatFnc.add_template_instance`
 
@@ -548,7 +548,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `local_to_rmc` | `Mapping[int, int]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:587`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:469`。
 
 ### `RmcPotDatFnc.add_template_instances`
 
@@ -559,7 +559,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `instances` | `Iterable[Mapping[int, int]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:615`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:488`。
 
 ### `RmcPotDatFnc.add_group_complete_graph`
 
@@ -570,7 +570,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `constraint_type` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:637`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:507`。
 
 ### `RmcPotDatFnc.validate`
 
@@ -579,7 +579,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `self` | `指定なし` |
 | `require_reciprocal` | `bool` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:665`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:521`。
 
 ### `RmcPotDatFnc.as_pairs`
 
@@ -588,7 +588,7 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 | `self` | `指定なし` |
 | `unique` | `bool` |
 
-戻り値の型注釈: `List[Tuple[int, int, int]]`。定義位置: `rmc_pot_dat_fnc.py:701`。
+戻り値の型注釈: `List[Tuple[int, int, int]]`。定義位置: `rmc_pot_dat_fnc(10).py:550`。
 
 ### `main`
 
@@ -596,5 +596,5 @@ SiO2 の小さな例を用いて ``sample.fnc`` を生成する。
 |---|---|
 | （なし） | — |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc.py:812`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_fnc(10).py:644`。
 

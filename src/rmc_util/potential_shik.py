@@ -104,10 +104,9 @@ class ShikPotential:
                 raise ValueError(f"{element} の原子数には正の整数を指定してください。")
 
         charges = dict(self._CATION_CHARGES)
-        cation_charge_items = []
-        for element_entry, charge in charges.items():
-            cation_charge_items.append(atom_counts[element_entry] * charge)
-        cation_charge = sum(cation_charge_items)
+        cation_charge = sum(
+            atom_counts[element] * charge for element, charge in charges.items()
+        )
         charges["O"] = -cation_charge / atom_counts["O"]
         self._charges = charges
 

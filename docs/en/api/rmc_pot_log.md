@@ -145,25 +145,25 @@ Args:
 
 | Method | Definition line | Description (first line of docstring) |
 |---|---:|---|
-| `__init__()` | 23 | When a config instance is supplied, cfg_name is not required. |
-| `load_log()` | 79 | Read the log file if it exists and |
-| `set_cfg_name()` | 114 | — |
-| `get_cfg_name()` | 124 | — |
-| `is_finished()` | 536 | Determine whether the final RMC section of the log completed successfully. |
-| `get_num_rmc_block()` | 567 | Return the number of RMC sections (start blocks) in the log. |
-| `get_num_rmc_loop()` | 575 | Count the loops in an RMC block. |
-| `get_generated()` | 599 | — |
-| `get_tried()` | 609 | — |
-| `get_accepted()` | 619 | — |
-| `get_chi2_tot()` | 629 | The name uses tot to align with Hst terminology (formerly global). |
-| `get_chi2_dataset()` | 651 | dataset refers to an individual dataset rather than the global value. |
-| `get_rw()` | 672 | — |
-| `get_tried_per_generated()` | 678 | — |
-| `get_accepted_per_tried()` | 692 | — |
-| `clear()` | 710 | Remove RMC_POT output files. |
-| `remove_file()` | 755 | Remove the specified file from the current working directory. |
-| `collect_result()` | 774 | — |
-| `backup_result()` | 777 | Copy RMC log files to the specified directory. |
+| `__init__()` | 21 | When a config instance is supplied, cfg_name is not required. |
+| `load_log()` | 65 | Read the log file if it exists and |
+| `set_cfg_name()` | 99 | — |
+| `get_cfg_name()` | 109 | — |
+| `is_finished()` | 521 | Determine whether the final RMC section of the log completed successfully. |
+| `get_num_rmc_block()` | 552 | Return the number of RMC sections (start blocks) in the log. |
+| `get_num_rmc_loop()` | 560 | Count the loops in an RMC block. |
+| `get_generated()` | 584 | — |
+| `get_tried()` | 594 | — |
+| `get_accepted()` | 604 | — |
+| `get_chi2_tot()` | 614 | The name uses tot to align with Hst terminology (formerly global). |
+| `get_chi2_dataset()` | 636 | dataset refers to an individual dataset rather than the global value. |
+| `get_rw()` | 657 | — |
+| `get_tried_per_generated()` | 663 | — |
+| `get_accepted_per_tried()` | 677 | — |
+| `clear()` | 695 | Remove RMC_POT output files. |
+| `remove_file()` | 740 | Remove the specified file from the current working directory. |
+| `collect_result()` | 759 | — |
+| `backup_result()` | 762 | Copy RMC log files to the specified directory. |
 
 ## Argument and return type annotations
 
@@ -177,7 +177,7 @@ Args:
 | `cfg_name` | `Optional[str]` |
 | `log_filename` | `Optional[str]` |
 
-Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:23`。
+Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:21`。
 
 ### `RmcPotLog.load_log`
 
@@ -186,7 +186,7 @@ Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:23`。
 | `self` | `Not annotated` |
 | `log_filename` | `str` |
 
-Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:79`。
+Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:65`。
 
 ### `RmcPotLog.set_cfg_name`
 
@@ -195,7 +195,7 @@ Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:79`。
 | `self` | `Not annotated` |
 | `cfg_name` | `str` |
 
-Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:114`。
+Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:99`。
 
 ### `RmcPotLog.get_cfg_name`
 
@@ -203,7 +203,7 @@ Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:114`�
 |---|---|
 | `self` | `Not annotated` |
 
-Return type annotation: `str`。Defined at: `src/rmc_util/rmc_pot_log.py:124`。
+Return type annotation: `str`。Defined at: `src/rmc_util/rmc_pot_log.py:109`。
 
 ### `RmcPotLog.is_finished`
 
@@ -211,7 +211,7 @@ Return type annotation: `str`。Defined at: `src/rmc_util/rmc_pot_log.py:124`。
 |---|---|
 | `self` | `Not annotated` |
 
-Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:536`。
+Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:521`。
 
 ### `RmcPotLog.get_num_rmc_block`
 
@@ -219,7 +219,7 @@ Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:536`�
 |---|---|
 | `self` | `Not annotated` |
 
-Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:567`。
+Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:552`。
 
 ### `RmcPotLog.get_num_rmc_loop`
 
@@ -228,7 +228,7 @@ Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:567`。
 | `self` | `Not annotated` |
 | `block_index` | `int` |
 
-Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:575`。
+Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:560`。
 
 ### `RmcPotLog.get_generated`
 
@@ -238,7 +238,7 @@ Return type annotation: `int`。Defined at: `src/rmc_util/rmc_pot_log.py:575`。
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:599`。
+Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:584`。
 
 ### `RmcPotLog.get_tried`
 
@@ -248,7 +248,7 @@ Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:609`。
+Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:594`。
 
 ### `RmcPotLog.get_accepted`
 
@@ -258,7 +258,7 @@ Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:619`。
+Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.py:604`。
 
 ### `RmcPotLog.get_chi2_tot`
 
@@ -268,7 +268,7 @@ Return type annotation: `Optional[int]`。Defined at: `src/rmc_util/rmc_pot_log.
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:629`。
+Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:614`。
 
 ### `RmcPotLog.get_chi2_dataset`
 
@@ -278,7 +278,7 @@ Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_lo
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:651`。
+Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:636`。
 
 ### `RmcPotLog.get_rw`
 
@@ -288,7 +288,7 @@ Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_lo
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:672`。
+Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:657`。
 
 ### `RmcPotLog.get_tried_per_generated`
 
@@ -298,7 +298,7 @@ Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_lo
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:678`。
+Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:663`。
 
 ### `RmcPotLog.get_accepted_per_tried`
 
@@ -308,7 +308,7 @@ Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_lo
 | `block` | `int` |
 | `loop` | `int` |
 
-Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:692`。
+Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_log.py:677`。
 
 ### `RmcPotLog.clear`
 
@@ -317,7 +317,7 @@ Return type annotation: `Optional[float]`。Defined at: `src/rmc_util/rmc_pot_lo
 | `self` | `Not annotated` |
 | `cfg_name` | `str` |
 
-Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:710`。
+Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:695`。
 
 ### `RmcPotLog.remove_file`
 
@@ -326,7 +326,7 @@ Return type annotation: `None`。Defined at: `src/rmc_util/rmc_pot_log.py:710`�
 | `self` | `Not annotated` |
 | `filename` | `str` |
 
-Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:755`。
+Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:740`。
 
 ### `RmcPotLog.collect_result`
 
@@ -334,7 +334,7 @@ Return type annotation: `bool`。Defined at: `src/rmc_util/rmc_pot_log.py:755`�
 |---|---|
 | `self` | `Not annotated` |
 
-Return type annotation: `Not annotated`。Defined at: `src/rmc_util/rmc_pot_log.py:774`。
+Return type annotation: `Not annotated`。Defined at: `src/rmc_util/rmc_pot_log.py:759`。
 
 ### `RmcPotLog.backup_result`
 
@@ -344,5 +344,5 @@ Return type annotation: `Not annotated`。Defined at: `src/rmc_util/rmc_pot_log.
 | `log_dir` | `Optional[str]` |
 | `cfg_name` | `Optional[str]` |
 
-Return type annotation: `Not annotated`。Defined at: `src/rmc_util/rmc_pot_log.py:777`。
+Return type annotation: `Not annotated`。Defined at: `src/rmc_util/rmc_pot_log.py:762`。
 

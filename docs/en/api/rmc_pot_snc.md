@@ -49,10 +49,10 @@ Raises:
 
 | Method | Definition line | Description (start of docstring) |
 |---|---:|---|
-| `__init__()` | 19 | Reads \`\`*.snc\`\`. |
-| `load()` | 29 | Reloads the file and stores constraint information and coordination numbers for each central atom. |
-| `get_qn_counts()` | 71 | Returns the Qn distribution of central atoms recorded in the specified constraint block. |
-| `get_common_qn_counts()` | 88 | Checks that all constraints contain the same coordination-number sequence and returns the distribution. |
+| `__init__()` | 17 | Reads \`\`*.snc\`\`. |
+| `load()` | 27 | Reloads the file and stores constraint information and coordination numbers for each central atom. |
+| `get_qn_counts()` | 69 | Returns the Qn distribution of central atoms recorded in the specified constraint block. |
+| `get_common_qn_counts()` | 82 | Checks that all constraints contain the same coordination-number sequence and returns the distribution. |
 
 ## Argument and Return-Type List Based on Source Code
 
@@ -64,7 +64,7 @@ Raises:
 | `self` | `Not specified` |
 | `path` | `str` |
 
-Return type annotation: `None`. Definition: `rmc_pot_snc.py:19`.
+Return type annotation: `None`. Definition: `rmc_pot_snc.py:17`.
 
 ### `RmcPotSnc.load`
 
@@ -72,7 +72,7 @@ Return type annotation: `None`. Definition: `rmc_pot_snc.py:19`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `None`. Definition: `rmc_pot_snc.py:29`.
+Return type annotation: `None`. Definition: `rmc_pot_snc.py:27`.
 
 ### `RmcPotSnc.get_qn_counts`
 
@@ -81,7 +81,7 @@ Return type annotation: `None`. Definition: `rmc_pot_snc.py:29`.
 | `self` | `Not specified` |
 | `constraint_index` | `int` |
 
-Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:71`.
+Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:69`.
 
 ### `RmcPotSnc.get_common_qn_counts`
 
@@ -89,4 +89,4 @@ Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:71`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:88`.
+Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:82`.

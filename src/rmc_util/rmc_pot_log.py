@@ -7,8 +7,6 @@ K.KOBAYASHI
 情報を引っ張り出す
 """
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-
 import os
 import shutil
 
@@ -38,21 +36,9 @@ class RmcPotLog:
             log_filename (str): jobファイル中にRMCのログを垂れ流した時はそれを書く
                                 この指定がない時は cfg_name.log がログファイルとなる
         """
-        self._logger: Optional[XLogger]
-        if logger:
-            self._logger = logger
-        else:
-            self._logger = XLogger()
-        self._config: Optional[Config]
-        if config:
-            self._config = config
-        else:
-            self._config = Config()
-        self._cfg_name: Optional[str]
-        if cfg_name:
-            self._cfg_name = cfg_name
-        else:
-            self._cfg_name = self._config.cfg_name
+        self._logger: Optional[XLogger] = logger or XLogger()
+        self._config: Optional[Config] = config or Config()
+        self._cfg_name: Optional[str] = cfg_name or self._config.cfg_name
 
         # ログファイル名を決定
         # ログファイル名の指定がない時は cfg_name.log をログファイルとする
@@ -85,8 +71,7 @@ class RmcPotLog:
         self._log_lines に保存する。
         (保存される内容はファイル全てなので、ファイルの中身は実はどうでもいい)
         """
-        if not log_filename:
-            log_filename = self._log_filename
+        log_filename = log_filename or self._log_filename
         if not os.path.exists(self._log_filename):
             return
 

@@ -34,12 +34,12 @@ Returns:
 
 ### Module Function `make_vasp_elements_line()`
 
-- Definition location: line 102
+- Definition location: line 92
 - Description: No description in the source code.
 
 ### Module Function `cfg2poscar()`
 
-- Definition location: line 177
+- Definition location: line 166
 - Description: Convert RMCPOT cfg format to POSCAR format.
 
 ## Arguments and Return Values Based on the Source Code
@@ -59,7 +59,7 @@ Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.
 |---|---|
 | `elements` | `List[str]` |
 
-Return type annotation: `str`. Definition location: `cfg2poscar.py:102`.
+Return type annotation: `str`. Definition location: `cfg2poscar.py:92`.
 
 ### `cfg2poscar`
 
@@ -70,7 +70,7 @@ Return type annotation: `str`. Definition location: `cfg2poscar.py:102`.
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-Return type annotation: `bool`. Definition location: `cfg2poscar.py:177`.
+Return type annotation: `bool`. Definition location: `cfg2poscar.py:166`.
 
 (cif2vasp)=
 

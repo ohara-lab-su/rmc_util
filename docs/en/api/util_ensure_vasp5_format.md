@@ -25,7 +25,7 @@ Returns:
 
 ### Module Function `ensure_vasp5_format()`
 
-- Definition location: line 12
+- Definition location: line 10
 - Description: Set element labels on line 6 of a VASP file.
 
 ## Arguments and Return Values Based on the Source Code
@@ -39,4 +39,4 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `bool`. Definition location: `ensure_vasp5_format.py:12`.
+Return type annotation: `bool`. Definition location: `ensure_vasp5_format.py:10`.
