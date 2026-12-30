@@ -384,11 +384,8 @@ def run_rmc_init(
     #     }
     # )
 
-    # 初期化した DAT の形式を使う。v0.2.21 以前は同名のプロパティで返す。
-    if isinstance(type(rmc_dat).is_free_format, property):
-        free_format = rmc_dat.is_free_format
-    else:
-        free_format = rmc_dat.is_free_format()
+    # 初期化した DAT の形式に合わせて設定する。
+    free_format = rmc_dat.is_free_format()
 
     # 自由形式を選んだ場合は、元素記号を CFG の原子型順で指定する。
     if free_format:

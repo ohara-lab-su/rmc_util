@@ -7,6 +7,14 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.4.0 (2026-12-30)
+
+- The distributed `rmc_init.py` calls `RmcPotDat.is_free_format()` to identify
+  the DAT format. This script requires `rmc-util` 0.3.0 or later.
+  The fixed, free and auto-detected cases each matched v0.2.21 byte for byte
+  after creation and after editing, under both immediate and deferred saving.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.0 (2026-12-30)
 
 - Select existing datasets with the same `exp_index` argument in fixed and

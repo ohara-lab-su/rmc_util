@@ -7,6 +7,14 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.4.0 (2026-12-30)
+
+- 配布版の `rmc_init.py` は `RmcPotDat.is_free_format()` を呼んで形式を判定する。
+  このスクリプトを使うには `rmc-util` 0.3.0 以降が必要。
+  固定、自由、自動判定の三通りと二つの保存方式を組み合わせた試験では、
+  DAT の新規作成と再編集の出力が、全6通りで v0.2.21 とバイト単位で一致した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.0 (2026-12-30)
 
 - 固定・自由形式の DAT で、既存の実験系列を同じ `exp_index` で選べるようにした。
