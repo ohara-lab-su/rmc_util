@@ -7,6 +7,21 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.3.4 (2026-12-31)
+
+This patch reverses the changes in v0.3.1 and the development version v0.3.2
+to restore v0.3.0 behavior. It retains the library and bundled scripts
+restored in v0.3.3.
+
+- **Reversal of v0.3.1.** The bundled `rmc_init.py` checks the DAT format using
+  either the `is_free_format()` method or the `is_free_format` property
+  provided by older libraries.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- **Reversal of v0.3.2.** When given only `config`, `RmcPotHst` uses the supplied
+  `config.cfg_name` without reloading `config.yaml` from the working directory.
+  `Config.load_yaml()` treats an empty YAML file as having no settings.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.3 (2026-12-31)
 
 - Restored the library and bundled scripts from v0.3.0. To determine the DAT
