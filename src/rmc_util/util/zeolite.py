@@ -166,10 +166,10 @@ def load_zeolite_rmc_config_from_dat(path: Union[str, Path]) -> ZeoliteRmcConfig
             f"{path}: [ GENERAL ] CHEMICAL-SYMBOLS を取得できません。"
         )
 
-    type_to_element = {}
-    for index, symbol in enumerate(element_info):
-        item_key = index + 1
-        type_to_element[item_key] = symbol
+    type_to_element = {
+        index + 1: symbol
+        for index, symbol in enumerate(element_info)
+    }
 
     ranges: Dict[str, BondRange] = {}
 
@@ -244,10 +244,7 @@ def _active_method_calls(
         ):
             calls.append(node)
 
-    def call_line(call: ast.Call) -> int:
-        return getattr(call, "lineno", 0)
-
-    calls.sort(key=call_line)
+    calls.sort(key=lambda call: getattr(call, "lineno", 0))
     return calls
 
 
@@ -281,14 +278,11 @@ def load_zeolite_rmc_config_from_init(path: Union[str, Path]) -> ZeoliteRmcConfi
     if not element_call.args:
         raise ValueError(f"{path}: set_element_info() の引数を取得できません。")
 
-    element_info_items = []
-    for x in _ast_literal(element_call.args[0]):
-        element_info_items.append(str(x))
-    element_info = tuple(element_info_items)
-    type_to_element = {}
-    for index, symbol in enumerate(element_info):
-        item_key = index + 1
-        type_to_element[item_key] = symbol
+    element_info = tuple(str(x) for x in _ast_literal(element_call.args[0]))
+    type_to_element = {
+        index + 1: symbol
+        for index, symbol in enumerate(element_info)
+    }
 
     ranges: Dict[str, BondRange] = {}
 
@@ -439,19 +433,19 @@ def _symbol(structure: Structure, index: int) -> str:
 
 
 def _t_indices(structure: Structure) -> List[int]:
-    selected_values = []
-    for i, site in enumerate(structure):
-        if site.specie.symbol in {"Si", "Al"}:
-            selected_values.append(i)
-    return selected_values
+    return [
+        i
+        for i, site in enumerate(structure)
+        if site.specie.symbol in {"Si", "Al"}
+    ]
 
 
 def _o_indices(structure: Structure) -> List[int]:
-    selected_values = []
-    for i, site in enumerate(structure):
-        if site.specie.symbol == "O":
-            selected_values.append(i)
-    return selected_values
+    return [
+        i
+        for i, site in enumerate(structure)
+        if site.specie.symbol == "O"
+    ]
 
 
 def validate_framework_elements(structure: Structure) -> None:
@@ -459,9 +453,7 @@ def validate_framework_elements(structure: Structure) -> None:
 
     Na や H などの非骨格元素が含まれていてもよい。
     """
-    elements = set()
-    for site in structure:
-        elements.add(site.specie.symbol)
+    elements = {site.specie.symbol for site in structure}
 
     if "O" not in elements:
         raise ValueError("構造中に O がありません。")
@@ -482,10 +474,7 @@ def _distance_and_image(
         frac_i,
         frac_j,
     )
-    image_tuple_items = []
-    for x in np.asarray(image, dtype=int):
-        image_tuple_items.append(int(x))
-    image_tuple = tuple(image_tuple_items)
+    image_tuple = tuple(int(x) for x in np.asarray(image, dtype=int))
     return float(distance), image_tuple
 
 
@@ -597,14 +586,8 @@ def coordination_distributions(
     t4_count = si_counts.get(4, 0) + al_counts.get(4, 0)
     o2_count = o_counts.get(2, 0)
 
-    if total_t:
-        t4_fraction = t4_count / total_t
-    else:
-        t4_fraction = 0.0
-    if total_o:
-        bridging_o_fraction = o2_count / total_o
-    else:
-        bridging_o_fraction = 0.0
+    t4_fraction = t4_count / total_t if total_t else 0.0
+    bridging_o_fraction = o2_count / total_o if total_o else 0.0
 
     return {
         "si_o_coordination": dict(sorted(si_counts.items())),
@@ -706,10 +689,7 @@ def angle_statistics(
     al_o_al: List[float] = []
 
     for t_index, neighbors in t_to_o.items():
-        if _symbol(structure, t_index) == "Si":
-            target = o_si_o
-        else:
-            target = o_al_o
+        target = o_si_o if _symbol(structure, t_index) == "Si" else o_al_o
 
         for (o_i, image_i), (o_j, image_j) in combinations(neighbors, 2):
             vector_i = _vector_to_image(structure, t_index, o_i, image_i)
@@ -812,11 +792,8 @@ def periodic_network_statistics(
                 else:
                     residual = proposed - offsets[v]
                     if np.any(residual != 0):
-                        selected_values = []
-                        for x in residual:
-                            selected_values.append(int(x))
                         cycle_translations.append(
-                            tuple(selected_values)
+                            tuple(int(x) for x in residual)
                         )
 
         dimension = _integer_rank(cycle_translations)
@@ -829,24 +806,20 @@ def periodic_network_statistics(
             }
         )
 
-    def component_size(component) -> int:
-        return int(component["size"])
-
-    components.sort(key=component_size, reverse=True)
+    components.sort(key=lambda item: int(item["size"]), reverse=True)
 
     total_framework = len(framework_nodes)
-    if components:
-        largest_size = int(components[0]["size"])
-    else:
-        largest_size = 0
-    if total_framework:
-        largest_fraction = largest_size / total_framework
-    else:
-        largest_fraction = 0.0
-    if components:
-        largest_dimension = int(components[0]["periodic_dimension"])
-    else:
-        largest_dimension = 0
+    largest_size = int(components[0]["size"]) if components else 0
+    largest_fraction = (
+        largest_size / total_framework
+        if total_framework
+        else 0.0
+    )
+    largest_dimension = (
+        int(components[0]["periodic_dimension"])
+        if components
+        else 0
+    )
 
     return {
         "component_count": len(components),
@@ -869,15 +842,13 @@ def build_tt_graph(
         IZA の strict primitive-ring / vertex-symbol 解析とは異なる。
     """
     _, o_to_t = _to_neighbor_maps(edges)
-    graph: Dict[int, Set[int]] = {}
-    for index_entry in _t_indices(structure):
-        graph[index_entry] = set()
+    graph: Dict[int, Set[int]] = {
+        index: set()
+        for index in _t_indices(structure)
+    }
 
     for neighbors in o_to_t.values():
-        unique_values = set()
-        for index_entry_2, __entry in neighbors:
-            unique_values.add(index_entry_2)
-        t_indices = sorted(unique_values)
+        t_indices = sorted({index for index, _ in neighbors})
         for t_i, t_j in combinations(t_indices, 2):
             if t_i == t_j:
                 continue
@@ -944,13 +915,13 @@ def shortest_ring_statistics(
     graph = build_tt_graph(structure, edges)
     unique_rings: Set[Tuple[int, ...]] = set()
 
-    unique_values = set()
-    for first_index, neighbors in graph.items():
-        for second_index in neighbors:
-            if first_index != second_index:
-                unique_values.add(tuple(sorted((first_index, second_index))))
     undirected_edges = sorted(
-        unique_values
+        {
+            tuple(sorted((u, v)))
+            for u, neighbors in graph.items()
+            for v in neighbors
+            if u != v
+        }
     )
 
     for u, v in undirected_edges:
@@ -970,18 +941,13 @@ def shortest_ring_statistics(
             if len(ring_nodes) == ring_size:
                 unique_rings.add(ring_nodes)
 
-    counts: Counter[int] = Counter()
-    for ring in unique_rings:
-        counts[len(ring)] += 1
-
-    def ring_sort_key(ring):
-        return len(ring), ring
+    counts: Counter[int] = Counter(len(ring) for ring in unique_rings)
 
     return {
         "max_ring_size": max_ring_size,
         "ring_counts": dict(sorted(counts.items())),
         "ring_count_total": len(unique_rings),
-        "rings": sorted(unique_rings, key=ring_sort_key),
+        "rings": sorted(unique_rings, key=lambda ring: (len(ring), ring)),
     }
 
 
@@ -998,10 +964,7 @@ def loewenstein_statistics(
     si_o_si_pairs = 0
 
     for neighbors in o_to_t.values():
-        unique_values = set()
-        for index, __entry in neighbors:
-            unique_values.add(index)
-        unique_t = sorted(unique_values)
+        unique_t = sorted({index for index, _ in neighbors})
 
         for t_i, t_j in combinations(unique_t, 2):
             total_pairs += 1
@@ -1014,10 +977,7 @@ def loewenstein_statistics(
             elif pair == ("Si", "Si"):
                 si_o_si_pairs += 1
 
-    if total_pairs:
-        fraction = al_o_al_pairs / total_pairs
-    else:
-        fraction = 0.0
+    fraction = al_o_al_pairs / total_pairs if total_pairs else 0.0
 
     return {
         "total_t_o_t_pairs": total_pairs,
@@ -1053,11 +1013,12 @@ def evaluate_zeolite_like(
         "largest_component_fraction": (
             largest_fraction >= criteria.min_largest_component_fraction
         ),
+        "periodic_network": (
+            periodic_dimension == 3
+            if criteria.require_3d_periodic_network
+            else True
+        ),
     }
-    if criteria.require_3d_periodic_network:
-        checks["periodic_network"] = periodic_dimension == 3
-    else:
-        checks["periodic_network"] = True
 
     return {
         "is_zeolite_like": all(checks.values()),

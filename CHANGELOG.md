@@ -7,18 +7,6 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
-## v0.2.22 (2026-12-30)
-
-- Made branches and loops easier to follow when editing DAT, FNC and TOP
-  files, reading calculation results, converting structures and configuring
-  force fields. The public API and file formats are unchanged. Existing
-  calculation scripts need no changes.
-  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-- Expanded the fixed- and free-format DAT editing examples in both guides.
-  The guides explain how to select one of several experiments in a free-format
-  DAT and read coordination number distributions from SNC files.
-  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
 ## v0.2.21 (2026-12-26)
 
 - The English and Japanese documentation now has entry points for

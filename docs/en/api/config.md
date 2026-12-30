@@ -33,8 +33,8 @@ the calculation name. It prefers the matching `aaa.*` output. See the
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
 | `resolve_plot_cfg_name()` | 91 | Selects the calculation name for plotting. |
-| `__init__()` | 137 | Args: |
-| `load_yaml()` | 156 | No description in source |
+| `__init__()` | 135 | Args: |
+| `load_yaml()` | 154 | No description in source |
 
 ## Arguments and Return Values
 
@@ -48,7 +48,7 @@ Arguments and return values without type annotations are marked “Not specified
 | `yaml_path` | `Optional[str]` |
 | `logger` | `Optional[XLogger]` |
 
-Return type annotation: `Not specified`. Definition location: `config.py:137`.
+Return type annotation: `Not specified`. Definition location: `config.py:132`.
 
 ### `Config.load_yaml`
 
@@ -57,4 +57,4 @@ Return type annotation: `Not specified`. Definition location: `config.py:137`.
 | `cls` | `Not specified` |
 | `yaml_path` | `Not specified` |
 
-Return type annotation: `Not specified`. Definition location: `config.py:156`.
+Return type annotation: `Not specified`. Definition location: `config.py:151`.

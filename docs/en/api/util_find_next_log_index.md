@@ -61,12 +61,12 @@ Examples:
 
 ### Module function `next_log_dir_name()`
 
-- Definition line: 13
+- Definition line: 11
 - Description: Determines the next log name from existing directories of the requested stage (`log<integer>_<stage>`). The standalone RMC runner uses the `rmc` stage.
 
 ### Module function `find_next_log_index()`
 
-- Definition line: 96
+- Definition line: 94
 - Description: For RMC-DFT.
 
 ## Argument and Return-Type List Based on Source Code
@@ -79,7 +79,7 @@ Examples:
 | `stage` | `str` |
 | `log_index_width` | `Optional[int]` |
 
-Return type annotation: `str`. Definition: `find_next_log_index.py:13`.
+Return type annotation: `str`. Definition: `find_next_log_index.py:11`.
 
 ### `find_next_log_index`
 
@@ -88,4 +88,4 @@ Return type annotation: `str`. Definition: `find_next_log_index.py:13`.
 | `prefix` | `str` |
 | `max_loop` | `int` |
 
-Return type annotation: `Tuple[int, int]`. Definition: `find_next_log_index.py:96`.
+Return type annotation: `Tuple[int, int]`. Definition: `find_next_log_index.py:94`.

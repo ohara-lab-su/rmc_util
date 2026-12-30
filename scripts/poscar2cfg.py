@@ -76,12 +76,7 @@ def main() -> None:
         if len(header) < 6:
             parser.error(f"POSCAR のヘッダーが不足しています: {source}")
         fields = header[5].split()
-        missing_element_symbols = True
-        for field in fields:
-            if not field.isdecimal():
-                missing_element_symbols = False
-                break
-        if missing_element_symbols:
+        if not fields or all(field.isdecimal() for field in fields):
             parser.error(
                 f"POSCAR → CFG には元素記号行のある VASP5 形式が必要です: {source}"
             )

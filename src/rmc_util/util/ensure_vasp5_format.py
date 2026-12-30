@@ -2,8 +2,6 @@
 """
 K.NAKADA, kengo.nakada@gmail.com
 """
-
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 
 from x_logger import XLogger
@@ -47,12 +45,7 @@ def ensure_vasp5_format(
     else:
         # Sequence[str] として扱う
         # すべて str であることを軽く確認
-        invalid_symbols = False
-        for e in element_info:
-            if not isinstance(e, str):
-                invalid_symbols = True
-                break
-        if invalid_symbols:
+        if not all(isinstance(e, str) for e in element_info):
             logger.error("element_info must be a sequence of str.")
             return False
         label_line = " ".join(element_info)

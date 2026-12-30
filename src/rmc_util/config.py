@@ -109,21 +109,19 @@ class Config:
                     return cfg_name
 
         # DAT の計算名と出力の計算名を照合し、バックアップは対象外とする。
-        dat_matches = []
-        for path_entry in directory.glob("*.dat"):
-            if (
-                path_entry.is_file()
-                and (directory / f"{path_entry.stem}{result_suffix}").is_file()
-            ):
-                dat_matches.append(path_entry.stem)
+        dat_matches = [
+            path.stem
+            for path in directory.glob("*.dat")
+            if path.is_file() and (directory / f"{path.stem}{result_suffix}").is_file()
+        ]
         if len(dat_matches) == 1:
             return dat_matches[0]
 
-        results = []
-        for result_path in directory.glob(f"*{result_suffix}"):
-            if result_path.is_file():
-                results.append(result_path.stem)
-        results.sort()
+        results = sorted(
+            path.stem
+            for path in directory.glob(f"*{result_suffix}")
+            if path.is_file()
+        )
         if not results:
             raise FileNotFoundError(f"{directory} に *{result_suffix} がありません")
         if len(results) == 1:

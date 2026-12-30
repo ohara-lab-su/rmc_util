@@ -158,17 +158,17 @@ SiO₂ の基本設定を書き込む利用例です。`sample_dat.dat` が存�
 
 | メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
-| `__init__()` | 48 | RmcPotDat ラッパーを生成する。 |
-| `set_free_format()` | 92 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
-| `set_cfg_name()` | 111 | 読み書き対象の構成名を変更する。 |
-| `init()` | 123 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
-| `set_exp_filename()` | 247 | 実験ファイル、列順、使用点範囲を指定する。 |
-| `set_xray_weights()` | 308 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
-| `is_free_format()` | 676 | 現在使用中の実体が自由形式かどうかを返す。 |
+| `__init__()` | 37 | RmcPotDat ラッパーを生成する。 |
+| `set_free_format()` | 67 | 新規 \`\`*.dat\`\` 作成時に使用する形式を設定する。 |
+| `set_cfg_name()` | 83 | 読み書き対象の構成名を変更する。 |
+| `init()` | 94 | *.dat を読み込むか、各形式クラスの初期値から新規作成する。 |
+| `set_exp_filename()` | 173 | 実験ファイル、列順、使用点範囲を指定する。 |
+| `set_xray_weights()` | 232 | 部分散乱重み付きの X 線 F(Q) ファイルを検証し、DAT に登録する。 |
+| `is_free_format()` | 562 | 現在使用中の実体が自由形式かどうかを返す。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：707 行
+- 定義位置：587 行
 - 説明：自由形式 DAT を選択し、基本設定を書き込む利用例。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -185,7 +185,7 @@ __init__| 引数 | 型注釈 |
 | `auto_write` | `bool` |
 | `use_free_format` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat.py:48`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:25`。
 
 ### `RmcPotDat.set_free_format`
 
@@ -194,7 +194,7 @@ set_free_format| 引数 | 型注釈 |
 | `self` | `指定なし` |
 | `use_free_format` | `bool` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat.py:92`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:55`。
 
 ### `RmcPotDat.set_cfg_name`
 
@@ -203,7 +203,7 @@ set_cfg_name| 引数 | 型注釈 |
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat.py:111`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:71`。
 
 ### `RmcPotDat.init`
 
@@ -213,7 +213,7 @@ init| 引数 | 型注釈 |
 | `use_free_format` | `Optional[bool]` |
 | `prefer_existing` | `bool` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat.py:123`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:82`。
 
 ### `RmcPotDat.is_free_format`
 
@@ -221,7 +221,7 @@ is_free_format| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat.py:676`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat(20261116-081310).py:155`。
 
 ### `main`
 
@@ -229,4 +229,4 @@ main| 引数 | 型注釈 |
 |---|---|
 | （なし） | — |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat.py:707`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat(20261116-081310).py:181`。

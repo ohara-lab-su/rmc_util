@@ -7,16 +7,6 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-## v0.2.22 (2026-12-30)
-
-- DAT・FNC・TOP の編集、計算結果の読み込み、構造変換、力場の設定で、
-  条件分岐と繰り返しの処理を実行順に追えるように整理した。
-  公開 API と入出力形式は従来どおりで、既存の計算スクリプトをそのまま使える。
-  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-- 日英の手引きに固定・自由形式の DAT 編集例を補い、自由形式で複数の実験を
-  登録したときの選択方法と、SNC の配位数分布を読み取る方法を明記した。
-  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
-
 ## v0.2.21 (2026-12-26)
 
 - 日英ドキュメントの入口を、単独計算、結果確認、RMC–DFT 連成の用途別に整理した。
