@@ -10,9 +10,9 @@ RMC_POT の `.hst` 履歴ファイルを読み込み、RMCループごとの統�
 
 ### `__init__(self, hst_name=None, cfg_name=None, config=None, logger=None)`
 
-ファイルの選択優先順位は `hst_name`、`cfg_name`、`config` の順です。`hst_name` はそのままファイル名として使用し、`cfg_name` には `.hst` を付けます。
-
-**実装上の注意:** `config` だけを指定した場合、渡されたオブジェクトを使用せず `Config("config.yaml")` を再生成します。
+`hst_name` は拡張子を含むファイル名です。省略すると `cfg_name` に `.hst` を付けます。
+両方を省いた場合は、渡した `config.cfg_name` に `.hst` を付けます。
+例えば、`config.cfg_name` が `sample` なら `sample.hst` を読みます。
 
 ```python
 RmcPotHst(hst_name="sample.hst")
@@ -113,16 +113,16 @@ accepted / tried < acc_tol
 
 | メソッド | 定義行 |
 |---|---:|
-| `__init__` | 43 |
-| `read_chi2` | 204 |
-| `detect_convergence` | 221 |
-| `detect_convergence_set1` | 317 |
-| `get_num_rmc_loops` | 358 |
-| `get_generated` | 372 |
-| `get_tried` | 403 |
-| `get_accepted` | 431 |
-| `get_time` | 459 |
-| `get_tried_per_generated` | 487 |
-| `get_accepted_per_tried` | 515 |
-| `get_chi2_tot` | 543 |
-| `get_chi2_set1` | 565 |
+| `__init__` | 42 |
+| `read_chi2` | 193 |
+| `detect_convergence` | 210 |
+| `detect_convergence_set1` | 306 |
+| `get_num_rmc_loops` | 347 |
+| `get_generated` | 361 |
+| `get_tried` | 392 |
+| `get_accepted` | 420 |
+| `get_time` | 448 |
+| `get_tried_per_generated` | 476 |
+| `get_accepted_per_tried` | 504 |
+| `get_chi2_tot` | 532 |
+| `get_chi2_set1` | 554 |

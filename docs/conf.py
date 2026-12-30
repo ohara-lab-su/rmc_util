@@ -1,3 +1,4 @@
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_UTIL Sphinx documentation configuration."""
 import os
 import sys

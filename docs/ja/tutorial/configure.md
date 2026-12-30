@@ -1,6 +1,15 @@
 # 計算条件の設定例：固定形式・自由形式
 
-`RmcPotDat` は固定形式と自由形式の `.dat` を同じ Python API で操作します。既存ファイルを開くときは `init()` を使います。既存 DAT と食い違う形式を明示するとエラーになります。新規計算では `prefer_existing=False` とファイル形式を指定します。対象の `.dat` があれば `.bak_init` に退避して再生成します。
+配布版の `rmc.py` は `rmc_init.py` の `run_rmc_init()` に `RmcPotDat` を渡します。
+この関数では、受け取った `rmc_dat` に対して、初期化、試料の設定、保存を順に行います。
+配布例は固定形式で、型順が Si、Al、O、Na のゼオライトを想定しています。
+下の SiO₂ の例を使う場合は、試料に依存する設定を一組ずつ入れ替えてください。
+単独で編集する場合は冒頭のように `RmcPotDat` を作成します。
+
+新規作成には形式と `prefer_existing=False` を指定します。同名の DAT があれば
+`init()` が `.dat.bak_init` にコピーします。既存の入力を編集する場合は、
+新しいオブジェクトで `init()` を呼び、変更したい項目だけを指定します。
+読み込む DAT と異なる形式を `init()` に明示すると `ValueError` になります。
 
 ```python
 from rmc_util import RmcPotDat
@@ -11,18 +20,25 @@ rmc_dat.set_comment("comment SiO2")
 rmc_dat.set_density(0.0665715652)
 rmc_dat.set_cutoffs([2.40, 1.25, 2.10])
 rmc_dat.set_maximum_moves([0.01, 0.01])
-rmc_dat.set_sigma_factor(0.05)
 rmc_dat.set_moveout_option(True)
 rmc_dat.set_time_and_save(15, 1)
-rmc_dat.set_exp_range(1, 588)
 rmc_dat.set_r_spacing(0.025)
 rmc_dat.set_data_flags([0, 0, 1, 0])
+rmc_dat.set_exp_filename("sample.xsq")
+rmc_dat.set_exp_range(1, 588)
+rmc_dat.set_sigma_factor(0.05)
 rmc_dat.set_swap_settings(0.0, 0)
 rmc_dat.set_num_atoms_per_move(1)
 rmc_dat.write()
 ```
 
-`set_density()` は原子数密度（Å⁻³）、`set_cutoffs()` は原子種ペアごとの最短距離（Å）、`set_maximum_moves()` は原子種ごとの最大移動量（Å）、`set_r_spacing()` は動径ヒストグラム間隔（Å）を指定します。`set_time_and_save(15, 1)` は RMC_POT の実行時間・保存時間の設定です。`set_exp_range(1, 588)` は実験データの点範囲であり、`set_data_flags([0, 0, 1, 0])` は使用データ種のフラグです。数値は SiO₂ の一設定例であり、測定点数・密度・原子種順序に合わせて変更します。
+`set_density()` は原子数密度（Å⁻³）、`set_cutoffs()` は原子種ペアごとの最短距離（Å）、
+`set_maximum_moves()` は原子種ごとの最大移動量（Å）、`set_r_spacing()` は動径ビン幅（Å）を
+指定します。`set_time_and_save(15, 1)` は実行15分、保存間隔1分です。
+新規テンプレートの XRD 1件を使い、`sample.xsq` の1～588点を選びます。
+固定形式では `set_data_flags()` で件数だけを書き換えても実験レコードは追加されません。
+複数の実験系列を使う場合は、必要な系列を含む既存 DAT を開く手順を使います。
+型順、密度、測定点は試料に合わせて選びます。
 
 ## 原子種の数による書き方
 
@@ -84,19 +100,27 @@ rmc_dat.set_cutoffs([
 rmc_dat.set_maximum_moves([0.01, 0.01, 0.01, 0.01])
 ```
 
-## 自由形式に固有の設定
+## 角度と配位数を設定する
 
-固定形式・自由形式に共通する setter と異なり、`[ COS ]`、`[ COORD ]`、`[ SNC ]`、AENET ポテンシャルなどのセクション操作は自由形式の機能です。`is_free_format` を確認して指定します。原子種番号は `.cfg` の原子種順序に対応します。
+以下は初期化後、最後の `rmc_dat.write()` の前に入れる抜粋です。両形式で
+`set_angle_constraint()` と `set_coord_constraint()` を使います。
+原子種は CFG の順に1から数えます。制約の `index` は種類ごとに0から数えます。
+角度を2件追加しても、最初の配位数制約は `index=0` です。既存番号は置換、
+現在の件数と同じ番号は追加、飛び番号はエラーになります。
+
+履歴バッファは両形式で設定できます。元素記号、SNC と AENET の指定には自由形式を選びます。
+SiO₂ の場合は次のようにします。
 
 ```python
-if rmc_dat.is_free_format:
+rmc_dat.set_history_buffer_size(200)
+if rmc_dat.is_free_format():
     rmc_dat.set_element_info(["Si", "O"])
-    rmc_dat.set_history_buffer_size(200)
 ```
 
 ### 結合角：SiO₂ とゼオライト
 
-以下は異なる原子種番号・距離範囲の例です。
+試料に合う例を一つ選びます。固定形式の `dcosth` は全角度制約で共有します。
+ゼオライトでは O–Si–O と O–Al–O の分布幅を別々に指定し、ビン幅には同じ値を使います。
 
 ```python
 # SiO2: 1=Si, 2=O; O-Si-O
@@ -141,7 +165,10 @@ rmc_dat.set_angle_constraint(
 
 ### 配位数：単一近接種と複数近接種
 
-`neighbors` は `(原子種番号, rmin, rmax)` のリスト、`subconstraints` は `(配位数, 目標割合, sigma)` のリストです。複数の配位数分布は**一つの `subconstraints` にまとめる**書き方ができます。
+`neighbors` は `(原子種番号, rmin, rmax)`、`subconstraints` は `(配位数, 目標割合, sigma)`
+のリストです。同じ中心・近接条件で4配位と5配位の割合を与える SiO₂ では、
+一つの制約に目標を二つ指定します。ゼオライトで O の周りの Si と Al の合計を
+制約するときは、一つの制約に近接種を二つ指定します。
 
 ```python
 # SiO2: Si-O 配位数分布
@@ -165,7 +192,7 @@ rmc_dat.set_coord_constraint(
         (2, 1.55, 2.10),  # Al
     ],
     subconstraints=[(2, 1.0, 0.01)],
-    index=2,
+    index=0,
 )
 ```
 
@@ -174,7 +201,7 @@ rmc_dat.set_coord_constraint(
 FNC は既存 `.fnc` に記述された**原子番号で指定する固定近接関係**を用います。`set_fnc_switch(3)` は FNC の `MOVE_IN` モード、`set_fnc_switch(4)` はトポロジーに対応するモードです。**同時に有効化するものではありません。** 自由形式のトポロジーモードでは `[ BPOT ]` が用いられ、`FNC-TYPE` 自体は `NONE` になります。
 
 ```python
-# 分子の FNC: aaa.fnc を用意した場合
+# sample.fnc の既存の距離を変更する。
 rmc_dat.set_fnc_switch(3)
 rmc_dat.set_fnc_distance_ranges({
     1: (1.20, 1.80),  # 既存 FNC の constraint type 1
@@ -182,9 +209,13 @@ rmc_dat.set_fnc_distance_ranges({
 ```
 
 ```python
-# 別の計算例: aaa.top を用いるトポロジーモード
+# 別の計算で sample.top を使う。
 rmc_dat.set_fnc_switch(4)
 ```
+
+どちらか一方を選びます。自由形式で TOP から距離 FNC に戻すときは、先に
+`rmc_dat.set_fnc_switch(0)` で `[ BPOT ]` を解除します。`auto_write=False` の場合も
+`.fnc` の変更はその場で保存されます。最後に `rmc_dat.write()` で DAT を保存します。
 
 `set_fnc_distance_ranges()` は `.fnc` の既存の原子ペアや constraint type を作り直すものではなく、既存 type の距離範囲のみを更新します。RMC_POT マニュアル I.N、I.Q、II の FNC・topology・ポテンシャル仕様、および [FNC API](../api/rmc_pot_dat_fnc.md)、[TOP API](../api/rmc_pot_dat_top.md) を参照してください。
 

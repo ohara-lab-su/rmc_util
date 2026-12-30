@@ -115,6 +115,11 @@ POSCAR の元素順を変えるときは、変換時に元素記号・個数・�
 複数候補が残ったら計算名を指定してください。`python plot_fit.py Ar_pot` は
 `Ar_pot.fit` を使います。
 
+この選択は [resolve_plot_cfg_name()](../api/util_resolve_plot_cfg_name.md) が行います。
+旧版の `plot_fit.py`、`plot_hst.py`、`plot_ppcf.py`、`plot_ppcf2.py` が
+`Config.resolve_plot_cfg_name()` を呼ぶ場合、新版のパッケージでは計算名を
+省略すると失敗します。手元の変更を確認し、該当するスクリプトを新版に合わせてください。
+
 パッケージを更新したあと、計算フォルダーにある旧版の `plot_fit.py` だけを
 置き換えるには `rmc_util install plot_fit.py --force` を実行します。
 このコマンドは既存の `plot_fit.py` を上書きします。

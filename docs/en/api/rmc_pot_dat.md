@@ -3,11 +3,16 @@
 See [DAT methods by task](dat_methods.md) for formats, arguments and call order.
 
 
-Source: `src/rmc_util/rmc_pot_dat.py`
+Source: `src/rmc_util/rmc_pot_dat.py`. Source line numbers refer to `v0.3.0`.
 
 ## Class `RmcPotDat`
 
-A transparent wrapper class that handles fixed-format and free-format RmcPotDat through a unified interface.
+Use `RmcPotDat` to configure calculations in `rmc_init.py`. The `init()` method
+detects the format of an existing file or selects one for new input. Calls such
+as `set_coord_constraint()` go to `RmcPotDatFixed` or `RmcPotDatFree`. The script
+supplies the central type, neighbor distances, target counts and fractions.
+The selected editor maintains count records or repeated keys. Check each
+operation for format-specific arguments and return values.
 
 ### `__init__(self, config: Optional[Config]=None, logger: Optional[XLogger]=None, *, cfg_name: Optional[str]=None, auto_write: bool=True, use_free_format: Optional[bool]=None)`
 
@@ -34,12 +39,16 @@ Sets the format to use when creating a new ``*.dat`` file.
 Before initialization, updates the stored format setting. After initialization, it does not
 change the format of the current ``*.dat`` file, but logs the format actually in use.
 
+### `get_cfg_name(self) -> str`
+
+Return the current base name without the extension. This works before initialization
+and does not open a DAT file.
+
 ### `set_cfg_name(self, cfg_name: str)`
 
-Changes the configuration name used for reading and writing.
-
-Before initialization, changes only the name held by the wrapper. After initialization,
-propagates the same name to the internal implementation.
+Change the base name for DAT input and output. After initialization, both
+editors retain the edited data and use the new name for the next save.
+Existing files keep their names and `Config.cfg_name` stays unchanged.
 
 ### `init(self, *, use_free_format: Optional[bool]=None, prefer_existing: bool=True, use_template: bool=True)`
 
@@ -57,6 +66,11 @@ Args:
         Use the dedicated SHIK setters to switch modes in a free-format DAT.
 
 Opening an existing DAT preserves its values. Config supplies defaults when creating a new file.
+
+With `prefer_existing=False` the backup is made at initialization even with
+`auto_write=False`. It replaces any previous `.dat.bak_init`. Repeating `init()`
+on the same object keeps the initialized input. Use a fresh `RmcPotDat` to
+select the file and format again.
 
 <a id="dat-save-order"></a>
 
@@ -77,11 +91,12 @@ Call `write()` after edits deferred with `auto_write=False`. A setter uses the e
 
 | Operation | Call-order requirements |
 | --- | --- |
-| Edit existing `EXP` or `COORD` entries by index | Independent changes to different indices can be reordered. Use the next consecutive index when adding a constraint. |
-| Select an experimental file, point range, and external weights | Prepare the target `EXP` first. The filename and point range can be set independently for an existing dataset. Without a path argument, `set_xray_weights()` validates and uses the right-hand columns of the file already selected. |
-| Switch between calculated and file-supplied coefficients | Both setters update `READ-COEFFS` for that X-ray dataset. The last setting takes effect. For calculated coefficients, set `CHEMICAL-SYMBOLS` in CFG type order. |
-| Switch from AENET to LJ | Call `clear_aenet_potential()` before `set_lj_potential()`. |
-| Switch from BPOT to distance FNC | Clear BPOT with `set_fnc_switch(0)` before selecting a distance FNC mode. |
+| Edit existing datasets | Check counts with `get_data_flags()`. Use `exp_index` to select the dataset in either format. |
+| Add or replace coordination constraints | Use `set_coord_constraint()` in either format. For `n` coordination constraints, `index=n` appends one and indices 0 through `n-1` replace one. Count angles separately. |
+| Set an experimental file, points and external weights | Set the file and points independently. `set_xray_weights()` checks the XRD file selected by `xrd_index`. |
+| Switch between calculated and file coefficients | In free format the last `READ-COEFFS` setting applies. Internal calculation needs `CHEMICAL-SYMBOLS` in CFG order. Fixed format uses file weights. |
+| Switch from AENET to LJ | In free format, call `clear_aenet_potential()` before `set_lj_potential()`. |
+| Switch from TOP to distance FNC | In free format clear `[ BPOT ]` with `set_fnc_switch(0)` before selecting mode 1–3. In fixed format, select the mode directly and use `keep_existing_opt=False` to discard old options. |
 | Set element order for a tabulated potential | Establish the CFG type order before registration. To change it after registration, call `clear_pair_potential()` and register the tables again. |
 | Set non-periodic radius and density | `set_sphere_radius()` sets both radius and density. If supplying the density separately, call `set_density()` afterward. |
 
@@ -102,6 +117,11 @@ The last stopping condition set takes effect.
 
 `columns` lists one-based column numbers in output order. Omitting `columns` preserves the original columns. Use `set_exp_range(first, last)` for the one-based, inclusive point range. Column changes are written to a separate file. The legacy `point_range` argument remains available. Use `set_exp_range()` for routine point-range settings.
 
+`exp_index` counts all datasets from zero in GR, ND, XRD and EXAFS order
+for fixed DAT and in `[ EXP ]` order for free DAT. Fixed EXAFS records have
+separate total and selected point fields. Specifying `columns` writes a
+separate file immediately even with `auto_write=False`.
+
 ### `set_xray_weights(path=None, *, weight_columns=None, number_of_types=None, xrd_index=0, sum_tolerance=1e-5, auto_write=None)`
 
 `weight_columns` lists the weight columns in output order, with one referring to column 3 of the current file. Q and the measurement column are preserved. `number_of_types` sets the type count to validate. `sum_tolerance` is the absolute tolerance for the weights to sum to one at each point. The v0.1.19 calling form that takes a filename remains supported.
@@ -118,7 +138,7 @@ Fixed and free format use the same getters and setters. Pass `True` to enable a 
 
 For standard X-ray F(Q) fitting, RMC_POT compares $aF_{\mathrm{exp}}(Q)+b+cQ+dQ^2+eQ^3$ with the calculated curve. The amplitude factor $a$ multiplies the entire experimental curve. The background terms are added to it. Each switch selects a coefficient for RMC_POT to fit. See the RMC_POT v2023.1 manual, section I.G, Eq. E13.
 
-| Setting | Fixed DAT physical line | First `[ EXP ]` in free DAT | Names removed in v0.1.23 | Current names |
+| Setting | Fixed DAT physical line | Selected `[ EXP ]` in free DAT | Names removed in v0.1.23 | Current names |
 | --- | --- | --- | --- | --- |
 | Amplitude factor $a$ | 15 | `RENORM` | `get_flag_15()` / `set_flag_15()` | `get_amplitude_scaling()` / `set_amplitude_scaling()` |
 | Constant background | 16 | First value in `POLY-BACK-FLAGS` | `get_flag_16()` / `set_flag_16()` | `get_constant_background()` / `set_constant_background()` |
@@ -141,9 +161,9 @@ Set the radius in Å and the initial centering option, and write the sphere dens
 
 Write only the number density calculated from the supplied radius. If the density and DAT radius differ beyond the tolerance, RMC_POT sets the effective radius from the density at startup. Both methods use the editor's save default when `auto_write=None`. {ref}`Non-periodic input guide <noper>`
 
-### `is_free_format(self)`
+### `is_free_format()`
 
-Returns whether the currently used underlying implementation is free-format.
+`rmc_dat.is_free_format()` returns `True` for free format and `False` for fixed format.
 
 If not initialized, lazily reads an existing ``*.dat`` file or creates an initial file
 before determining the format.
@@ -160,25 +180,31 @@ Writes basic SiO₂ settings. Creates a fixed-format DAT if `sample_dat.dat` is 
 
 | Method | Definition line | Description (beginning of docstring) |
 |---|---:|---|
-| `__init__()` | 37 | Creates an RmcPotDat wrapper. |
-| `set_free_format()` | 67 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
-| `set_cfg_name()` | 83 | Changes the configuration name used for reading and writing. |
-| `init()` | 94 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
-| `set_exp_filename()` | 173 | Selects the experimental file, column order, and point range. |
-| `set_xray_weights()` | 232 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
-| `is_free_format()` | 562 | Returns whether the currently used underlying implementation is free-format. |
+| `__init__()` | 48 | Creates an RmcPotDat wrapper. |
+| `set_free_format()` | 83 | Sets the format to use when creating a new \`\`*.dat\`\` file. |
+| `get_cfg_name()` | 102 | Return the current calculation name. |
+| `set_cfg_name()` | 106 | Changes the configuration name used for reading and writing. |
+| `init()` | 116 | Reads a *.dat file or creates a new one from the initial values of the respective format class. |
+| `set_last_gen()` | 215 | Set the stopping criterion by number of generated moves. |
+| `set_exp_filename()` | 239 | Selects the experimental file, column order, and point range. |
+| `set_xray_weights()` | 301 | Validates and registers an X-ray F(Q) file with partial scattering weights. |
+| `set_calculated_xray_weights()` | 376 | Choose calculated or file-based X-ray weights in free format. |
+| `set_density_from_sphere_radius()` | 560 | Set the number density from the sphere radius and atom count. |
+| `set_sphere_radius()` | 579 | Set the sphere radius and number density. |
+| `validate_lammps_shik_input_file()` | 657 | Validate the LAMMPS SHIK input file. |
+| `is_free_format()` | 667 | Returns whether the currently used underlying implementation is free-format. |
 
 ### Module Function `main()`
 
-- Definition line: 565
-- Description: Usage example that selects free-format DAT and writes basic settings.
+- Definition line: 697
+- Description: Write the basic SiO₂ settings, preserving an existing DAT format and selecting fixed format for a new file.
 
 ## Argument and Return Type List Based on Source Code
 
 
 ### `RmcPotDat.__init__`
 
-__init__| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `config` | `Optional[Config]` |
@@ -187,48 +213,53 @@ __init__| Argument | Type annotation |
 | `auto_write` | `bool` |
 | `use_free_format` | `Optional[bool]` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:37`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:48`.
 
 ### `RmcPotDat.set_free_format`
 
-set_free_format| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `use_free_format` | `bool` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:67`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:83`.
+
+### `RmcPotDat.get_cfg_name`
+
+Takes only `self` and returns a `str`.
 
 ### `RmcPotDat.set_cfg_name`
 
-set_cfg_name| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `cfg_name` | `str` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:83`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:106`.
 
 ### `RmcPotDat.init`
 
-init| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 | `use_free_format` | `Optional[bool]` |
 | `prefer_existing` | `bool` |
+| `use_template` | `bool` |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:94`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:116`.
 
-### `RmcPotDat.is_free_format`
+### `RmcPotDat.is_free_format()`
 
-is_free_format| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `bool`. Definition: `rmc_pot_dat.py:562`.
+Return type annotation: `bool`. Definition: `rmc_pot_dat.py:667`.
 
 ### `main`
 
-main| Argument | Type annotation |
+| Argument | Type annotation |
 |---|---|
 | (None) | — |
 
-Return type annotation: `None`. Definition: `rmc_pot_dat.py:587`.
+Return type annotation: `None`. Definition: `rmc_pot_dat.py:697`.

@@ -1,6 +1,6 @@
 # `rmc_util.util.cfg2poscar`
 
-ソース: `src/rmc_util/util/cfg2poscar.py`
+ソース: `src/rmc_util/util/cfg2poscar.py`（定義行は `v0.3.0` 基準）
 
 ## `parse_elements(element_info: Optional[Union[str, Sequence[str]]]=None)`
 
@@ -29,17 +29,17 @@ Returns:
 
 ### モジュール関数 `parse_elements()`
 
-- 定義位置：47 行
+- 定義位置：45 行
 - 説明：ソース内に説明なし
 
 ### モジュール関数 `make_vasp_elements_line()`
 
-- 定義位置：92 行
+- 定義位置：100 行
 - 説明：ソース内に説明なし
 
 ### モジュール関数 `cfg2poscar()`
 
-- 定義位置：166 行
+- 定義位置：175 行
 - 説明：RMCPOT cfg 形式を poscar 形式にする
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -51,7 +51,7 @@ Returns:
 |---|---|
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-戻り値の型注釈: `Optional[List[str]]`。定義位置: `cfg2poscar.py:47`。
+戻り値の型注釈: `Optional[List[str]]`。定義位置: `cfg2poscar.py:45`。
 
 ### `make_vasp_elements_line`
 
@@ -59,7 +59,7 @@ Returns:
 |---|---|
 | `elements` | `List[str]` |
 
-戻り値の型注釈: `str`。定義位置: `cfg2poscar.py:92`。
+戻り値の型注釈: `str`。定義位置: `cfg2poscar.py:100`。
 
 ### `cfg2poscar`
 
@@ -70,7 +70,7 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:166`。
+戻り値の型注釈: `bool`。定義位置: `cfg2poscar.py:175`。
 
 (cif2vasp)=
 

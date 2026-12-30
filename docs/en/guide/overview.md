@@ -26,7 +26,12 @@ Constraints reduce structural ambiguity, but the imposed conditions are not nece
 
 RMC_POT is a C++ calculation engine for generating and fitting structural models. RMC_UTIL does not replace that engine; it is a Python helper library for editing inputs, managing execution, and analyzing output files.
 
-In the source code, `RmcPot` manages execution and associated objects, `RmcPotDat` handles `.dat` files, and `RmcPotLog` processes logs. These components have distinct functions but share a `Config` object for settings such as the calculation basename. See the [API Reference](../api/index.md) and [README-Based User Manual](readme_manual.md) for the interfaces.
+`Config` supplies the initial calculation name and settings. `RmcPotDat`
+edits fixed and free DAT files, `RmcPot` checks the inputs and runs RMC_POT,
+and `RmcPotLog` manages logs. Calling `RmcPot.set_cfg_name()` changes the name
+for the run, DAT and log. Another run using the same `Config` keeps the
+original defaults. See the [API Reference](../api/index.md) and the
+[README-Based User Manual](readme_manual.md) for the interfaces.
 
 Starting an RMC_POT calculation requires an initial atomic configuration, calculation settings, and the experimental datasets to be used. See [Input Files](input.md) for their roles and [Output Files](output.md) for post-run checks.
 
