@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """
 K.NAKADA, kengo.nakada@gmail.com
 
@@ -50,15 +49,7 @@ class RmcPotHst:
         """
         RmcPotHst を初期化し、.hst ファイルの読み込みとパースを行う。
 
-        hst_name、cfg_name、config のいずれかを指定することで
-        対象となる .hst ファイルが決定される。
-        hst_name が指定されている場合はそれが最優先される。
-
-        1) cfg_name があればそれが優先
-           hst_nameと書いている場合がある
-           基本的には hst_name.hst ファイルを読む
-           内部的には cfg_name として扱う
-        2) config があればそれが優先
+        hst_name を優先し、省略時は cfg_name、次に渡された config.cfg_name を使う。
 
         Args:
             hst_name (Optional[str]): 読み込む .hst ファイル名。
@@ -76,9 +67,7 @@ class RmcPotHst:
             self._hst_file: str = f"{cfg_name}.hst"
 
         elif config is not None:
-            config: Config = Config("config.yaml")
-            cfg_name: str = config.cfg_name
-            self._hst_file: str = f"{cfg_name}.hst"
+            self._hst_file = f"{config.cfg_name}.hst"
 
         else:
             self._logger.error(f"[rmc_pot_hst] hst_name or cfg_name not provided")

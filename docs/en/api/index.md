@@ -29,13 +29,28 @@ util_poscar2cfg
 util_cfg2poscar
 util_ensure_vasp5_format
 util_find_next_log_index
+util_resolve_plot_cfg_name
 util_gromacs_top_to_rmc_top
 ```
 
 ## API Organization
 
+For the `rmc.py` workflow, start with [DAT methods by task](dat_methods.md).
+The script passes a [RmcPotDat](rmc_pot_dat.md) editor to `rmc_init.py`.
+Select the format with `init()` before setting the conditions. For example,
+the same call specifies target fractions for coordination numbers in either
+format. The [side-by-side example](../guide/constraints.md) shows how the
+centre type, neighbour range and target distribution appear in each DAT.
 
-The module reference pages describe public methods, parameters, return values, and behavior. Consult the generated Python API for exact signatures and docstrings.
+The generated Python API displays the source docstrings. The fixed-format
+docstrings for `get_time_and_save()` and `get_exp_filename()` contain older
+descriptions. In the [fixed format](rmc_pot_dat_fixed.md) described in the
+RMC_POT v2023.1 manual, II.C, the save interval on line 9 is in **minutes**.
+The first four values on line 10 count datasets. Each GR uses 6 lines, ND 9,
+XRD 8 and EXAFS 10. [Free format](rmc_pot_dat_free.md) uses one `[ EXP ]`
+section per dataset.
 
-Start with the initialization and input operations of `RmcPotDat`, then consult `RmcPot` for execution and pre-/post-processing, and `run_rmc()` for iterative processing. For result analysis, see the pages for `RmcPotLog`, `RmcPotHst`, `RmcPotFit`, and `RmcPotPpcf`.
-
+See [RmcPot](rmc_pot.md) for execution and input and output handling, and
+[run_rmc()](runners_run_rmc.md) for iteration and archiving. For results,
+see the [log](rmc_pot_log.md), [history](rmc_pot_hst.md),
+[fit](rmc_pot_fit.md) and [partial pair correlations](rmc_pot_ppcf.md).

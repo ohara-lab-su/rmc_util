@@ -77,7 +77,11 @@ class RmcPotSnc:
         """
         constraint = self.constraints[constraint_index]
         counter = Counter(constraint["coordination_numbers"].values())
-        return {int(qn): int(counter[qn]) for qn in sorted(counter)}
+        qn_counts = {}
+        for qn in sorted(counter):
+            qn_number = int(qn)
+            qn_counts[qn_number] = int(counter[qn])
+        return qn_counts
 
     def get_common_qn_counts(self) -> Dict[int, int]:
         """全制約に同じ配位数列が保存されていることを確認して分布を返す。
@@ -142,9 +146,9 @@ class RmcPotSnc:
 
             second_type_start = 6
             second_type_end = second_type_start + second_type_count
-            second_types = [
-                int(value) for value in tokens[second_type_start:second_type_end]
-            ]
+            second_types = []
+            for value in tokens[second_type_start:second_type_end]:
+                second_types.append(int(value))
             second_minimum = float(tokens[second_type_end])
             second_maximum = float(tokens[second_type_end + 1])
 

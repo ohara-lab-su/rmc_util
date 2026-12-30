@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """VASP5 形式の POSCAR を RMC_POT CFG へ変換する。
 
 CFG の型番号は入力 POSCAR の原子数行の順に対応する。
@@ -21,7 +22,6 @@ from x_logger import XLogger
 from rmc_util.util.poscar2cfg import poscar2cfg
 
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """入力ファイル名と出力の基底名を選び、.cfg を作る。"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -76,7 +76,10 @@ def main() -> None:
         if len(header) < 6:
             parser.error(f"POSCAR のヘッダーが不足しています: {source}")
         fields = header[5].split()
-        if not fields or all(field.isdecimal() for field in fields):
+        for field in fields:
+            if not field.isdecimal():
+                break
+        else:
             parser.error(
                 f"POSCAR → CFG には元素記号行のある VASP5 形式が必要です: {source}"
             )

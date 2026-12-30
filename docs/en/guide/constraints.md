@@ -12,6 +12,52 @@ A coordination-number constraint evaluates how many neighbours of specified type
 
 An average-coordination constraint instead restricts the **mean coordination number** across central atoms, not the fraction of individual atoms satisfying a specific count. These represent different structural information and should be selected accordingly (section I.M).
 
+### Specify two coordination numbers for the same shell
+
+In the RMC_POT v2023.1 manual, section II.C, fixed-format items 57–58 and the
+free-format `[ COORD ]` example count type 1 neighbors between 2.1 and 2.7 Å
+from a type 2 center. The targets are 40% twofold and 60% threefold centers.
+Both use the same shell, giving one constraint with two subconstraints.
+
+With this constraint alone, the fixed header gives the counts of constraints,
+neighbor types and subconstraints. The record groups the two coordination
+numbers, then the two fractions, then the two σ values.
+
+```text
+1 1 2
+2 1 2.1 2.7 2 3 0.4 0.6 0.00015 0.00025
+```
+
+Free format uses one line per target within the same section.
+
+```text
+[ COORD ]
+CENT-TYPE = 2
+NEIGH-TYPE_FROM_TO = 1 2.1 2.7
+COORDNUM_FRACT_SIGMA = 2 0.4 0.00015
+COORDNUM_FRACT_SIGMA = 3 0.6 0.00025
+```
+
+In `rmc_init.py`, use the same call on the initialized `rmc_dat` for either
+format. `index=0` replaces the first coordination constraint or creates one
+if none exists.
+
+```python
+rmc_dat.set_coord_constraint(
+    central_type=2,
+    neighbors=[(1, 2.1, 2.7)],
+    subconstraints=[
+        (2, 0.4, 0.00015),
+        (3, 0.6, 0.00025),
+    ],
+    index=0,
+)
+```
+
+The mean coordination for this distribution is 2.6. Setting only a mean of
+2.6 with `add_average_coord_constraint()` leaves the fractions of twofold
+and threefold centers undetermined.
+
 ## Bond-angle distributions
 
 The bond-angle constraints in section I.K operate on the **$\cos\theta$ distribution** for a central atom and two neighbours. The order in which central and neighbour types are specified matters. Target distributions can be uniform over an interval, Gaussian, exclude an angular region, or be read from an experimental distribution file.

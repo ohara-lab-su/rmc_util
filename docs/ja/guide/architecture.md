@@ -22,11 +22,13 @@ RMC 単独で使う原子系 CFG の読み込みは `rmc_util` が担当しま�
 
 | レイヤー | モジュール | 責務 |
 |---|---|---|
+| 初期設定 | [Config](../api/config.md) | 設定の既定値と、指定された YAML の読込み |
 | 計算条件 | `rmc_pot_dat.py` | 固定形式・自由形式の `.dat` を共通 API で操作 |
 | 形式別入力 | `rmc_pot_dat_fixed.py`、`rmc_pot_dat_free.py` | 各形式の `.dat` の読み書き |
 | 追加の入力 | `rmc_pot_dat_fnc.py`、`rmc_pot_dat_top.py`、`rmc_pot_snc.py` | FNC、topology、構造制約関連の操作 |
 | 実行 | `rmc_pot.py`、`runners/run_rmc.py` | 実行前検査、RMC_POT 起動、結果処理、反復処理 |
 | 出力解析 | `rmc_pot_log.py`、`rmc_pot_hst.py`、`rmc_pot_fit.py`、`rmc_pot_ppcf.py` | ログ、履歴、フィット、部分相関データの処理 |
+| 作図対象の選択 | [resolve_plot_cfg_name](../api/util_resolve_plot_cfg_name.md) | 計算名を省略したときに DAT と出力の名前を照合 |
 | ファイル変換 | `util/` | CFG・POSCAR・topology 等の変換と補助処理 |
 | 配布ファイル | `install.py`、`scripts/rmc.py`、`scripts/rmc_init.py`、`scripts/config.yml` | 作業ディレクトリへの雛形の展開と起動 |
 

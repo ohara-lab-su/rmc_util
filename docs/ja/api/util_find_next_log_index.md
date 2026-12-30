@@ -1,6 +1,6 @@
 # `rmc_util.util.find_next_log_index`
 
-ソース: `src/rmc_util/util/find_next_log_index.py`
+ソース: `src/rmc_util/util/find_next_log_index.py`（定義行は `v0.3.0` 基準）
 
 ## `next_log_dir_name(stage: str, log_index_width: Optional[int]=None)`
 
@@ -81,7 +81,7 @@ RMC-DFT 用
 | `stage` | `str` |
 | `log_index_width` | `Optional[int]` |
 
-戻り値の型注釈: `str`。定義位置: `find_next_log_index(20261116-081327).py:11`。
+戻り値の型注釈: `str`。定義位置: `find_next_log_index.py:11`。
 
 ### `find_next_log_index`
 
@@ -90,5 +90,5 @@ RMC-DFT 用
 | `prefix` | `str` |
 | `max_loop` | `int` |
 
-戻り値の型注釈: `Tuple[int, int]`。定義位置: `find_next_log_index(20261116-081327).py:94`。
+戻り値の型注釈: `Tuple[int, int]`。定義位置: `find_next_log_index.py:94`。
 

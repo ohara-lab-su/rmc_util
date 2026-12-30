@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """ソースツリーから Python 3.6 に配布用テンプレートと CLI を導入する。
 
 `python3.6 setup.py install` は、パッケージ本体の import を必要としない
@@ -56,7 +57,6 @@ class LocalInstall(SetuptoolsInstall):
         self.execute(write_installer, (target,), "installing the rmc_util command")
 
 
-# modified by Kengo NAKADA (kengo.nakada@gmail.com)
 install_commands = {}
 legacy_metadata = {}
 if sys.argv[1:2] == ["install"]:
@@ -65,10 +65,14 @@ if sys.argv[1:2] == ["install"]:
         legacy_metadata["python_requires"] = ">=3.6"
 # 通常の配布物に記録する Python の下限は pyproject.toml で指定する。
 
+if install_commands:
+    entry_points = {}
+else:
+    entry_points = {"console_scripts": ["rmc_util = rmc_util.install:main"]}
+
 setup(
     name="rmc-util",
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-    version="0.2.21",
+    version="0.3.0",
     description="Python toolkit for RMC_POT input preparation, calculation automation, and result analysis.",
     package_dir={"": "src"},
     packages=find_packages("src"),
@@ -87,9 +91,7 @@ setup(
         "pyyaml",
         "nest_asyncio",
     ],
-    entry_points={} if install_commands else {
-        "console_scripts": ["rmc_util = rmc_util.install:main"],
-    },
+    entry_points=entry_points,
     data_files=[
         ("share/rmc_util/scripts", [
             "scripts/rmc.py",

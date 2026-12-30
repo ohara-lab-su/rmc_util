@@ -1,6 +1,6 @@
 # `rmc_util.util.gromacs_top_to_rmc_top`
 
-Source: `src/rmc_util/util/gromacs_top_to_rmc_top.py`
+Source: `src/rmc_util/util/gromacs_top_to_rmc_top.py`. Source line numbers refer to `v0.3.0`.
 
 ## Class `TopologyConvertError`
 

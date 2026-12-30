@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """CFG を VASP POSCAR 形式へ変換する。
 
 Usage:
@@ -21,7 +22,6 @@ from rmc_util.config import Config
 from rmc_util.util.cfg2poscar import cfg2poscar, parse_elements
 
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 def main() -> None:
     """同じ基底名の .vasp を作り、作業ディレクトリの POSCAR にコピーする。"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -80,10 +80,12 @@ def main() -> None:
                     "元素順は元素記号の列、カンマ区切り、またはファイル名で指定してください。"
                 )
             elements = parse_elements(element_info)
-            if not elements or any(
-                not isinstance(symbol, str) or not Element.is_valid_symbol(symbol)
-                for symbol in elements
-            ):
+            invalid_elements = not elements
+            for symbol in elements:
+                if not isinstance(symbol, str) or not Element.is_valid_symbol(symbol):
+                    invalid_elements = True
+                    break
+            if invalid_elements:
                 parser.error(
                     f"元素順を確認してください。CFG 型順の元素記号を指定します: {element_info}"
                 )

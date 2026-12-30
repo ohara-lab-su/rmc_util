@@ -71,7 +71,6 @@ def run_rmc_init(
     # rmc_dat.set_time_and_save(15, 1)  # 計算時間 15 分、保存間隔 1 分。
     # 既存の自由 DAT で SHIK を切り替える場合は、下の SHIK の呼び出しの
     # 片方をここで使い、config.yml の rmc_bin も対応する行へ切り替える。
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     # 表形式から LAMMPS に切り替える場合は、既存表を確認して replace_tabulated=True を渡す。
     # rmc_dat.write()
     # return True  # 下の新規作成と、試料例の値による上書きを避ける。
@@ -108,7 +107,7 @@ def run_rmc_init(
     # rmc_dat.set_comment("comment LiSPC")
 
     ###################################
-    # デフォルト値は config.yaml で書く(ここで書いた値のほうが優先される)
+    # 新規 DAT の数密度は config.yml の number_density_A3 が初期値。以下の set_density() を優先する。
     # 2 行目：number density（数密度）を設定する
     #
     # **** 非周期例を使う場合は次の行をコメントアウトし、非周期ブロックで球の数密度を設定する。****
@@ -385,8 +384,14 @@ def run_rmc_init(
     #     }
     # )
 
+    # 初期化した DAT の形式を使う。v0.2.21 以前は同名のプロパティで返す。
+    if isinstance(type(rmc_dat).is_free_format, property):
+        free_format = rmc_dat.is_free_format
+    else:
+        free_format = rmc_dat.is_free_format()
+
     # 自由形式を選んだ場合は、元素記号を CFG の原子型順で指定する。
-    if rmc_dat.is_free_format:
+    if free_format:
         # element
         # element_info = config.element_info
         # rmc_dat.set_element_info(element_info)
@@ -446,7 +451,6 @@ def run_rmc_init(
     # --- Zeolite: SHIK（周期系、以下のどちらか一方を選ぶ）---
     # FNC、swap、AENET、他の力場を無効にする。
     # 自由形式では上の Zeolite の元素順を CFG に合わせる。
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     # rmc_util の SHIK 二体表は固定・自由の両方で使える。TABULATED 対応版を選ぶ。
     # 固定形式では config.yml の element_info を CFG 型順にし、
     # 共通近接レコードを要求しない標準の固定 DAT を使う。
@@ -472,7 +476,7 @@ def run_rmc_init(
     # T の4本・O の2本を同時に満たせない場合は TOP の作成前に停止する。
     # 結合表が既知なら、同じ CFG 順の元素と結合を記した JSON も使用できる。
     # config.yml の thomas_potential_sigma に、この試験で使う重みを明示する。
-    # if rmc_dat.is_free_format:
+    # if free_format:
     #     from rmc_util.potential_thomas import ThomasPotential
     #     from rmc_util.util.zeolite import ZeoliteCutoffs
     #
@@ -496,7 +500,7 @@ def run_rmc_init(
     # ------------------------------------------------------------------
     # 角度拘束(free-format)
     # ------------------------------------------------------------------
-    # if rmc_dat.is_free_format:
+    # if free_format:
     # --- SiO2: O-Si-O ---
     # rmc_dat.set_angle_constraint(
     #     central_type=1,  # Si
@@ -538,7 +542,7 @@ def run_rmc_init(
 
     ###################################
     # Coordination constraint (free-format の COORD セクション)
-    # if rmc_dat.is_free_format:
+    # if free_format:
     # Si の first-neighbor
     # Si の first-neighbor O 配位を先に形成し、
     # その上で SNC/Qn によって Si-O-Si network を形成させる。
@@ -600,7 +604,7 @@ def run_rmc_init(
     #
     # Q5/Q4/Q3 は、それぞれ独立した [ SNC ] セクションとして出力される。
     # fraction は全中心 Si に対する目標割合で、百分率ではなく 0～1 で指定する。
-    # if rmc_dat.is_free_format:
+    # if free_format:
     #     pass
 
     #     # Q5 = 0.2 %
@@ -661,7 +665,7 @@ def run_rmc_init(
     # Zeolite SNC / Qn constraint (free-format の SNC セクション)
     #   T-O-T の相手そのものは固定しない。second neighbor は Si/Al の両方。
     # ------------------------------------------------------------------
-    # if rmc_dat.is_free_format:
+    # if free_format:
 
     # Si: Q4, Si-O-(Si/Al)
     #     rmc_dat.set_qn_constraint(

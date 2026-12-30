@@ -7,6 +7,32 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.0 (2026-12-30)
+
+- 固定・自由形式の DAT で、既存の実験系列を同じ `exp_index` で選べるようにした。
+  ファイル名、使用点、重み、振幅や背景の設定を系列ごとに編集できる。
+  固定形式では各系列の長さと追加の背景項を考慮し、先頭が EXAFS の場合も
+  ビン範囲や k のべきを上書きしない。自由形式では EXAFS の使用点を変えても
+  動径方向の範囲を保持する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 形式判定を `dat.is_free_format()` に変更した。旧スクリプトでは括弧が必要になる。
+  旧版の `add_experiment()` は内部処理に移した。複数系列を扱うときは、
+  必要なレコードを含む DAT を開いて各系列を編集する。
+  `Config` は初期値を保持し、計算名を変更した後の名前は `get_cfg_name()` で取得する。
+  作図対象の探索は `Config.resolve_plot_cfg_name()` から
+  `rmc_util.util.resolve_plot_cfg_name` モジュールの同名関数に移した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 入出力、力場、実行処理、配布スクリプトの分岐と反復を整理した。
+  v0.2.21 の配布例と比較し、形式の指定3通りと保存方法2通りの全組み合わせで、
+  新規作成後と再編集後の DAT がそれぞれバイト単位で一致した。
+  FIT の3種類の列から構造因子を求める処理も回帰テストに加えた。
+  計算本体の最適化結果は比較していない。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 日英の利用ガイドと API の説明を、入力の作成、変更、実行、解析の順に照合した。
+  [旧版からの移行と比較結果](docs/ja/guide/compatibility.md)に、
+  既存スクリプトの修正箇所、動作が変わる条件とテストの再現手順を記載した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.21 (2026-12-26)
 
 - 日英ドキュメントの入口を、単独計算、結果確認、RMC–DFT 連成の用途別に整理した。
