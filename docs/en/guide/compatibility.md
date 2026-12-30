@@ -1,4 +1,4 @@
-# Moving from v0.2.21 and comparing outputs
+# Moving from v0.2.21 to v0.3.0 and comparing outputs
 
 The workflow still prepares a DAT from the distributed example and starts the
 calculation with `rmc.py`. The input and analysis code changed extensively.
@@ -7,9 +7,10 @@ following calls when reusing existing scripts.
 
 ## Updating scripts
 
-- **Format check.** Call `dat.is_free_format()` in v0.3.0 and later.
-  The `rmc_init.py` distributed with v0.4.0 requires `rmc-util` 0.3.0 or
-  later. To choose a format for a new file, call `init()` before checking it.
+- **Format check.** Change `if dat.is_free_format:` to
+  `if dat.is_free_format():`. Without parentheses the method itself evaluates
+  to true even for a fixed DAT. To choose a format for a new file, call
+  `init()` before checking it.
 - **Calculation name.** `Config.cfg_name` supplies the initial name.
   After `set_cfg_name()`, call `get_cfg_name()` on the relevant `RmcPotDat`
   or `RmcPot` object. Shared settings stay unchanged. Passing an empty YAML
@@ -53,7 +54,7 @@ open an existing DAT and edit them without reselecting types with `set_data_flag
 
 ## Comparison with the previous version
 
-The comparison used Python 3.12.11 and the examples from v0.2.21 and v0.4.0.
+The comparison used Python 3.12.11 and the examples from v0.2.21 and v0.3.0.
 Run the following command in the repository root to repeat the regression checks.
 
 ```sh
