@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """Ni3Fe1 LDH の非周期 RMC 初期設定。散乱重みは RMC_POT で計算する。
 
 作業ディレクトリに Ni3Fe1_08W.xsq と、config.cfg_name に対応する CFG を置く。

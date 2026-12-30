@@ -8,7 +8,6 @@ See [RMC–DFT goals and design](architecture.md#rmc-dft-design) for the project
 :maxdepth: 2
 
 installation
-compatibility
 software
 architecture
 integrations

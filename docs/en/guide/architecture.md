@@ -22,13 +22,11 @@ The RMC stage can use classical potentials through built-in bonded and nonbonded
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| Initial settings | [Config](../api/config.md) | Defaults and values read from the specified YAML file |
 | Calculation parameters | `rmc_pot_dat.py` | Common API for fixed-format and free-format `.dat` files |
 | Format-specific input | `rmc_pot_dat_fixed.py`, `rmc_pot_dat_free.py` | Reading and writing each `.dat` format |
 | Additional input | `rmc_pot_dat_fnc.py`, `rmc_pot_dat_top.py`, `rmc_pot_snc.py` | FNC, topology, and structural-constraint operations |
 | Execution | `rmc_pot.py`, `runners/run_rmc.py` | Pre-run checks, RMC_POT invocation, result processing, and iterative execution |
 | Output analysis | `rmc_pot_log.py`, `rmc_pot_hst.py`, `rmc_pot_fit.py`, `rmc_pot_ppcf.py` | Log, history, fit, and partial-correlation data |
-| Plot selection | [resolve_plot_cfg_name](../api/util_resolve_plot_cfg_name.md) | Match output and DAT names when the calculation name is omitted |
 | File conversion | `util/` | CFG, POSCAR, topology conversion, and supporting operations |
 | Distributed files | `install.py`, `scripts/rmc.py`, `scripts/rmc_init.py`, `scripts/config.yml` | Deployment of working files and calculation startup |
 

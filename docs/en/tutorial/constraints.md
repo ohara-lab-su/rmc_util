@@ -25,15 +25,10 @@ The first record specifies the central type, first-neighbor type, and minimum an
 
 Unlike a first-shell coordination constraint, SNC evaluates central–first-neighbor–second-neighbor connectivity. `coordination_number` is the number of first neighbors satisfying the connectivity condition; `fraction` is the target fraction (0–1) of central atoms. Each `index` identifies a separate `[ SNC ]` section.
 
-The SiO₂ and zeolite examples are independent. Prepare a CFG and free-format
-DAT for each sample. Only the specified SNC index is replaced if it exists.
-To replace the entire set, call `rmc_dat.initialize_qn_constraints()` before
-the first `set_qn_constraint()`.
-
 ```python
 from rmc_util import RmcPotDat
 
-rmc_dat = RmcPotDat(cfg_name="sample", auto_write=False)
+rmc_dat = RmcPotDat(cfg_name="sample")
 rmc_dat.init(use_free_format=True)
 rmc_dat.set_element_info(["Si", "O"])
 
@@ -54,20 +49,10 @@ for index, coordination_number, fraction in [
         sigma=0.04,
         index=index,
     )
-rmc_dat.write()
 ```
 
-Use a separate input with the type order Si, Al, O, Na for the zeolite.
-O is type 3.
-
 ```python
-from rmc_util import RmcPotDat
-
-rmc_dat = RmcPotDat(cfg_name="zeolite", auto_write=False)
-rmc_dat.init(use_free_format=True)
-rmc_dat.set_element_info(["Si", "Al", "O", "Na"])
-
-# Si-O-(Si/Al) and Al-O-(Si/Al) in the zeolite
+# Zeolite: Si-O-(Si/Al) and Al-O-(Si/Al)
 rmc_dat.set_qn_constraint(
     central_type=1,
     first_neighbor_type=3,
@@ -90,7 +75,6 @@ rmc_dat.set_qn_constraint(
     sigma=0.03,
     index=1,
 )
-rmc_dat.write()
 ```
 
 To exclude Al–O–Al connectivity from the second-neighbor candidates, use `second_neighbors=[(1, 1.40, 1.90)]` for the Al-centered SNC. This selects allowed second-neighbor species; it does not fix individual atom indices as FNC does. See RMC_POT manual I.O.2 and free-format `[ SNC ]`.
@@ -100,8 +84,6 @@ To exclude Al–O–Al connectivity from the second-neighbor candidates, use `se
 (ann-input)=
 ## ANN potential (free format)
 
-Use a separate Si, O input for this example. Open its free-format DAT and apply
-the settings before saving.
 The following free DAT matches the Python call below. The one-based type indices follow `CHEMICAL-SYMBOLS` and the CFG type order. Omitting `CUTOFF-AENET` uses the trained model's cutoff. This section is available in free format.
 
 ```text
@@ -123,7 +105,6 @@ rmc_dat.set_aenet_potential(
     aenet_step=1,
     write_atomic_energy=True,
 )
-rmc_dat.write()
 ```
 
 Place `Si.nn` and `O.nn` in the run directory. RMC_POT must be built with AENET support. `sigma` weights the ANN energy contribution; it is not directly the experimental measurement uncertainty. See the ANN-potential section I.Q.2 of the manual.

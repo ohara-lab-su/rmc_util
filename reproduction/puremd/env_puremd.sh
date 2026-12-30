@@ -1,4 +1,3 @@
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # PuReMD runtime environment on zaiene-hpcs2024. Source with Bash.
 export PUREMD_ROOT="$HOME/pubRemod/v7276c1545"
 export PUREMD_LIBDIR="$PUREMD_ROOT/lib/.libs"

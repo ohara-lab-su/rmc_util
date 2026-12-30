@@ -118,11 +118,6 @@ in that order. An empty `config.yml` allows DAT and output matching to continue.
 Specify the calculation name when several candidates remain.
 For example, `python plot_fit.py Ar_pot` reads `Ar_pot.fit`.
 
-The scripts use [resolve_plot_cfg_name()](../api/util_resolve_plot_cfg_name.md).
-Older copies of `plot_fit.py`, `plot_hst.py`, `plot_ppcf.py` or `plot_ppcf2.py`
-that call `Config.resolve_plot_cfg_name()` fail with the updated package when
-the name is omitted. Check local edits before replacing the affected scripts.
-
 After updating the package, run `rmc_util install plot_fit.py --force` in the
 calculation directory to replace just the old `plot_fit.py`. This overwrites
 the existing script.

@@ -8,8 +8,8 @@ from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 import os
 import matplotlib.pyplot as plt
 
-from rmc_util import RmcPotHst
-from rmc_util.util.resolve_plot_cfg_name import resolve_plot_cfg_name
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+from rmc_util import Config, RmcPotHst
 
 
 def plot_chi(
@@ -51,7 +51,7 @@ if __name__ == "__main__":
 
     if len(sys.argv) == 1:
         try:
-            cfg_name_ = resolve_plot_cfg_name(".hst")
+            cfg_name_ = Config.resolve_plot_cfg_name(".hst")
         except (FileNotFoundError, ValueError) as exc:
             sys.exit(str(exc))
         plot_chi(cfg_name_, target_dir=None)

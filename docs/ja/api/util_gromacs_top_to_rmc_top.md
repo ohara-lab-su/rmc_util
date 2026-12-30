@@ -1,6 +1,6 @@
 # `rmc_util.util.gromacs_top_to_rmc_top`
 
-ソース: `src/rmc_util/util/gromacs_top_to_rmc_top.py`（定義行は `v0.3.0` 基準）
+ソース: `src/rmc_util/util/gromacs_top_to_rmc_top.py`
 
 ## クラス `TopologyConvertError`
 
@@ -95,25 +95,25 @@ CLI entry point。
 
 ### `TopologyConvertError` のメソッド
 
-| メソッド | 定義位置 | 説明 |
+| メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | （公開メソッドなし） | — | — |
 
 ### `GroAtom` のメソッド
 
-| メソッド | 定義位置 | 説明 |
+| メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | `__init__()` | 54 | ソース内に説明なし |
 
 ### `MoleculeType` のメソッド
 
-| メソッド | 定義位置 | 説明 |
+| メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | `__init__()` | 63 | ソース内に説明なし |
 
 ### `TopologyInfo` のメソッド
 
-| メソッド | 定義位置 | 説明 |
+| メソッド | 定義位置 | 説明（docstring 冒頭） |
 |---|---:|---|
 | `__init__()` | 72 | ソース内に説明なし |
 

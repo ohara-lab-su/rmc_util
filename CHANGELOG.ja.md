@@ -7,6 +7,18 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.5 (2026-12-31)
+
+- v0.2.22、v0.3.0、v0.3.1、v0.3.3、v0.3.4 で公開した変更を取り消し、
+  ライブラリ、配布スクリプト、使用例、日英の文書を、2026年12月30日
+  午前1時29分（日本時間）の公開ブランチにあった v0.2.21 系の内容に戻した。
+  v0.2.21 公開後の文書とコード内の説明の訂正を含む。過去の配布版は引き続き利用できる。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- DAT の形式は再び `dat.is_free_format` と括弧を付けずに読む。
+  v0.3.0 から v0.3.4 までの呼び出し方を使っている場合は、括弧を外す。
+  FIT の作図対象の計算名は `Config.resolve_plot_cfg_name(".fit")` で取得する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.4 (2026-12-31)
 
 v0.3.1 と開発版 v0.3.2 の変更を取り消し、v0.3.0 と同じ動作に戻すための修正版。
@@ -55,8 +67,21 @@ v0.3.3 で復元したライブラリと配布スクリプトを引き継ぐ。
   計算本体の最適化結果は比較していない。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 - 日英の利用ガイドと API の説明を、入力の作成、変更、実行、解析の順に照合した。
-  [旧版からの移行と比較結果](docs/ja/guide/compatibility.md)に、
+  [旧版からの移行と比較結果](https://github.com/ohara-lab-su/rmc_util/blob/v0.3.0/docs/ja/guide/compatibility.md)に、
   既存スクリプトの修正箇所、動作が変わる条件とテストの再現手順を記載した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+## v0.2.22 (2026-12-30)
+
+- DAT・FNC・TOP の編集、計算結果の読み込み、構造変換、力場の設定で、
+  条件分岐と繰り返しの処理を実行順に追えるように整理した。
+  公開 API と入出力形式は従来どおりで、既存の計算スクリプトをそのまま使える。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- 日英の手引きに固定・自由形式の DAT 編集例を補い、自由形式で複数の実験を
+  登録したときの選択方法と、SNC の配位数分布を読み取る方法を明記した。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- PyPI への公開後、v0.2.22 の変更を取り消し、公開直前の実装と文書に戻した。
+  PyPI で配布した v0.2.22 の内容はそのまま残っている。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.2.21 (2026-12-26)

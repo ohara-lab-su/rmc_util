@@ -1,6 +1,6 @@
 # `rmc_util.util.cfg2poscar`
 
-Source: `src/rmc_util/util/cfg2poscar.py`. Source line numbers refer to `v0.3.0`.
+Source: `src/rmc_util/util/cfg2poscar.py`
 
 ## `parse_elements(element_info: Optional[Union[str, Sequence[str]]]=None)`
 
@@ -51,7 +51,7 @@ Returns:
 |---|---|
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.py:45`.
+Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.py:47`.
 
 ### `make_vasp_elements_line`
 
@@ -59,7 +59,7 @@ Return type annotation: `Optional[List[str]]`. Definition location: `cfg2poscar.
 |---|---|
 | `elements` | `List[str]` |
 
-Return type annotation: `str`. Definition location: `cfg2poscar.py:100`.
+Return type annotation: `str`. Definition location: `cfg2poscar.py:92`.
 
 ### `cfg2poscar`
 
@@ -70,7 +70,7 @@ Return type annotation: `str`. Definition location: `cfg2poscar.py:100`.
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[Any]` |
 
-Return type annotation: `bool`. Definition location: `cfg2poscar.py:175`.
+Return type annotation: `bool`. Definition location: `cfg2poscar.py:166`.
 
 (cif2vasp)=
 

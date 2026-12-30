@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_POT の自由形式 DAT を読み書きする。
 
 K.NAKADA, kengo.nakada@gmail.com
@@ -91,11 +92,8 @@ class RmcPotTabulatedTable:
             raise ValueError("energy_scale には有限の正数を指定してください。")
 
         dat_path = Path(f"{cfg_name}.dat")
-        for char in dat_path.stem:
-            if char.isspace() or char == "!":
-                raise ValueError(
-                    "表の名前に使用する cfg_name に空白や ! は指定できません。"
-                )
+        if any(char.isspace() or char == "!" for char in dat_path.stem):
+            raise ValueError("表の名前に使用する cfg_name に空白や ! は指定できません。")
 
         partials = []
         files = []
@@ -108,15 +106,9 @@ class RmcPotTabulatedTable:
                 pair = (right, left)
             if pair not in tables:
                 continue
-            points = []
-            for distance, energy in tables[pair]:
-                points.append((float(distance), float(energy) * energy_scale))
-            try:
-                for distance, energy in points:
-                    if not isfinite(distance) or not isfinite(energy):
-                        raise ValueError(f"{pair} の表には有限の距離とエネルギーが必要です。")
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
+            points = [(float(r), float(u) * energy_scale) for r, u in tables[pair]]
+            if any(not isfinite(r) or not isfinite(u) for r, u in points):
+                raise ValueError(f"{pair} の表には有限の距離とエネルギーが必要です。")
             # 表の内容が変わった場合も保存済みの .dat が参照するファイルを保つ。
             table_id = sha256(repr(points).encode("ascii")).hexdigest()[:12]
             filename = f"{dat_path.stem}_{left}-{right}_{table_id}.tabpot"
@@ -137,9 +129,7 @@ class RmcPotTabulatedTable:
         comment: str = "",
     ) -> None:
         """等間隔の距離とエネルギーを検証し、RMC_POT の表に書く。"""
-        values = []
-        for distance, energy in points:
-            values.append((float(distance), float(energy)))
+        values = [(float(r), float(u)) for r, u in points]
         if len(values) < 2:
             raise ValueError("points は 2 点以上必要です。")
         for i in range(1, len(values)):
@@ -155,11 +145,7 @@ class RmcPotTabulatedTable:
                 )
 
         lines = [str(len(values)), str(comment)]
-        try:
-            for distance, energy in values:
-                lines.append(f"{format_number(distance)} {format_number(energy)}")
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
+        lines.extend(f"{format_number(r)} {format_number(u)}" for r, u in values)
         Path(filename).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -184,10 +170,7 @@ class RmcPotDatFree:
         2: "ADJUST",
         3: "MOVE_IN",
     }
-    _FREE_TO_FNC = {}
-    for fnc_key, free_key in _FNC_TO_FREE.items():
-        _FREE_TO_FNC[free_key] = fnc_key
-    del fnc_key, free_key
+    _FREE_TO_FNC = {value: key for key, value in _FNC_TO_FREE.items()}
     _FREE_TO_FNC["MOVE-IN"] = 3  # 旧版の Python が保存した表記も読み取る。
 
     def __init__(
@@ -227,8 +210,6 @@ class RmcPotDatFree:
         self._auto_write = auto_write
         self._version = version
         self._prefer_existing_pair_potential = prefer_existing
-        # カスタム移動を再び有効にするときに使う、この DAT の移動原子数。
-        self._num_atoms_per_move = 1
         self._sections: List[Tuple[str, Dict[str, List[str]]]] = []
 
         path = Path(f"{self._cfg_name}.dat")
@@ -266,18 +247,16 @@ class RmcPotDatFree:
             )
         if self._config.rmc_data_flags is not None:
             self.set_data_flags(self._config.rmc_data_flags, auto_write=False)
-        # 実験がないときは、ファイル名・使用点・重みの初期値を適用しない。
-        if any(self.get_data_flags()):
-            if self._config.rmc_exp_filename is not None:
-                self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
-            if self._config.rmc_exp_range is not None:
-                self.set_exp_range(
-                    self._config.rmc_exp_range[0],
-                    self._config.rmc_exp_range[1],
-                    auto_write=False,
-                )
-            if self._config.rmc_sigma_factor is not None:
-                self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
+        if self._config.rmc_exp_filename is not None:
+            self.set_exp_filename(self._config.rmc_exp_filename, auto_write=False)
+        if self._config.rmc_exp_range is not None:
+            self.set_exp_range(
+                self._config.rmc_exp_range[0],
+                self._config.rmc_exp_range[1],
+                auto_write=False,
+            )
+        if self._config.rmc_sigma_factor is not None:
+            self.set_sigma_factor(self._config.rmc_sigma_factor, auto_write=False)
         if self._config.rmc_num_atoms_per_move is not None:
             self.set_num_atoms_per_move(
                 self._config.rmc_num_atoms_per_move,
@@ -328,7 +307,6 @@ class RmcPotDatFree:
             )
             return False
         self._load_path(path)
-        self._num_atoms_per_move = 1
         return True
 
     def _load_path(self, path: Path, *, template: Optional[str] = None) -> None:
@@ -369,10 +347,7 @@ class RmcPotDatFree:
                 values[-1] = (values[-1] + " " + line).strip()
             else:
                 raise ValueError(f"KEY = VALUE 形式ではありません: {line}")
-        for section_name, _ in sections:
-            if section_name == "GENERAL":
-                break
-        else:
+        if not any(name == "GENERAL" for name, _ in sections):
             sections.insert(0, ("GENERAL", {}))
         self._version = version
         self._sections = sections
@@ -674,22 +649,6 @@ class RmcPotDatFree:
     # 個別メソッド
     # -------------------------------
 
-    def _discard_sections(self, section_name: str) -> None:
-        """指定名のブロックをすべて外す。保存とログ出力は呼び出し側で行う。"""
-        retained_sections = []
-        for name, values in self._sections:
-            if name != section_name:
-                retained_sections.append((name, values))
-        self._sections = retained_sections
-
-    def _copy_sections(self, *, exclude: Optional[str] = None):
-        """更新に失敗したときに戻せるよう、各ブロックの辞書を複製する。"""
-        sections = []
-        for name, values in self._sections:
-            if exclude is None or name != exclude:
-                sections.append((name, values.copy()))
-        return sections
-
     def _remove_sections(
         self,
         section: str,
@@ -819,12 +778,13 @@ class RmcPotDatFree:
     def set_cfg_name(self, cfg_name: str) -> None:
         """DAT の読み書きに使う構成名を変更する。
 
-        現在編集中の内容と初期設定は保持する。
+        共有する Config にも新しい構成名を設定する。現在編集中の内容は保持する。
 
         Args:
             cfg_name: 拡張子を除いた DAT のパス。
         """
         self._cfg_name = cfg_name
+        self._config.cfg_name = cfg_name
 
     def set_element_info(
         self,
@@ -841,19 +801,13 @@ class RmcPotDatFree:
         Raises:
             ValueError: 元素記号が空、または登録済みの表ポテンシャルの元素順を変更する場合。
         """
-        symbols = []
-        for element in element_info:
-            symbols.append(str(element).strip())
+        symbols = [str(element).strip() for element in element_info]
 
         if not symbols:
             raise ValueError("element_info は1件以上必要です。")
 
-        try:
-            for symbol in symbols:
-                if not symbol:
-                    raise ValueError("element_info に空の元素記号は指定できません。")
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
+        if any(not symbol for symbol in symbols):
+            raise ValueError("element_info に空の元素記号は指定できません。")
 
         current = self._single_value("GENERAL", "CHEMICAL-SYMBOLS").split()
         if symbols != current:
@@ -924,13 +878,7 @@ class RmcPotDatFree:
         Returns:
             各要素を ``_fmt_number()`` で整形して連結した文字列。
         """
-        fields = []
-        for value in seq:
-            try:
-                fields.append(cls._fmt_number(value))
-            except StopIteration as exc:
-                raise RuntimeError("generator raised StopIteration") from exc
-        return " ".join(fields)
+        return " ".join(cls._fmt_number(v) for v in seq)
 
     @classmethod
     def _coerce_value(
@@ -982,6 +930,7 @@ class RmcPotDatFree:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
         self._logger.info(f"[rmc_pot_dat_free] set_comment = {comment}")
+        self._config.rmc_comment = comment
         self._set_value("GENERAL", "TITLE", comment)
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -1025,6 +974,7 @@ class RmcPotDatFree:
         # HALFBOX も本体で密度に変換されるため、明示した NDENS だけを残す。
         for index in range(general_count):
             self._remove("GENERAL", "HALFBOX", index=index)
+        self._config.number_density_A3 = density
         self._set_value("GENERAL", "NDENS", repr(density))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -1071,6 +1021,7 @@ class RmcPotDatFree:
             value_text = values.strip().upper()
         else:
             value_text = self._fmt_sequence(values)
+            self._config.rmc_cutoffs = list(values)
         self._logger.info(f"[rmc_pot_dat_free] set_cutoffs = {value_text}")
         self._set_value("GENERAL", "CUT-OFF", value_text)
         if self._resolve_auto_write(auto_write):
@@ -1086,10 +1037,7 @@ class RmcPotDatFree:
         if not value:
             return []
         try:
-            moves = []
-            for token in value.split():
-                moves.append(float(token))
-            return moves
+            return [float(token) for token in value.split()]
         except ValueError:
             self._logger.error(f"[rmc_pot_dat_free] MAX-MOVES が不正です: {value}")
             return []
@@ -1113,7 +1061,9 @@ class RmcPotDatFree:
             values: CFG の原子タイプ順に並べた最大移動距離 [Å]。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
-        self._set_value("GENERAL", "MAX-MOVES", self._fmt_sequence(values))
+        sequence = list(values)
+        self._config.rmc_max_moves = sequence
+        self._set_value("GENERAL", "MAX-MOVES", self._fmt_sequence(sequence))
         if self._resolve_auto_write(auto_write):
             self.write()
 
@@ -1138,6 +1088,7 @@ class RmcPotDatFree:
             dr: ビン幅 [Å]。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
+        self._config.rmc_r_spacing = float(dr)
         self._set_value("GENERAL", "R-SPACING", self._fmt_number(dr))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -1163,6 +1114,7 @@ class RmcPotDatFree:
             use_moveout: 有効にする場合は True、無効にする場合は False。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
+        self._config.rmc_moveout_option = bool(use_moveout)
         self._set_value("GENERAL", "MOVEOUT", self._bool_int(use_moveout))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -1247,6 +1199,7 @@ class RmcPotDatFree:
         save_time = self._single_value("GENERAL", "SAVE-TIME", "0")
         return float(run_time), int(float(save_time))
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_time_and_save(
         self,
         time_limit_min: float,
@@ -1261,6 +1214,10 @@ class RmcPotDatFree:
             save_interval_step: 途中保存の間隔 [分]。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
+        self._config.rmc_time_and_save = (
+            float(time_limit_min),
+            int(save_interval_step),
+        )
         if time_limit_min < 0:
             self._set_last_gen(
                 floor(-time_limit_min + 0.5),
@@ -1345,7 +1302,9 @@ class RmcPotDatFree:
                     "[rmc_pot_dat_free] Partial coefficients require a single ND record."
                 )
                 return False
-            coeffs = self._validate_partial_coeffs(partial_coeffs)
+            coeffs = [float(value) for value in partial_coeffs]
+            if not coeffs or not all(isfinite(value) for value in coeffs):
+                raise ValueError("部分散乱係数には有限な数値列を指定してください。")
         types = ["GR", "ND", "XRD", "EXAFS"]
         existing = self._find_sections("EXP")
         non_exp_sections = []
@@ -1368,11 +1327,12 @@ class RmcPotDatFree:
         self._sections = non_exp_sections + selected_exp_sections
         if coeffs is not None:
             self.set_partial_coeffs(coeffs, auto_write=False)
+        self._config.rmc_data_flags = values
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
 
-    def _add_experiment(
+    def add_experiment(
         self,
         data_type: str,
         filename: str,
@@ -1446,9 +1406,7 @@ class RmcPotDatFree:
             if value is not None:
                 entry[key] = [self._bool_int(value)]
         if background_terms is not None:
-            terms = []
-            for token in background_terms:
-                terms.append(self._bool_int(token))
+            terms = [self._bool_int(value) for value in background_terms]
             if not 1 <= len(terms) <= 4:
                 raise ValueError("背景補正は定数項から最大 4 項まで指定できます。")
             entry["POLY-BACK-FLAGS"] = [" ".join(terms)]
@@ -1457,6 +1415,9 @@ class RmcPotDatFree:
 
         index = self._section_count("EXP")
         self._sections.append(("EXP", entry))
+        if index == 0:
+            self._config.rmc_exp_filename = filename
+        self._config.rmc_data_flags = self.get_data_flags()
         if self._resolve_auto_write(auto_write):
             self.write()
         return index
@@ -1471,7 +1432,7 @@ class RmcPotDatFree:
             対象セクションの辞書。番号が範囲外なら空辞書。
         """
         sections = self._find_sections("EXP")
-        if type(exp_index) is not int or not 0 <= exp_index < len(sections):
+        if exp_index < 0 or exp_index >= len(sections):
             return {}
         return sections[exp_index]
 
@@ -1499,7 +1460,7 @@ class RmcPotDatFree:
         """
         exp = self._exp_at_index(exp_index)
 
-        if not exp:
+        if exp is None:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] section not found.")
             return False
 
@@ -1529,7 +1490,7 @@ class RmcPotDatFree:
         """指定した実験セクションの ``DATAFILE`` を更新する。
 
         Args:
-            path: 空白と感嘆符を含まない実験データファイルのパス。
+            path: 実験データファイルのパス。
             exp_index: 全 ``[ EXP ]`` 内の 0 始まりの番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
@@ -1541,10 +1502,11 @@ class RmcPotDatFree:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
         filename = str(Path(path))
-        for char in filename:
-            if char.isspace() or char == "!":
-                raise ValueError(f"DAT の実験ファイル名に空白または ! を使えません: {path}")
+        if any(marker in filename for marker in ("!", "\n", "\r")):
+            raise ValueError("DATAFILE に ! または改行を使うことはできません。")
         exp["DATAFILE"] = [filename]
+        if exp_index == 0:
+            self._config.rmc_exp_filename = filename
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
@@ -1589,14 +1551,14 @@ class RmcPotDatFree:
         """
         self._set("EXP", "READ-COEFFS", int(read_coeffs), index=exp_index)
 
-    def get_exp_range(self, *, exp_index: int = 0) -> Union[Tuple[int, int], bool]:
-        """指定した実験セクションの使用点範囲を取得する。
+    def get_exp_range(self) -> Union[Tuple[int, int], bool]:
+        """最初の実験セクションの使用点範囲を取得する。
 
         Returns:
             1 始まりの ``(開始点番号, 終了点番号)``。``POINT-RANGE`` が未設定か
             不正の場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
@@ -1628,8 +1590,7 @@ class RmcPotDatFree:
     ) -> bool:
         """指定した実験セクションの使用点範囲を設定する。
 
-        ``POINT-RANGE`` と競合する実験軸の範囲だけを削除する。
-        EXAFS の ``R-RANGE`` と ``R-POINT-RANGE`` は後方散乱係数の動径範囲なので保持する。
+        ``POINT-RANGE`` を設定し、同じセクションの別形式の範囲指定を削除する。
 
         Args:
             start: 1 始まりの開始点番号。
@@ -1650,11 +1611,11 @@ class RmcPotDatFree:
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
-        if exp.get("TYPE", [""])[-1].upper() != "EXAFS":
-            exp.pop("R-RANGE", None)
-        for key in ("G-RANGE", "K-RANGE", "Q-RANGE"):
+        for key in ("G-RANGE", "K-RANGE", "Q-RANGE", "R-RANGE"):
             exp.pop(key, None)
         exp["POINT-RANGE"] = [f"{int(start)} {int(end)}"]
+        if exp_index == 0:
+            self._config.rmc_exp_range = (int(start), int(end))
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
@@ -1677,6 +1638,8 @@ class RmcPotDatFree:
         for key in ("POINT-RANGE", "G-RANGE", "K-RANGE", "R-RANGE"):
             exp.pop(key, None)
         exp["Q-RANGE"] = [self._fmt_sequence([start, end])]
+        if exp_index == 0:
+            self._config.rmc_exp_range = None
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
@@ -1726,17 +1689,10 @@ class RmcPotDatFree:
         auto_write: Optional[bool] = None,
     ) -> bool:
         """非線形最小二乗法の減衰係数と停止条件を設定する。"""
-        try:
-            for value in (damping, damping_factor, tolerance):
-                if not (isfinite(value) and value > 0):
-                    raise ValueError(
-                        "減衰係数、減衰の倍率、収束許容値は有限な正数で指定してください。"
-                    )
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
-        for limit in (failure_limit, max_iterations):
-            if type(limit) is not int or limit <= 0:
-                raise ValueError("連続失敗と反復の上限は正の整数で指定してください。")
+        if not all(isfinite(value) and value > 0 for value in (damping, damping_factor, tolerance)):
+            raise ValueError("減衰係数、減衰の倍率、収束許容値は有限な正数で指定してください。")
+        if any(type(value) is not int or value <= 0 for value in (failure_limit, max_iterations)):
+            raise ValueError("連続失敗と反復の上限は正の整数で指定してください。")
         self._set_value("GENERAL", "LAMBDA-NONLIN", self._fmt_number(damping))
         self._set_value("GENERAL", "FACTOR-NONLIN", self._fmt_number(damping_factor))
         self._set_value("GENERAL", "TERMINATE-NONLIN", str(failure_limit))
@@ -1755,11 +1711,8 @@ class RmcPotDatFree:
         auto_write: Optional[bool] = None,
     ) -> bool:
         """EXAFS、I(Q)、AXS の補正を更新する試行間隔を設定する。"""
-        for value in (exafs_shift, axs_shift):
-            if type(value) is not int or value <= 0:
-                raise ValueError(
-                    "EXAFS と AXS の更新間隔は正の整数で指定してください。"
-                )
+        if any(type(value) is not int or value <= 0 for value in (exafs_shift, axs_shift)):
+            raise ValueError("EXAFS と AXS の更新間隔は正の整数で指定してください。")
         if type(iq_background) is not int or iq_background < 0:
             raise ValueError("I(Q) の更新間隔は 0 以上の整数で指定してください。")
         self._set_value("GENERAL", "EXAFS-SHIFTSTEP", str(exafs_shift))
@@ -1810,17 +1763,15 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_scale_factor(self, *, exp_index: int = 0) -> Union[float, bool]:
-        """指定した実験データから引く定数 ``CONST-SUBTRACT`` を取得する。
+    def get_scale_factor(self) -> Union[float, bool]:
+        """最初の実験データから引く定数 ``CONST-SUBTRACT`` を取得する。
 
         Returns:
             差し引く定数。キーが未設定の場合は 0.0。対象セクションがない場合や
             数値に変換できない場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
-            return False
-        if exp.get("TYPE", [""])[-1].upper() == "EXAFS":
             return False
         values = exp.get("CONST-SUBTRACT", ["0"])
         try:
@@ -1832,41 +1783,33 @@ class RmcPotDatFree:
             return False
 
     def set_scale_factor(
-        self,
-        value: float,
-        *,
-        exp_index: int = 0,
-        auto_write: Optional[bool] = None,
+        self, value: float, *, auto_write: Optional[bool] = None
     ) -> bool:
-        """指定した実験データから引く定数 ``CONST-SUBTRACT`` を設定する。
+        """最初の実験データから引く定数 ``CONST-SUBTRACT`` を設定する。
 
         Args:
             value: 実験値から差し引く定数。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の ``[ EXP ]`` が存在しないか空の場合は False。
+            更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
-            return False
-        if exp.get("TYPE", [""])[-1].upper() == "EXAFS":
-            self._logger.warning("[rmc_pot_dat_free] EXAFS has no constant subtraction.")
             return False
         exp["CONST-SUBTRACT"] = [self._fmt_number(value)]
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
 
-    def get_sigma_factor(self, *, exp_index: int = 0) -> Union[float, bool]:
-        """指定した実験データの重みパラメーターを取得する。
+    def get_sigma_factor(self) -> Union[float, bool]:
+        """最初の実験データの重みパラメーター を取得する。
 
         Returns:
-            対象の sigma 値。未設定または数値に変換できない場合は False。
+            先頭の sigma 値。未設定または数値に変換できない場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             return False
         values = []
@@ -1881,32 +1824,20 @@ class RmcPotDatFree:
             self._logger.error(f"[rmc_pot_dat_free] SIGMA が不正です: {values[-1]}")
             return False
 
-    @staticmethod
-    def _validate_partial_coeffs(coefficients: Sequence[float]) -> List[float]:
-        """部分散乱係数を数値に変換してから、空の列と非有限値を検査する。"""
-        values = []
-        for token in coefficients:
-            values.append(float(token))
-        message = "部分散乱係数には有限な数値列を指定してください。"
-        if not values:
-            raise ValueError(message)
-        for value in values:
-            if not isfinite(value):
-                raise ValueError(message)
-        return values
-
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_partial_coeffs(
         self,
         coefficients: Sequence[float],
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> None:
-        """指定した実験に CFG の部分対順で定数散乱係数を設定する。"""
-        values = self._validate_partial_coeffs(coefficients)
-        exp = self._exp_at_index(exp_index)
+        """先頭の実験に CFG の部分対順で定数散乱係数を設定する。"""
+        values = [float(value) for value in coefficients]
+        if not values or not all(isfinite(value) for value in values):
+            raise ValueError("部分散乱係数には有限な数値列を指定してください。")
+        exp = self._first_exp()
         if exp.get("TYPE", [""])[-1].upper() not in {"GR", "ND"}:
-            raise ValueError("部分散乱係数は GR または ND の系列に指定してください。")
+            raise ValueError("先頭の実験に GR または ND を設定してください。")
         exp["PARTIAL-COEFFS"] = [self._fmt_sequence(values)]
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -1916,57 +1847,46 @@ class RmcPotDatFree:
         sigma: float,
         *,
         sigma_mode: str = "normal",
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """指定した実験データの重みパラメーターを設定する。
+        """最初の実験データの重みパラメーター を設定する。
 
         Args:
             sigma: 実験データの重みを定める sigma 値。
             sigma_mode: 通常値（normal）、基準系列（master）、相対値（scalable）。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の ``[ EXP ]`` が存在しないか空の場合は False。
+            更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
         key = self._sigma_keyword("SIGMA", sigma_mode)
         sigma_text = self._fmt_number(sigma)
-        if key == "SIGMA-MASTER":
-            # 基準系列は1件。切替前の系列では重みの値をそのまま使う。
-            for previous in self._find_sections("EXP"):
-                if previous is not exp and "SIGMA-MASTER" in previous:
-                    previous["SIGMA"] = previous.pop("SIGMA-MASTER")
         for alternate in ("SIGMA", "SIGMA-MASTER", "SIGMA-SCALABLE"):
             exp.pop(alternate, None)
         exp[key] = [sigma_text]
+        self._config.rmc_sigma_factor = float(sigma)
         if self._resolve_auto_write(auto_write):
             self.write()
         return True
 
-    def _get_poly_back_flags(self, *, exp_index: int = 0) -> List[str]:
-        """指定した実験データの多項式補正フラグを取得する。
+    def _get_poly_back_flags(self) -> List[str]:
+        """最初の実験データの多項式補正フラグを取得する。
 
         Returns:
             定数項、一次項、二次項、三次項の順の 4 要素。各要素は ``"0"`` または
             ``"1"`` で、不足する項は ``"0"``。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             return ["0", "0", "0", "0"]
 
         values = exp.get("POLY-BACK-FLAGS", ["0 0 0 0"])
         tokens = values[-1].split()
-        normalized = []
-        limit = 4
-        if exp.get("TYPE", [""])[-1].upper() == "EXAFS":
-            limit = 1
-        for token in tokens[:limit]:
-            normalized.append(self._bool_int(token))
+        normalized = [self._bool_int(token) for token in tokens[:4]]
 
         while len(normalized) < 4:
             normalized.append("0")
@@ -1978,29 +1898,24 @@ class RmcPotDatFree:
         position: int,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """指定した実験データの多項式補正フラグを 1 項だけ更新する。
+        """最初の実験データの多項式補正フラグを 1 項だけ更新する。
 
         Args:
             position: 項の次数。定数項の 0 から三次項の 3 まで。
             value: 対象の項を有効にする場合は True。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の ``[ EXP ]`` が存在しないか空の場合は False。
+            更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
 
-        if position > 0 and exp.get("TYPE", [""])[-1].upper() == "EXAFS":
-            self._logger.warning("[rmc_pot_dat_free] EXAFS supports only a constant background.")
-            return False
-        flags = self._get_poly_back_flags(exp_index=exp_index)
+        flags = self._get_poly_back_flags()
         flags[position] = self._bool_int(value)
         exp["POLY-BACK-FLAGS"] = [" ".join(flags)]
 
@@ -2008,13 +1923,13 @@ class RmcPotDatFree:
             self.write()
         return True
 
-    def get_amplitude_scaling(self, *, exp_index: int = 0) -> bool:
-        """指定した実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
+    def get_amplitude_scaling(self) -> bool:
+        """最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
 
         Returns:
             振幅倍率のフィットが有効なら True。無効または未設定なら False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             return False
         values = exp.get("RENORM", ["0"])
@@ -2024,23 +1939,21 @@ class RmcPotDatFree:
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """RMC_POT が指定した実験曲線に掛ける振幅倍率をフィットするか設定する。
+        """RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。
 
-        対象の ``[ EXP ]`` の ``RENORM`` を更新する。
+        最初の ``[ EXP ]`` の ``RENORM`` を更新する。
 
         Args:
             value: 振幅倍率をフィットする場合は True。通常の F(Q) フィットでは
                 False にすると倍率を 1 に固定する。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の ``[ EXP ]`` が存在しないか空の場合は False。
+            更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
         """
-        exp = self._exp_at_index(exp_index)
+        exp = self._first_exp()
         if not exp:
             self._logger.error("[rmc_pot_dat_free] [ EXP ] セクションがありません")
             return False
@@ -2052,98 +1965,86 @@ class RmcPotDatFree:
     get_renorm = get_amplitude_scaling
     set_renorm = set_amplitude_scaling
 
-    def get_constant_background(self, *, exp_index: int = 0) -> bool:
-        """指定した実験データの定数項補正フラグを取得する。
+    def get_constant_background(self) -> bool:
+        """最初の実験データの定数項補正フラグを取得する。
 
         Returns:
             補正が有効なら True。無効または未設定なら False。
         """
-        return self._get_poly_back_flags(exp_index=exp_index)[0] == "1"
+        return self._get_poly_back_flags()[0] == "1"
 
     def set_constant_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """指定した実験データの定数項補正フラグを設定する。
+        """最初の実験データの定数項補正フラグを設定する。
 
         `POLY-BACK-FLAGS` の第1値で、実験曲線に加える定数項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の `[ EXP ]` が存在しないか空の場合は False。
+            更新した場合は True。先頭の `[ EXP ]` が存在しないか空の場合は False。
         """
-        return self._set_poly_back_flag(
-            0, value, exp_index=exp_index, auto_write=auto_write,
-        )
+        return self._set_poly_back_flag(0, value, auto_write=auto_write)
 
-    def get_linear_background(self, *, exp_index: int = 0) -> bool:
-        """指定した実験データの一次項補正フラグを取得する。
+    def get_linear_background(self) -> bool:
+        """最初の実験データの一次項補正フラグを取得する。
 
         Returns:
             補正が有効なら True。無効または未設定なら False。
         """
-        return self._get_poly_back_flags(exp_index=exp_index)[1] == "1"
+        return self._get_poly_back_flags()[1] == "1"
 
     def set_linear_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """指定した実験データの一次項補正フラグを設定する。
+        """最初の実験データの一次項補正フラグを設定する。
 
         `POLY-BACK-FLAGS` の第2値で、実験曲線に加える一次項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の `[ EXP ]` が存在しないか空の場合は False。
+            更新した場合は True。先頭の `[ EXP ]` が存在しないか空の場合は False。
         """
-        return self._set_poly_back_flag(
-            1, value, exp_index=exp_index, auto_write=auto_write,
-        )
+        return self._set_poly_back_flag(1, value, auto_write=auto_write)
 
-    def get_quadratic_background(self, *, exp_index: int = 0) -> bool:
-        """指定した実験データの二次項補正フラグを取得する。
+    def get_quadratic_background(self) -> bool:
+        """最初の実験データの二次項補正フラグを取得する。
 
         Returns:
             補正が有効なら True。無効または未設定なら False。
         """
-        return self._get_poly_back_flags(exp_index=exp_index)[2] == "1"
+        return self._get_poly_back_flags()[2] == "1"
 
     def set_quadratic_background(
         self,
         value: bool,
         *,
-        exp_index: int = 0,
         auto_write: Optional[bool] = None,
     ) -> bool:
-        """指定した実験データの二次項補正フラグを設定する。
+        """最初の実験データの二次項補正フラグを設定する。
 
         `POLY-BACK-FLAGS` の第3値で、実験曲線に加える二次項のフィットを切り替える。
 
         Args:
             value: 対象の補正を有効にする場合は True。
-            exp_index: 全実験系列を0から数えた番号。
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
         Returns:
-            更新した場合は True。対象の `[ EXP ]` が存在しないか空の場合は False。
+            更新した場合は True。先頭の `[ EXP ]` が存在しないか空の場合は False。
         """
-        return self._set_poly_back_flag(
-            2, value, exp_index=exp_index, auto_write=auto_write,
-        )
+        return self._set_poly_back_flag(2, value, auto_write=auto_write)
 
     def get_angle_constraint_count(self) -> int:
         """``[ COS ]`` の結合角分布制約の件数を取得する。
@@ -2152,16 +2053,6 @@ class RmcPotDatFree:
             ``[ COS ]`` のセクション数。
         """
         return len(self._find_sections("COS"))
-
-    def _clear_counted_sections(self, names, auto_write: Optional[bool]) -> None:
-        """件数または使用フラグがゼロになったタグをまとめて外す。"""
-        remaining = []
-        for item in self._sections:
-            if item[0] not in names:
-                remaining.append(item)
-        self._sections = remaining
-        if self._resolve_auto_write(auto_write):
-            self.write()
 
     def set_angle_constraint_count(
         self, value: int, *, auto_write: Optional[bool] = None
@@ -2185,7 +2076,9 @@ class RmcPotDatFree:
 
         current = len(self._find_sections("COS"))
         if requested == 0:
-            self._clear_counted_sections({"COS"}, auto_write)
+            self._sections = [item for item in self._sections if item[0] != "COS"]
+            if self._resolve_auto_write(auto_write):
+                self.write()
             return True
 
         if requested == current:
@@ -2226,7 +2119,9 @@ class RmcPotDatFree:
 
         current = len(self._find_sections("COORD"))
         if requested == 0:
-            self._clear_counted_sections({"COORD"}, auto_write)
+            self._sections = [item for item in self._sections if item[0] != "COORD"]
+            if self._resolve_auto_write(auto_write):
+                self.write()
             return True
 
         if requested == current:
@@ -2269,7 +2164,9 @@ class RmcPotDatFree:
 
         current = len(self._find_sections("AVCOORD"))
         if requested == 0:
-            self._clear_counted_sections({"AVCOORD"}, auto_write)
+            self._sections = [item for item in self._sections if item[0] != "AVCOORD"]
+            if self._resolve_auto_write(auto_write):
+                self.write()
             return True
 
         if requested == current:
@@ -2315,7 +2212,11 @@ class RmcPotDatFree:
 
         potential_sections = {"NBPOT", "BPOT", "AENET", "TABPOT"}
         if requested == 0:
-            self._clear_counted_sections(potential_sections, auto_write)
+            self._sections = [
+                item for item in self._sections if item[0] not in potential_sections
+            ]
+            if self._resolve_auto_write(auto_write):
+                self.write()
             return True
 
         if self.get_potential_flag() != 0:
@@ -2522,6 +2423,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_potential(
         self,
         enabled: bool = True,
@@ -2556,6 +2458,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_debug(
         self,
         enabled: bool = True,
@@ -2567,6 +2470,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_shik_potential(
         self,
         enabled: bool = True,
@@ -2608,7 +2512,7 @@ class RmcPotDatFree:
             filename = str(force_field)
             if not filename or filename != filename.strip():
                 raise ValueError("LAMMPS SHIK の係数ファイルのパスを指定してください。")
-            if self._has_dat_delimiter(filename):
+            if any(character in filename for character in "![]\r\n\x00"):
                 raise ValueError(
                     "LAMMPS SHIK の係数ファイル名に DAT の区切り文字は使えません。"
                 )
@@ -2619,7 +2523,7 @@ class RmcPotDatFree:
 
         # 切替先の検証と保存が済むまで、現在の設定を復元できるようにする。
         previous_sections = self._sections
-        self._sections = self._copy_sections()
+        self._sections = [(name, values.copy()) for name, values in previous_sections]
         try:
             if enabled:
                 if replace_tabulated:
@@ -2635,6 +2539,7 @@ class RmcPotDatFree:
             raise
         self._logger.info(f"[rmc_pot_dat_free] LAMMPS SHIK enabled={enabled}")
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_lammps_shik_debug(
         self,
         enabled: bool = True,
@@ -2659,22 +2564,11 @@ class RmcPotDatFree:
         self._set_value("GENERAL", key, value)
 
     @staticmethod
-    def _has_dat_delimiter(filename: str) -> bool:
-        """係数ファイル名が DAT の区切り文字を含むか調べる。"""
-        try:
-            for character in "![]\r\n\x00":
-                if character in filename:
-                    return True
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
-        return False
-
-    @staticmethod
     def _validate_reaxff_parameters(force_field, sigma) -> Tuple[str, float]:
         filename = str(force_field)
         if not filename or filename != filename.strip():
             raise ValueError("ReaxFF 係数ファイルのパスを指定してください。")
-        if RmcPotDatFree._has_dat_delimiter(filename):
+        if any(character in filename for character in "![]\r\n\x00"):
             raise ValueError("ReaxFF 係数ファイル名に DAT の区切り文字は使えません。")
         weight = float(sigma)
         squared_weight = weight * weight
@@ -2703,6 +2597,7 @@ class RmcPotDatFree:
         if self._resolve_auto_write(auto_write):
             self.write()
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_puremd_qeq_failure(
         self,
         policy: str,
@@ -2734,6 +2629,7 @@ class RmcPotDatFree:
             )
         return value
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_puremd_charge_model(
         self,
         model: str,
@@ -2840,6 +2736,7 @@ class RmcPotDatFree:
                 active.append(backend)
         return active
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def _is_lammps_shik_enabled(self) -> bool:
         return self._single_value("GENERAL", "LAMMPS-SHIK").split()[:1] == ["1"]
 
@@ -2863,6 +2760,7 @@ class RmcPotDatFree:
         if self.get_swap_settings()[0] != 0:
             raise ValueError("ReaxFF を使う場合は swap を無効にしてください。")
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def validate_lammps_shik_input(self) -> None:
         """LAMMPS SHIK が有効なら作業ディレクトリから参照する係数を確認する。
 
@@ -3033,12 +2931,8 @@ class RmcPotDatFree:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = []
-        for value in lines[header_index + 2].split():
-            rmins.append(float(value))
-        rmaxs = []
-        for value in lines[header_index + 3].split():
-            rmaxs.append(float(value))
+        rmins = [float(v) for v in lines[header_index + 2].split()]
+        rmaxs = [float(v) for v in lines[header_index + 3].split()]
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -3101,12 +2995,8 @@ class RmcPotDatFree:
         except (IndexError, ValueError) as exc:
             raise ValueError(f"FNC type 数を読めません: {path}") from exc
 
-        rmins = []
-        for value in lines[header_index + 2].split():
-            rmins.append(float(value))
-        rmaxs = []
-        for value in lines[header_index + 3].split():
-            rmaxs.append(float(value))
+        rmins = [float(v) for v in lines[header_index + 2].split()]
+        rmaxs = [float(v) for v in lines[header_index + 3].split()]
 
         if len(rmins) != type_count:
             raise ValueError(
@@ -3139,8 +3029,8 @@ class RmcPotDatFree:
             rmins[type_index - 1] = rmin
             rmaxs[type_index - 1] = rmax
 
-        lines[header_index + 2] = self._fmt_sequence(rmins) + "\n"
-        lines[header_index + 3] = self._fmt_sequence(rmaxs) + "\n"
+        lines[header_index + 2] = " ".join(self._fmt_number(v) for v in rmins) + "\n"
+        lines[header_index + 3] = " ".join(self._fmt_number(v) for v in rmaxs) + "\n"
 
         with path.open("w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -3204,7 +3094,7 @@ class RmcPotDatFree:
         """1 回の試行で動かす原子数を設定する。
 
         ``[ CUSTMOVE ]`` が空または未設定で、移動原子数が 1 の場合は、
-        この DAT の編集用に値を保持し、セクションは追加しない。
+        Config だけに原子数を記録する。
 
         Args:
             value: 1 回に動かす原子数。1 以上を指定する。
@@ -3220,7 +3110,7 @@ class RmcPotDatFree:
         if moved_atoms < 1:
             raise ValueError("1回の move で動かす原子数は1以上である必要があります")
 
-        self._num_atoms_per_move = moved_atoms
+        self._config.rmc_num_atoms_per_move = moved_atoms
         sections = self._find_sections("CUSTMOVE")
         if any(sections) or moved_atoms != 1:
             self._set_value("CUSTMOVE", "NMOVED-ATOMS", moved_atoms)
@@ -3290,8 +3180,8 @@ class RmcPotDatFree:
     ) -> bool:
         """カスタム移動を有効または無効にする。
 
-        有効化時に ``[ CUSTMOVE ]`` がなければ、この DAT に指定した移動原子数で
-        作成する。未指定の場合は 1 を使う。
+        有効化時に ``[ CUSTMOVE ]`` がなければ、Config の移動原子数を使って
+        作成する。Config でも原子数が未設定の場合は 1 を使う。
 
         Args:
             value: 0 で全 ``[ CUSTMOVE ]`` を削除し、1 で有効にする。
@@ -3308,12 +3198,15 @@ class RmcPotDatFree:
             raise ValueError("custom move flag は0または1で指定してください")
 
         if enabled == 0:
-            if self._find_sections("CUSTMOVE"):
-                self._num_atoms_per_move = self.get_num_atoms_per_move()
-            self._discard_sections("CUSTMOVE")
+            self._sections = [
+                (name, values) for name, values in self._sections if name != "CUSTMOVE"
+            ]
         elif not self._find_sections("CUSTMOVE"):
+            moved_atoms = self._config.rmc_num_atoms_per_move
+            if moved_atoms is None:
+                moved_atoms = 1
             section = self._ensure_section("CUSTMOVE")
-            section["NMOVED-ATOMS"] = [str(self._num_atoms_per_move)]
+            section["NMOVED-ATOMS"] = [str(int(moved_atoms))]
 
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -3412,7 +3305,9 @@ class RmcPotDatFree:
             raise ValueError("swap fraction は0以上1以下で指定してください")
 
         if enabled == 0 or swap_fraction == 0.0:
-            self._discard_sections("SWAP")
+            self._sections = [
+                (name, values) for name, values in self._sections if name != "SWAP"
+            ]
         else:
             pair_text = "ALL"
             if pairs is not None:
@@ -3885,7 +3780,9 @@ class RmcPotDatFree:
         Args:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
-        self._discard_sections("COS")
+        self._sections = [
+            (name, values) for name, values in self._sections if name != "COS"
+        ]
         self._logger.info("[rmc_pot_dat_free] clear_angle_constraints")
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -4093,25 +3990,22 @@ class RmcPotDatFree:
                 (coordination_value, fraction_value, sigma_value)
             )
 
-        central_type_line = self._fmt_sequence([central_value])
-        neighbor_lines = []
-        for neighbor_type, rmin, rmax in validated_neighbors:
-            neighbor_line = self._fmt_sequence([neighbor_type, rmin, rmax])
-            neighbor_lines.append(neighbor_line)
         new_values: Dict[str, List[str]] = {
-            "CENT-TYPE": [central_type_line],
-            "NEIGH-TYPE_FROM_TO": neighbor_lines,
+            "CENT-TYPE": [self._fmt_sequence([central_value])],
+            "NEIGH-TYPE_FROM_TO": [
+                self._fmt_sequence([atom_type, rmin, rmax])
+                for atom_type, rmin, rmax in validated_neighbors
+            ],
         }
 
         sigma_key = self._sigma_keyword(
             "COORDNUM_FRACT_SIGMA",
             sigma_mode,
         )
-        constraint_lines = []
-        for count, fraction, sigma in validated_subconstraints:
-            constraint_line = self._fmt_sequence([count, fraction, sigma])
-            constraint_lines.append(constraint_line)
-        new_values[sigma_key] = constraint_lines
+        new_values[sigma_key] = [
+            self._fmt_sequence([coordination_number, fraction, sigma])
+            for coordination_number, fraction, sigma in validated_subconstraints
+        ]
 
         if write_cnc_detail is not None:
             new_values["WRITE-CNC-DETAIL"] = [self._bool_int(write_cnc_detail)]
@@ -4200,7 +4094,9 @@ class RmcPotDatFree:
         Args:
             auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
         """
-        self._discard_sections("COORD")
+        self._sections = [
+            (name, values) for name, values in self._sections if name != "COORD"
+        ]
         self._logger.info("[rmc_pot_dat_free] clear_coord_constraints")
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -4484,11 +4380,10 @@ class RmcPotDatFree:
                 ]
             )
         ]
-        neighbor_lines = []
-        for atom_type, minimum, maximum in validated_second_neighbors:
-            neighbor_line = self._fmt_sequence([atom_type, minimum, maximum])
-            neighbor_lines.append(neighbor_line)
-        section["STYPE_FROM_TO"] = neighbor_lines
+        section["STYPE_FROM_TO"] = [
+            self._fmt_sequence([atom_type, minimum, maximum])
+            for atom_type, minimum, maximum in validated_second_neighbors
+        ]
         section[sigma_key] = [
             self._fmt_sequence(
                 [
@@ -4607,15 +4502,12 @@ class RmcPotDatFree:
                     "valence sigma の 2 値が必要です。"
                 )
 
-            central_type = int(central_tokens[0])
-            if len(central_tokens) == 2:
-                central_charge = int(central_tokens[1])
-            else:
-                central_charge = None
             constraints.append(
                 {
-                    "central_type": central_type,
-                    "central_charge": central_charge,
+                    "central_type": int(central_tokens[0]),
+                    "central_charge": (
+                        int(central_tokens[1]) if len(central_tokens) == 2 else None
+                    ),
                     "neighbors": neighbors,
                     "valence": float(sigma_tokens[0]),
                     "sigma": float(sigma_tokens[1]),
@@ -4721,10 +4613,7 @@ class RmcPotDatFree:
                         "BVS b は正値、None、または -1 を指定してください。"
                     )
 
-            if charge is not None:
-                charge_value = int(charge)
-            else:
-                charge_value = None
+            charge_value = int(charge) if charge is not None else None
             if use_default_r0 and (
                 central_charge_value is None or charge_value is None
             ):
@@ -4877,6 +4766,7 @@ class RmcPotDatFree:
             "partials": entries,
         }
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_tabulated_shik_potential(
         self,
         *,
@@ -4900,7 +4790,7 @@ class RmcPotDatFree:
         shik = ShikPotential(atom_counts)
         self._check_tabulated_pair_potential()
         previous_sections = self._sections
-        self._sections = self._copy_sections()
+        self._sections = [(name, values.copy()) for name, values in previous_sections]
         try:
             # 表形式を読む実行ファイル向けに LAMMPS SHIK の設定を解除する。
             for general in self._find_sections("GENERAL"):
@@ -4924,6 +4814,7 @@ class RmcPotDatFree:
             self._sections = previous_sections
             raise
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_pair_potential(
         self,
         partials: Optional[Sequence[Tuple[int, str, Union[int, float, str], str]]] = None,
@@ -5070,9 +4961,7 @@ class RmcPotDatFree:
             if not elements and existing is None:
                 order = self._config.element_info
                 if isinstance(order, Sequence) and not isinstance(order, str):
-                    configured_elements = []
-                    for symbol in order:
-                        configured_elements.append(str(symbol).strip())
+                    configured_elements = [str(symbol).strip() for symbol in order]
                     elements = configured_elements
             if not elements or "" in elements or len(set(elements)) != len(elements):
                 raise ValueError(
@@ -5121,12 +5010,8 @@ class RmcPotDatFree:
             filename_value = str(filename).strip()
             if not filename_value:
                 raise ValueError("pair potential filename は空にできません。")
-            for char in filename_value:
-                try:
-                    if char.isspace() or char in "![]\x00":
-                        raise ValueError("表ファイル名に空白や DAT の区切り文字は使えません。")
-                except StopIteration as exc:
-                    raise RuntimeError("generator raised StopIteration") from exc
+            if any(char.isspace() or char in "![]\x00" for char in filename_value):
+                raise ValueError("表ファイル名に空白や DAT の区切り文字は使えません。")
             mode = self._normalize_sigma_mode(sigma_mode)
             key = {
                 "normal": "IND_SIGMA_FILE",
@@ -5183,7 +5068,9 @@ class RmcPotDatFree:
             return
 
         previous_sections = self._sections
-        self._sections = self._copy_sections(exclude="NBPOT")
+        self._sections = [
+            (name, values.copy()) for name, values in self._sections if name != "NBPOT"
+        ]
         self._sections.append(("NBPOT", section))
 
         try:
@@ -5205,6 +5092,7 @@ class RmcPotDatFree:
             f"partials={len(partials)}, cutoff={cutoff_value}"
         )
 
+    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def clear_pair_potential(
         self,
         *,
@@ -5224,7 +5112,9 @@ class RmcPotDatFree:
         if not sections:
             return
         self._check_tabulated_pair_potential()
-        self._discard_sections("NBPOT")
+        self._sections = [
+            (name, values) for name, values in self._sections if name != "NBPOT"
+        ]
         if self._resolve_auto_write(auto_write):
             self.write()
 
@@ -5441,7 +5331,7 @@ class RmcPotDatFree:
             if chi_lowlimit_ratio is None:
                 section.pop("CHI-LOWLIMIT-RATIO")
         self._validate_aenet_compatibility(adding="NBPOT")
-        self._discard_sections("NBPOT")
+        self._sections = [(name, values) for name, values in self._sections if name != "NBPOT"]
         self._sections.append(("NBPOT", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5455,16 +5345,12 @@ class RmcPotDatFree:
         """柔軟分子の結合項を有効にし、TOP の条件付き定義を指定する。"""
         self._validate_aenet_compatibility(adding="BPOT")
         options = list(topology_defines)
-        try:
-            for entry in options:
-                if not entry.isidentifier():
-                    raise ValueError("TOP 定義名は識別子として指定してください。")
-        except StopIteration as exc:
-            raise RuntimeError("generator raised StopIteration") from exc
+        if any(not entry.isidentifier() for entry in options):
+            raise ValueError("TOP 定義名は識別子として指定してください。")
         section = {}
         if options:
             section["COMP-OPTION"] = options
-        self._discard_sections("BPOT")
+        self._sections = [(name, item) for name, item in self._sections if name != "BPOT"]
         self._sections.append(("BPOT", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5504,16 +5390,14 @@ class RmcPotDatFree:
         """
         if int(nmoved_atoms) < 1:
             raise ValueError("nmoved_atoms は1以上で指定してください。")
-        values = []
-        for value in custom_lines:
-            values.append(str(value))
+        values = [str(value) for value in custom_lines]
         if not values:
             raise ValueError("custom_lines は1件以上必要です。")
         section = {
             "NMOVED-ATOMS": [str(int(nmoved_atoms))],
             "CUSTOM-LINE": values,
         }
-        self._discard_sections("CUSTMOVE")
+        self._sections = [(name, item) for name, item in self._sections if name != "CUSTMOVE"]
         self._sections.append(("CUSTMOVE", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5598,7 +5482,7 @@ class RmcPotDatFree:
         if end is not None:
             section["LOC-INT-TO"] = [self._fmt_number(end)]
         self._validate_aenet_compatibility(adding="LOCINV")
-        self._discard_sections("LOCINV")
+        self._sections = [(name, item) for name, item in self._sections if name != "LOCINV"]
         self._sections.append(("LOCINV", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5648,7 +5532,7 @@ class RmcPotDatFree:
             "RECENTRE-SPHERE": [self._bool_int(recentre)],
         }
         self._validate_aenet_compatibility(adding="NOPER")
-        self._discard_sections("NOPER")
+        self._sections = [(name, item) for name, item in self._sections if name != "NOPER"]
         self._sections.append(("NOPER", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5669,10 +5553,7 @@ class RmcPotDatFree:
         values = sections[0].get("GAUSSIAN-SIGMA", [])
         if not values:
             return []
-        amplitudes = []
-        for value in values[-1].split():
-            amplitudes.append(float(value))
-        return amplitudes
+        return [float(value) for value in values[-1].split()]
 
     def set_vibrational_amplitudes(
         self,
@@ -5695,7 +5576,7 @@ class RmcPotDatFree:
         if not values:
             raise ValueError("sigma_values は1件以上必要です。")
         section = {"GAUSSIAN-SIGMA": [self._fmt_sequence(values)]}
-        self._discard_sections("VIBRAMP")
+        self._sections = [(name, item) for name, item in self._sections if name != "VIBRAMP"]
         self._sections.append(("VIBRAMP", section))
         if self._resolve_auto_write(auto_write):
             self.write()
@@ -5801,9 +5682,7 @@ class RmcPotDatFree:
 
     def _validate_aenet_compatibility(self, *, adding: Optional[str] = None) -> None:
         """現在のタグと追加予定のタグに AENET と排他的な組み合わせがないか確認する。"""
-        sections = set()
-        for section_name, _ in self._sections:
-            sections.add(section_name)
+        sections = {name for name, _ in self._sections}
         if adding is not None:
             sections.add(adding)
         if "AENET" not in sections:
@@ -5993,7 +5872,9 @@ class RmcPotDatFree:
         sigma_key = self._sigma_keyword("SIGMA", sigma_mode)
         section[sigma_key] = [self._fmt_number(sigma_value)]
 
-        self._discard_sections("AENET")
+        self._sections = [
+            (name, values) for name, values in self._sections if name != "AENET"
+        ]
         self._sections.append(("AENET", section))
         self._logger.info(
             "[rmc_pot_dat_free] set_aenet_potential: "

@@ -1,115 +1,45 @@
-# Fit the X-ray scattering data of a zeolite
+# First RMC Calculation
 
-Run the supplied example for 15 minutes and overlay the measured and calculated
-S(Q) to find the Q ranges where they differ. Start with a single run.
-If you plan to continue, select archiving in step 4 before starting the first run.
+RMC_UTIL runs RMC_POT through `rmc.py` and `rmc_init.py` placed in a calculation directory. Install the RMC_UTIL Python package and prepare the RMC_POT executable separately.
 
-## 1. Set up a calculation directory
-
-The Python distribution is `rmc-util` and the import name is `rmc_util`.
-Obtain the RMC_POT executable separately. These commands place the launcher,
-parameter script, configuration, plotting and conversion scripts in a new directory.
+## 1. Install the package
 
 ```bash
 pip install rmc-util
-mkdir ao40
-cd ao40
+```
+
+To install from a repository checkout, run `pip install .` at the repository root. The distribution name is `rmc-util`; the Python import name is `rmc_util`.
+
+## 2. Deploy the calculation scripts
+
+Change to the calculation directory and run:
+
+```bash
 rmc_util install
 ```
 
-To use a local checkout, replace the first command with `pip install .` at the
-repository root. The installer skips existing files. Save any edited copies of
-`rmc.py`, `rmc_init.py` and `config.yml` before using `rmc_util install --force`,
-which overwrites files. The [installation guide](../guide/installation.md)
-also covers installing individual files.
+This places `rmc.py` (launcher), `rmc_init.py` (calculation parameters), `config.yml` (launcher configuration), and the plotting and structure conversion scripts in the current directory. Existing files are not overwritten by default. `rmc_util install --force` overwrites existing files, including edited copies of `rmc_init.py` and `config.yml`. See the [installation guide](../guide/installation.md).
 
-## 2. Match the initial structure to the experimental data
+## 3. Prepare inputs and the execution environment
 
-Supply the following two files and place copies in `ao40`. The supplied
-`rmc.py` expects an initial configuration. Keep the original so you can start
-again from the same coordinates after the calculation updates `aaa.cfg`.
+Edit the deployed `config.yml` for your calculation and prepare the initial atomic configuration `.cfg`, experimental data, and RMC_POT executable. When structural constraints are used, also check the corresponding FNC or topology inputs.
 
-- `aaa.cfg` contains a periodic configuration with 488 Si, 12 Al, 1000 O and
-  12 Na atoms in that type order.
-- `SQ_AO40.txt` contains the X-ray data. After Q and S(Q), the ten weight
-  columns follow the pair order Si–Si, Si–Al, Si–O, Si–Na, Al–Al, Al–O,
-  Al–Na, O–O, O–Na, Na–Na.
+The initial-structure preparation code in `rmc.py` is commented out. Running `python rmc.py` does not automatically create an initial configuration. See [input files](../guide/input.md) for `.cfg` and `.dat` formats and the [input-format reference](../reference/rmcpot_input_explained.md) for RMC_POT specifications.
 
-Check these entries in `config.yml`. If `rmcp.exe` is outside the executable
-search path, set `rmc_bin` to its absolute path. Adjust the thread count to
-the available resources.
+## 4. Configure the calculation in `rmc_init.py`
 
-```yaml
-element_info: ["Si", "Al", "O", "Na"]
-cfg_name: "aaa"
-rmc_exp_filename: "SQ_AO40.txt"
-rmc_omp_num_threads: 8
-rmc_bin: "rmcp.exe"
-```
+The `run_rmc_init()` function in `rmc_init.py` configures `RmcPotDat`. Initialize a fixed-format or free-format `.dat` file with `rmc_dat.init()`, then set number density, cutoffs, maximum displacements, and structural constraints through the same Python API.
 
-## 3. Choose the data range and run time
+The bundled script generates a fresh fixed-format DAT. The bundled example uses a CFG with Si, Al, O, and Na in that order. It uses points 1–588 from `SQ_AO40.txt`, whose columns give Q, S(Q), and ten partial scattering weights. When a feature requires free format, select it near the top of `rmc_init.py` and enable the relevant settings. To use a saved DAT, uncomment `init()` and `return` in the existing-input block near the start of `rmc_init.py`. The saved DAT supplies its format and unchanged values. [Configuration](configure.md) · [Input editing](input_editing.md) · [Constraint examples](constraints.md)
 
-The supplied `rmc_init.py` generates a new fixed-format `aaa.dat` at launch.
-You can start without a DAT. These lines are excerpts from the active settings
-in `run_rmc_init()`. Keep the cutoffs, maximum displacements and final
-`rmc_dat.write()` in place.
-
-```python
-rmc_dat.set_density(0.0570880440)
-rmc_dat.set_time_and_save(15, 1)
-rmc_dat.set_exp_range(1, 588)
-rmc_dat.set_r_spacing(0.025)
-rmc_dat.set_data_flags([0, 0, 1, 0])
-```
-
-The number density is 0.0570880440 atoms/Å³ and the radial bin width is
-0.025 Å. The fit uses points 1–588 of one X-ray dataset. The run time is
-15 minutes and the save interval is one minute. For another sample, match
-the CFG type order, density, pair cutoffs, weight columns and data range.
-
-For features that require free format, change the format selection in the new
-DAT section of `rmc_init.py`. See [calculation settings](configure.md),
-[input editing](input_editing.md), [constraint examples](constraints.md)
-and the [input specification](../reference/rmcpot_input_explained.md).
-
-## 4. Run once
-
-Use these settings near the top of `rmc.py` to leave output in `ao40`.
-Keep the indentation of the existing lines.
-For an additional copy after each run, set `postprocess = True` before starting,
-as in [continuing and comparing runs](workflow.md).
-
-```python
-auto_converge = False
-postprocess = False
-log_dir_rmc = None
-```
-
-If an older copy of `rmc.py` lacks this block, set the corresponding
-arguments in its `run_rmc(...)` call near the end. You can omit
-`log_dir_rmc` for automatic numbering.
-
-Run this command in `ao40`.
+## 5. Run the calculation
 
 ```bash
 python rmc.py
 ```
 
-## 5. Check completion and evaluate the fit
+The launcher reads `Config("config.yml")`, constructs `RmcPotLog` and `RmcPotDat`, applies settings through `run_rmc_init()`, and calls `run_rmc()`. The `auto_converge` and `postprocess` arguments control execution independently of the `.dat` file format. See the [execution workflow](workflow.md).
 
-Look for `END OF ATOMIC RMC++ PROGRAM` in the last run in `aaa.log`.
-Check the experimental filename, point range and run time in `aaa.dat`.
-Once you have verified that this run produced `aaa.hst` and `aaa.fit`,
-run the following commands in the same directory.
+## 6. Inspect the outputs
 
-```bash
-python plot_hst.py
-python plot_fit.py
-```
-
-Check whether χ² is still falling in the first plot. Close it to compare
-the calculated and normalized experimental S(Q) in the next plot. Identify Q
-ranges where peak positions or heights differ. Inspect pair distances in
-`aaa.ppcf` as well. Assess agreement and structural validity separately from
-normal termination. See [result analysis](analysis.md) and
-[output files](../guide/output.md).
+Evaluate normal termination, attempted and accepted moves, the objective-function history, agreement with experimental data, and satisfaction of structural constraints separately. Normal termination does not establish structural convergence. See [result analysis](analysis.md) and the [output guide](../guide/output.md).

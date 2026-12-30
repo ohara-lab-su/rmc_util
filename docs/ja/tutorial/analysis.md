@@ -10,51 +10,22 @@ RMC_UTIL では、RMC_POT の出力ファイルを種類ごとのクラスで読
 | `RmcPotPpcf` | `.ppcf` | 距離軸と原子種対ごとの部分二体分布関数 |
 | `RmcPotSnc` | `.snc` | Second Neighbour Constraint の中心原子ごとの配位数と Qn 分布 |
 
-## 2 回の計算でフィットが改善したかを調べる
+## χ²履歴と受理率
 
-[継続計算の例](workflow.md)で保存した 2 回の `aaa.log` で正常終了を確認し、
-両方の HST に履歴があることを確かめます。次のコードは `ao40` で実行します。
-最大移動幅の比較なら、2 つのフォルダーがある親ディレクトリで、
-`folders` を `("move_001", "move_002")` に変更して実行します。
+`RmcPotHst` は、指定した `.hst` ファイルを読み込んで履歴を解析します。`detect_convergence()` は、隣接する記録間のχ²の相対改善率と移動受理率が、指定したしきい値を連続して満たす最初のループを返します。判定できない場合は `None` を返します。
 
 ```python
 from rmc_util import RmcPotHst
 
-folders = ("log0_rmc", "log1_rmc")
-for folder in folders:
-    hst = RmcPotHst(hst_name=f"{folder}/aaa.hst")
-    print(folder)
-    print("tried", hst.get_tried(-1))
-    print("chi2/data_point", hst.get_chi2_tot(0), hst.get_chi2_tot(-1))
-    print("accepted/tried", hst.get_accepted_per_tried(-1))
-```
-
-各回の最終記録の試行回数、最初と最後の 1 点当たりの χ²、最終記録の受理率を表示します。
-χ² は実験の点範囲や重みを揃えて比較します。例えば 2 回目に χ² の変化が小さくても、
-`aaa.fit` で同じピークにずれが残る場合は、その Q 付近の残差や
-`aaa.ppcf` の原子間距離、配位環境を調べます。ログの Rw も併せて確認します。
-
-## 履歴のどこから探索が停滞したかを調べる
-
-次は作業フォルダーの `aaa.hst` で、改善率と受理率がしきい値を下回る状態が
-3 回続くかを確認する例です。自動反復の停止判定は 2 回連続です。
-
-```python
-from rmc_util import RmcPotHst
-
-hst = RmcPotHst(cfg_name="aaa")
+hst = RmcPotHst(cfg_name="sample")
 loop = hst.detect_convergence(
     rel_tol=1.0e-2,
     acc_tol=1.0e-3,
     min_consecutive=3,
 )
-print(loop)
 ```
 
-この例で履歴が 4 件未満なら `-1`、十分な記録があっても条件を満たさなければ
-`None`、満たせば最初の該当区間の開始位置が 0 始まりで表示されます。
-改善率は前の χ² から今回の χ² を引き、前の値で割ります。前の値が 0 以下の比較は省きます。
-χ² が増えた場合も改善率は 1% 未満になるため、停滞の判定だけで構造の妥当性は判断できません。
+この判定は探索の停滞を示すもので、実験データとの一致や構造の妥当性を保証しません。χ²とRwの推移、`.fit` の残差、`.ppcf` の原子間距離と配位環境を併せて評価します。
 
 ## SNCによるQn分布の確認
 

@@ -1,6 +1,6 @@
 # `rmc_util.util.find_next_log_index`
 
-Source: `src/rmc_util/util/find_next_log_index.py`. Source line numbers refer to `v0.3.0`.
+Source: `src/rmc_util/util/find_next_log_index.py`
 
 ## `next_log_dir_name(stage: str, log_index_width: Optional[int]=None)`
 

@@ -10,56 +10,22 @@ RMC_UTIL provides separate readers for different RMC_POT output files. File avai
 | `RmcPotPpcf` | `.ppcf` | Radial grid and partial pair-correlation functions for atom-type pairs |
 | `RmcPotSnc` | `.snc` | Per-central-atom coordination numbers and Qn distributions for Second Neighbour Constraints |
 
-## Did the fit improve from one run to the next?
+## χ² history and acceptance rate
 
-Check both `aaa.log` files from the [continuation example](workflow.md)
-for normal termination and verify that both HST files contain records.
-Run this code in `ao40`. For the displacement comparison, run it in the
-parent directory of the two calculations and set `folders` to
-`("move_001", "move_002")`.
+`RmcPotHst` reads the selected `.hst` file and analyzes its history. `detect_convergence()` returns the first loop at which both the relative improvement in χ² between successive records and the move acceptance rate remain below their specified thresholds for the required number of consecutive loops. It returns `None` if no such point is detected.
 
 ```python
 from rmc_util import RmcPotHst
 
-folders = ("log0_rmc", "log1_rmc")
-for folder in folders:
-    hst = RmcPotHst(hst_name=f"{folder}/aaa.hst")
-    print(folder)
-    print("tried", hst.get_tried(-1))
-    print("chi2/data_point", hst.get_chi2_tot(0), hst.get_chi2_tot(-1))
-    print("accepted/tried", hst.get_accepted_per_tried(-1))
-```
-
-For each run this prints the final recorded trial count, the first and last
-χ² per data point and the final recorded acceptance rate. Compare χ² for
-the same point range and weights. If χ² changes little during the second run
-but the same peak still differs in `aaa.fit`, inspect residuals around that Q
-and check distances and coordination environments using `aaa.ppcf`.
-Also check Rw in the log.
-
-## Locate the onset of stagnation
-
-This example checks the working `aaa.hst` for three consecutive comparisons
-below both thresholds. The automatic run loop uses two consecutive comparisons.
-
-```python
-from rmc_util import RmcPotHst
-
-hst = RmcPotHst(cfg_name="aaa")
+hst = RmcPotHst(cfg_name="sample")
 loop = hst.detect_convergence(
     rel_tol=1.0e-2,
     acc_tol=1.0e-3,
     min_consecutive=3,
 )
-print(loop)
 ```
 
-For this example the result is `-1` for fewer than four records, `None` for
-sufficient records with no qualifying interval, or the zero-based starting
-index of the first qualifying interval. The relative improvement is the
-previous χ² minus the current χ², divided by the previous χ². Comparisons
-with a nonpositive previous value are skipped. An increase in χ² also counts
-as an improvement below 1%. Stagnation alone cannot establish structural validity.
+This criterion identifies stagnation of the search; it does not establish agreement with experiment or structural validity. Also examine the χ² and Rw trends, residuals in `.fit`, and interatomic distances and coordination environments in `.ppcf`.
 
 ## Inspecting Qn distributions with SNC
 

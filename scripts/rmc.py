@@ -1,6 +1,6 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-"""RMC_POT を起動する。計算条件は rmc_init.py、実行ファイルと入力名は config.yml で指定する。"""
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+"""RMC計算の起動スクリプト。計算条件は rmc_init.py で編集する。"""
 
 import sys
 
@@ -16,17 +16,6 @@ if __name__ == "__main__":
         logger_name="rmc.py",
     )
     config = Config("config.yml")
-
-    # ---- 計算の繰り返しと結果の保存 ----
-    # 1 回だけ計算する。True なら実験データのある計算を HST の判定に従って繰り返す。
-    auto_converge = False
-    # 各回の終了時に CFG、DAT、ログなどを別のフォルダーにも残す場合は True。
-    postprocess = False
-    # 保存先は log0_rmc、log1_rmc、… と自動採番する。
-    # 1 回だけ計算して保存先を指定する場合は、下の 2 行を切り替える。
-    log_dir_rmc = None
-    # log_dir_rmc = config.rmc_log_dir  # config.yml に未使用のフォルダー名を指定する。
-
     msg = None
 
     # POSCAR0 から初期 CFG を作る場合の例。相互変換には rmc_dft が必要。
@@ -53,15 +42,17 @@ if __name__ == "__main__":
         logger=logger,
     )
 
+    # 退避する場合は postprocess=True に切り替える。
+    # 固定の退避先を使う場合は、未使用の場所を log_dir_rmc で指定する。
     try:
         run_ok = run_rmc(
             config=config,
             rmc_log=rmc_log,
             rmc_dat=rmc_dat,
             rmc_pot=None,
-            auto_converge=auto_converge,
-            log_dir_rmc=log_dir_rmc,
-            postprocess=postprocess,
+            auto_converge=False,
+            # log_dir_rmc=config.rmc_log_dir,  # 自動採番の代わりに設定の退避先を使う。
+            postprocess=False,
             msg=msg,
             logger=logger,
         )

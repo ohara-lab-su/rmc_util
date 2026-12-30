@@ -3,6 +3,8 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+
 import logging
 import re
 from typing import Any, Dict, List, Optional, Union
@@ -91,17 +93,12 @@ class RmcPotFit:
                     continue
 
                 if not columns:
-                    headings = []
-                    for raw_heading in line.split("\t"):
-                        headings.append(raw_heading.strip())
+                    headings = [heading.strip() for heading in line.split("\t")]
                     if len(headings) > 1 and headings[0] in ("r", "Q", "g", "k"):
-                        for heading in headings:
-                            columns[heading] = []
+                        columns.update((heading, []) for heading in headings)
                     continue
 
-                values = []
-                for token in line.split():
-                    values.append(float(token))
+                values = [float(value) for value in line.split()]
                 if len(values) != len(columns):
                     raise ValueError(f"expected {len(columns)} columns, got {len(values)}")
                 for data, value in zip(columns.values(), values):
@@ -112,26 +109,24 @@ class RmcPotFit:
         finally:
             stream.close()
 
-        missing_data = not datasets
-        f_columns = {}
-        s_columns = {}
-        for dataset_columns in datasets.values():
-            if not any(dataset_columns.values()):
-                missing_data = True
-                break
-
-            # 従来の F(Q) API は最初の通常 F(Q) データセットを参照する。
-            if not f_columns and "F(Q) RMC++" in dataset_columns:
-                f_columns = dataset_columns
-            if not s_columns and "S(Q) RMC++" in dataset_columns:
-                s_columns = dataset_columns
-
-        if missing_data:
+        if not datasets or any(
+            not columns or not next(iter(columns.values()))
+            for columns in datasets.values()
+        ):
             self._logger.error(f"[rmc_pot_fit] missing data in {filename}")
             return False
 
         self.datasets = datasets
-        self._s_columns = s_columns
+
+        # 従来の F(Q) API は最初の通常 F(Q) データセットを参照する。
+        f_columns = next(
+            (cols for cols in datasets.values() if "F(Q) RMC++" in cols),
+            {},
+        )
+        self._s_columns = next(
+            (cols for cols in datasets.values() if "S(Q) RMC++" in cols),
+            {},
+        )
         scattering_columns = f_columns
         if not scattering_columns:
             scattering_columns = self._s_columns
@@ -168,19 +163,13 @@ class RmcPotFit:
     def get_S_calc(self) -> List[float]:
         """従来の F(Q) + 1、またはファイルにある計算 S(Q) を返す。"""
         if self.F_calc:
-            s_values = []
-            for f_value in self.F_calc:
-                s_values.append(f_value + 1.0)
-            return s_values
+            return [f + 1.0 for f in self.F_calc]
         return self._s_columns.get("S(Q) RMC++", [])
 
     def get_S_exp(self) -> List[float]:
         """従来の F(Q) + 1、またはファイルにある規格化実験 S(Q) を返す。"""
         if self.F_calc:
-            s_values = []
-            for f_value in self.F_exp_renorm:
-                s_values.append(f_value + 1.0)
-            return s_values
+            return [f + 1.0 for f in self.F_exp_renorm]
         return self._s_columns.get(
             "renorma exp. S(Q)",
             self._s_columns.get("renorm exp. S(Q)", []),
@@ -189,10 +178,7 @@ class RmcPotFit:
     def get_S_exp_original(self) -> List[float]:
         """従来の F(Q) + 1、またはファイルにある元の実験 S(Q) を返す。"""
         if self.F_calc:
-            s_values = []
-            for f_value in self.F_exp_orig:
-                s_values.append(f_value + 1.0)
-            return s_values
+            return [f + 1.0 for f in self.F_exp_orig]
         return self._s_columns.get("original exp. S(Q)", [])
 
     def as_dict(self) -> Dict[str, List[float]]:

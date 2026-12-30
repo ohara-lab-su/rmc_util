@@ -126,10 +126,7 @@ def _read_cfg_coordinates(
         if atom_count < 1 or type_count < 1:
             raise ValueError("CFG の原子数と原子種数は正である必要があります。")
 
-    vector_rows = []
-    for vector_line in lines[14:17]:
-        vector_rows.append(vector_line.split()[:3])
-    vectors = np.array(vector_rows, dtype=float)
+    vectors = np.array([line.split()[:3] for line in lines[14:17]], dtype=float)
     first_coordinates = 18 + 4 * type_count
     counts = []
     for index in range(18, first_coordinates, 4):

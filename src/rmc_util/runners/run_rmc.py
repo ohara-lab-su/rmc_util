@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_POT の実行処理。計算条件の生成・初期化は呼び出し側が担当する。"""
 
 from typing import Any, Optional
@@ -27,7 +27,7 @@ def run_rmc(
     途中結果を保存する。退避先を省略すると RMC のログ履歴から次の番号を選ぶ。
 
     Args:
-        config: 計算名の初期値と RMC 実行条件。実行時は RmcPot の計算名を使う。
+        config: CFG 名と RMC 実行条件を持つ設定。
         rmc_log: RMC ログ管理。省略時は作成する。
         rmc_dat: 初期化済みの DAT。省略時は False を返す。
         rmc_pot: 使用する RmcPot。省略時は作成する。
@@ -48,6 +48,12 @@ def run_rmc(
         raise ValueError("log_dir_rmc cannot be fixed for an auto-convergence loop")
     if logger is None:
         logger = XLogger()
+
+    if rmc_log is None:
+        rmc_log = RmcPotLog(
+            cfg_name=config.cfg_name,
+            logger=logger,
+        )
 
     # if rmc_dat is None:
     #     rmc_dat = RmcPotDat(config=config, logger=logger)
@@ -99,7 +105,9 @@ def run_rmc(
             return False
 
         # cutoff と FNC の矛盾チェック
-        if not rmc.check_fnc_cutoff_consistency():
+        if not rmc.check_fnc_cutoff_consistency(
+            cfg_name=config.cfg_name,
+        ):
             logger.error("**Error**: FNC and cutoff are inconsistent.")
             return False
 
@@ -110,7 +118,10 @@ def run_rmc(
             run_ok = rmc.run()
         finally:
             if postprocess:
-                rmc.postprocess(log_dir=rmc_dir)
+                rmc.postprocess(
+                    log_dir=rmc_dir,
+                    cfg_name=config.cfg_name,
+                )
 
         if not run_ok:
             logger.error("**Error**: RMC_POT execution failed.")
@@ -122,7 +133,7 @@ def run_rmc(
             return True
 
         # インスタンス生成時にログ読み込みする
-        hst = RmcPotHst(cfg_name=rmc.get_cfg_name())  # sample.cfg → sample.hst
+        hst = RmcPotHst(cfg_name=f"{config.cfg_name}")  # sample.cfg → sample.hst
 
         ###################################################
         # RMC 収束判定

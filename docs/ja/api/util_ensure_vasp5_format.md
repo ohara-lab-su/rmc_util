@@ -1,6 +1,6 @@
 # `rmc_util.util.ensure_vasp5_format`
 
-ソース: `src/rmc_util/util/ensure_vasp5_format.py`（定義行は `v0.3.0` 基準）
+ソース: `src/rmc_util/util/ensure_vasp5_format.py`
 
 ## `ensure_vasp5_format(poscar_name: str, element_info: Optional[Union[str, Sequence[str]]]=None, logger: Optional[XLogger]=XLogger())`
 
@@ -39,5 +39,5 @@ Returns:
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `bool`。定義位置: `ensure_vasp5_format.py:10`。
+戻り値の型注釈: `bool`。定義位置: `ensure_vasp5_format(1).py:10`。
 
