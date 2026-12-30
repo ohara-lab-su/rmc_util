@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 # Build the pinned upstream serial PuReMD shared library.
 set -euo pipefail
 revision=7276c1545a029ae438f0a6bbc2f4a2147822695c

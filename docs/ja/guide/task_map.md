@@ -1,13 +1,20 @@
 # 利用目的から参照するマニュアル
 
-RMC_UTIL は RMC_POT の計算エンジンそのものではなく、入力ファイルの操作、計算実行の補助、出力データの読込み・解析を Python から扱うライブラリです。このページでは、実際の作業から対応するクラスと説明ページを探せるように整理します。RMC_POT の入力仕様は [入力ファイル](input.md)、計算結果の種類は [出力ファイル](output.md)、理論的背景は [RMC 法と RMC_POT](overview.md) を参照してください。
+実験と計算の S(Q) を比べたいときは、[最初の計算](../tutorial/first_run.md)から始めます。
+その結果をもとに、[計算条件を変えるか、探索を続けるか](workflow.md)を選べます。
+既に出力がある場合は[計算結果の解析](../tutorial/analysis.md)へ進んでください。
+
+RMC_UTIL は、RMC_POT の入力作成、起動、結果の読込みと解析を Python で行うための
+ライブラリです。計算には別途 RMC_POT を用意します。仕様を調べる場合は
+[入力ファイル](input.md)、[出力ファイル](output.md)、[RMC 法と RMC_POT](overview.md)、
+自分のプログラムに組み込む場合は次の表を参照してください。
 
 ## 作業とモジュールの対応
 
 | 作業 | 主なモジュール | 説明・API |
 | --- | --- | --- |
 | 編集用スクリプトの配置 | `install` | [導入 API](../api/install.md)、[利用マニュアル](readme_manual.md) |
-| RMC_POT の実行 | `RmcPot`、`runners.run_rmc` | [RmcPot](../api/rmc_pot.md)、[実行処理](../api/runners_run_rmc.md) |
+| RMC_POT の実行 | `RmcPot`、`runners.run_rmc` | [計算の進め方](workflow.md)、[RmcPot](../api/rmc_pot.md)、[実行例と API](../api/runners_run_rmc.md) |
 | `.dat` ファイルの読み書き | `RmcPotDat`、`RmcPotDatFixed`、`RmcPotDatFree` | [共通 API](../api/rmc_pot_dat.md)、[固定形式](../api/rmc_pot_dat_fixed.md)、[自由形式](../api/rmc_pot_dat_free.md) |
 | FNC 制約の操作 | `RmcPotDatFnc` | [FNC API](../api/rmc_pot_dat_fnc.md)、[構造制約](constraints.md) |
 | トポロジーファイルの操作 | `RmcPotDatTop` | [トポロジー API](../api/rmc_pot_dat_top.md)、[入力ファイル](input.md) |
@@ -20,13 +27,20 @@ RMC_UTIL は RMC_POT の計算エンジンそのものではなく、入力フ�
 
 ## 入力を準備する段階
 
-最初に、原子配置 `*.cfg`、計算条件 `*.dat`、フィットに使用する実験データを揃えます。RMC_POT では `*.cfg` に記載した原子種の順序が部分相関の順序を決めるため、`*.dat` の部分ごとの cutoff や散乱係数と整合させる必要があります。固定形式と自由形式の `.dat` は記述規則が異なります。特に自由形式の `#002` と `#003` は X 線散乱係数の既定の取扱いが異なるため、単に先頭行を書き換えて同等とみなすことはできません。
+実験に合わせる計算では、原子配置 `*.cfg` と実験データを用意します。
+計算条件 `*.dat` は起動時に `rmc_init.py` から生成できます。
+RMC_POT では `*.cfg` に記載した原子種の順序が部分相関の順序を決めるため、`*.dat` の部分ごとの cutoff や散乱係数と整合させる必要があります。固定形式と自由形式の `.dat` は記述規則が異なります。特に自由形式の `#002` と `#003` は X 線散乱係数の既定の取扱いが異なるため、単に先頭行を書き換えて同等とみなすことはできません。
 
 分子の結合関係を保つ場合は FNC、トポロジーに基づく相互作用を扱う場合は `*.top` が関係します。これらは入力ファイルの役割が異なるため、制約とポテンシャルを同一のものとして扱わないでください。具体的な形式は [RMC_POT 入力ファイル詳説](../reference/rmcpot_input_explained.md) と [構造制約](constraints.md) に記載しています。
 
 ## 実行する段階
 
-`RmcPot` と `runners.run_rmc` は実行側の機能を探す入口です。RMC_POT の反復では、原子の試行移動に対して実験データとの残差および指定された構造制約が評価されます。したがって、実行できたことと、目的の構造に収束したことは別に判断する必要があります。実行方法の具体的な引数や呼出し手順は、[RmcPot API](../api/rmc_pot.md) と [実行処理 API](../api/runners_run_rmc.md) を基準にしてください。
+[初回の計算](../tutorial/first_run.md)では、ゼオライトの初期構造と X 線データを用意し、
+`python rmc.py` で計算して実験と計算の S(Q) を比較します。
+[条件比較と継続計算](../tutorial/workflow.md)では、同じ構造から最大移動幅を変えて
+調べる場合と、終了構造からさらに探索する場合を扱います。
+試行移動の評価には実験との差や指定した構造制約が関わります。
+計算が終わったら、[結果解析](../tutorial/analysis.md)で適合度と構造を確認してください。
 
 ## 結果を確認する段階
 

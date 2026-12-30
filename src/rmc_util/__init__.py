@@ -11,7 +11,6 @@ K.NAKADA, kengo.nakada@gmail.com
 # from rmc_dft.rmc_pot.rmc_pot_hst import RmcPotHst
 # from rmc_dft.rmc_pot.rmc_pot_ppcf import RmcPotPpcf
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 from .version import __version__ as __version__
 
 from rmc_util.config import Config

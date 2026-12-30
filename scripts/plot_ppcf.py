@@ -8,8 +8,8 @@ import os
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 import matplotlib.pyplot as plt
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
-from rmc_util import Config, RmcPotPpcf
+from rmc_util import RmcPotPpcf
+from rmc_util.util.resolve_plot_cfg_name import resolve_plot_cfg_name
 
 
 def plot_ppcf(
@@ -48,7 +48,7 @@ if __name__ == "__main__":
 
     if len(sys.argv) == 1:
         try:
-            cfg_name_ = Config.resolve_plot_cfg_name(".ppcf")
+            cfg_name_ = resolve_plot_cfg_name(".ppcf")
         except (FileNotFoundError, ValueError) as exc:
             sys.exit(str(exc))
         plot_ppcf(cfg_name_, target_dir=None)

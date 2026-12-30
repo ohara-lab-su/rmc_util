@@ -1,6 +1,6 @@
 # `rmc_util.util.zeolite`
 
-ソース: `src/rmc_util/util/zeolite.py`
+ソース: `src/rmc_util/util/zeolite.py`（定義行は `v0.3.0` 基準）
 
 ## クラス `ZeoliteCutoffs`
 
@@ -26,7 +26,7 @@ RMC 設定から取得したゼオライト解析用パラメータ。
 ``ZeoliteCutoffs`` に変換するときは、COORD に指定された
 Si->O / Al->O の neighbour range をそのまま解析 bond range として使う。
 
-## `load_zeolite_rmc_config_from_dat(path: str | Path)`
+## `load_zeolite_rmc_config_from_dat(path: Union[str, Path])`
 
 RMC_POT free-format ``*.dat`` から解析用パラメータを取得する。
 
@@ -41,7 +41,7 @@ T-O bond range として使用する。
 Raises:
     ValueError: 必要な element 情報または COORD range が取得できない場合。
 
-## `load_zeolite_rmc_config_from_init(path: str | Path)`
+## `load_zeolite_rmc_config_from_init(path: Union[str, Path])`
 
 ``rmc_init*.py`` の有効な RmcPotDat 設定から解析条件を取得する。
 
@@ -55,7 +55,7 @@ Python ファイルは実行しない。AST で、
 
 RMC 設定を ``ZeoliteCutoffs`` に変換する。
 
-## `find_rmc_parameter_source(directory: str | Path='.')`
+## `find_rmc_parameter_source(directory: Union[str, Path]='.')`
 
 解析ディレクトリから RMC parameter source を自動探索する。
 
@@ -67,7 +67,7 @@ RMC 設定を ``ZeoliteCutoffs`` に変換する。
 ``*.dat`` が複数ある場合は basename が ``aaa.dat`` のものを優先し、
 それ以外は名前順の最初を返す。
 
-## `load_zeolite_rmc_config(source: str | Path)`
+## `load_zeolite_rmc_config(source: Union[str, Path])`
 
 ``*.dat`` または ``rmc_init*.py`` を拡張子から自動判定して読む。
 
@@ -172,111 +172,111 @@ Returns:
 
 ### `ZeoliteCutoffs` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
-| `range_for_t()` | 60 | T 原子種に対応する T-O cutoff を返す。 |
+| `range_for_t()` | 59 | T 原子種に対応する T-O cutoff を返す。 |
 
 ### `ZeoliteRmcConfig` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
 | （公開メソッドなし） | — | — |
 
 ### モジュール関数 `load_zeolite_rmc_config_from_dat()`
 
-- 定義位置：137 行
+- 定義位置：136 行
 - 説明：RMC_POT free-format ``*.dat`` から解析用パラメータを取得する。
 
 ### モジュール関数 `load_zeolite_rmc_config_from_init()`
 
-- 定義位置：259 行
+- 定義位置：255 行
 - 説明：``rmc_init*.py`` の有効な RmcPotDat 設定から解析条件を取得する。
 
 ### モジュール関数 `rmc_config_to_cutoffs()`
 
-- 定義位置：330 行
+- 定義位置：326 行
 - 説明：RMC 設定を ``ZeoliteCutoffs`` に変換する。
 
 ### モジュール関数 `find_rmc_parameter_source()`
 
-- 定義位置：343 行
+- 定義位置：339 行
 - 説明：解析ディレクトリから RMC parameter source を自動探索する。
 
 ### モジュール関数 `load_zeolite_rmc_config()`
 
-- 定義位置：376 行
+- 定義位置：372 行
 - 説明：``*.dat`` または ``rmc_init*.py`` を拡張子から自動判定して読む。
 
 ### `ZeoliteCriteria` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
 | （公開メソッドなし） | — | — |
 
 ### `PeriodicEdge` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
 | （公開メソッドなし） | — | — |
 
 ### モジュール関数 `validate_framework_elements()`
 
-- 定義位置：452 行
+- 定義位置：448 行
 - 説明：Si/Al/O を含む構造であることを確認する。
 
 ### モジュール関数 `build_to_bonds()`
 
-- 定義位置：482 行
+- 定義位置：483 行
 - 説明：T=(Si,Al)-O bond を cutoff から作る。
 
 ### モジュール関数 `coordination_distributions()`
 
-- 定義位置：542 行
+- 定義位置：543 行
 - 説明：Si/Al の O 配位数と O の T 配位数分布を計算する。
 
 ### モジュール関数 `bond_length_statistics()`
 
-- 定義位置：652 行
+- 定義位置：659 行
 - 説明：Si-O / Al-O bond length の統計を返す。
 
 ### モジュール関数 `angle_statistics()`
 
-- 定義位置：679 行
+- 定義位置：686 行
 - 説明：O-T-O と T-O-T の角度分布を計算する。
 
 ### モジュール関数 `periodic_network_statistics()`
 
-- 定義位置：753 行
+- 定義位置：763 行
 - 説明：T-O framework の連結成分と周期次元を求める。
 
 ### モジュール関数 `build_tt_graph()`
 
-- 定義位置：834 行
+- 定義位置：844 行
 - 説明：bridging O を edge とみなした T-T quotient graph を作る。
 
 ### モジュール関数 `shortest_ring_statistics()`
 
-- 定義位置：901 行
+- 定義位置：913 行
 - 説明：T-T network の shortest-ring 統計を近似的に求める。
 
 ### モジュール関数 `loewenstein_statistics()`
 
-- 定義位置：955 行
+- 定義位置：967 行
 - 説明：bridging O の T-T 組から Al-O-Al の割合を求める。
 
 ### モジュール関数 `framework_density()`
 
-- 定義位置：992 行
+- 定義位置：1010 行
 - 説明：framework density [T atoms / 1000 Å^3] を返す。
 
 ### モジュール関数 `evaluate_zeolite_like()`
 
-- 定義位置：998 行
+- 定義位置：1016 行
 - 説明：連続指標から zeolite-like screening 判定を行う。
 
 ### モジュール関数 `analyze_zeolite()`
 
-- 定義位置：1031 行
+- 定義位置：1048 行
 - 説明：ゼオライト型フレームワークを一括解析する。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -289,23 +289,23 @@ Returns:
 | `self` | `指定なし` |
 | `symbol` | `str` |
 
-戻り値の型注釈: `BondRange`。定義位置: `zeolite(2).py:60`。
+戻り値の型注釈: `BondRange`。定義位置: `zeolite.py:59`。
 
 ### `load_zeolite_rmc_config_from_dat`
 
 | 引数 | 型注釈 |
 |---|---|
-| `path` | `str \| Path` |
+| `path` | `Union[str, Path]` |
 
-戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite(2).py:137`。
+戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite.py:136`。
 
 ### `load_zeolite_rmc_config_from_init`
 
 | 引数 | 型注釈 |
 |---|---|
-| `path` | `str \| Path` |
+| `path` | `Union[str, Path]` |
 
-戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite(2).py:259`。
+戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite.py:255`。
 
 ### `rmc_config_to_cutoffs`
 
@@ -313,23 +313,23 @@ Returns:
 |---|---|
 | `config` | `ZeoliteRmcConfig` |
 
-戻り値の型注釈: `ZeoliteCutoffs`。定義位置: `zeolite(2).py:330`。
+戻り値の型注釈: `ZeoliteCutoffs`。定義位置: `zeolite.py:326`。
 
 ### `find_rmc_parameter_source`
 
 | 引数 | 型注釈 |
 |---|---|
-| `directory` | `str \| Path` |
+| `directory` | `Union[str, Path]` |
 
-戻り値の型注釈: `Optional[Path]`。定義位置: `zeolite(2).py:343`。
+戻り値の型注釈: `Optional[Path]`。定義位置: `zeolite.py:339`。
 
 ### `load_zeolite_rmc_config`
 
 | 引数 | 型注釈 |
 |---|---|
-| `source` | `str \| Path` |
+| `source` | `Union[str, Path]` |
 
-戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite(2).py:376`。
+戻り値の型注釈: `ZeoliteRmcConfig`。定義位置: `zeolite.py:372`。
 
 ### `validate_framework_elements`
 
@@ -337,7 +337,7 @@ Returns:
 |---|---|
 | `structure` | `Structure` |
 
-戻り値の型注釈: `None`。定義位置: `zeolite(2).py:452`。
+戻り値の型注釈: `None`。定義位置: `zeolite.py:448`。
 
 ### `build_to_bonds`
 
@@ -346,7 +346,7 @@ Returns:
 | `structure` | `Structure` |
 | `cutoffs` | `ZeoliteCutoffs` |
 
-戻り値の型注釈: `List[PeriodicEdge]`。定義位置: `zeolite(2).py:482`。
+戻り値の型注釈: `List[PeriodicEdge]`。定義位置: `zeolite.py:483`。
 
 ### `coordination_distributions`
 
@@ -355,7 +355,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:542`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:543`。
 
 ### `bond_length_statistics`
 
@@ -364,7 +364,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:652`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:659`。
 
 ### `angle_statistics`
 
@@ -373,7 +373,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:679`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:686`。
 
 ### `periodic_network_statistics`
 
@@ -382,7 +382,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:753`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:763`。
 
 ### `build_tt_graph`
 
@@ -391,7 +391,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[int, Set[int]]`。定義位置: `zeolite(2).py:834`。
+戻り値の型注釈: `Dict[int, Set[int]]`。定義位置: `zeolite.py:844`。
 
 ### `shortest_ring_statistics`
 
@@ -401,7 +401,7 @@ Returns:
 | `edges` | `Sequence[PeriodicEdge]` |
 | `max_ring_size` | `int` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:901`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:913`。
 
 ### `loewenstein_statistics`
 
@@ -410,7 +410,7 @@ Returns:
 | `structure` | `Structure` |
 | `edges` | `Sequence[PeriodicEdge]` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:955`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:967`。
 
 ### `framework_density`
 
@@ -418,7 +418,7 @@ Returns:
 |---|---|
 | `structure` | `Structure` |
 
-戻り値の型注釈: `float`。定義位置: `zeolite(2).py:992`。
+戻り値の型注釈: `float`。定義位置: `zeolite.py:1010`。
 
 ### `evaluate_zeolite_like`
 
@@ -428,7 +428,7 @@ Returns:
 | `network` | `Mapping[str, object]` |
 | `criteria` | `ZeoliteCriteria` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:998`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:1016`。
 
 ### `analyze_zeolite`
 
@@ -440,5 +440,5 @@ Returns:
 | `max_ring_size` | `int` |
 | `calculate_rings` | `bool` |
 
-戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite(2).py:1031`。
+戻り値の型注釈: `Dict[str, object]`。定義位置: `zeolite.py:1048`。
 

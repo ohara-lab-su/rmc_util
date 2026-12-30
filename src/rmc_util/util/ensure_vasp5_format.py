@@ -45,9 +45,14 @@ def ensure_vasp5_format(
     else:
         # Sequence[str] として扱う
         # すべて str であることを軽く確認
-        if not all(isinstance(e, str) for e in element_info):
-            logger.error("element_info must be a sequence of str.")
-            return False
+        for symbol in element_info:
+            try:
+                is_symbol = isinstance(symbol, str)
+            except StopIteration as exc:
+                raise RuntimeError("generator raised StopIteration") from exc
+            if not is_symbol:
+                logger.error("element_info must be a sequence of str.")
+                return False
         label_line = " ".join(element_info)
 
     # VASP の POSCAR 読み込み

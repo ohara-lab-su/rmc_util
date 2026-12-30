@@ -153,14 +153,16 @@ Conditions shared by fixed and free formats are handled through the same API. Wh
 
 `RmcPot` handles RMC_POT execution. The current implementation supports preprocessing, input validation, running RMC_POT, collecting and archiving results after calculation, and checking consistency between FNC distance constraints and interspecies cutoffs.
 
-#### Free-Format Constraints
+#### Structural constraints and DAT formats
 
-The following free-format `.dat` structural constraints can be configured from Python.
+Fixed and free formats share the same methods for angle distributions and
+first-shell coordination. Choose free format for second-neighbor constraints
+(SNC / Qn) and bond valence sums (BVS).
 
-- angle constraint
-- coordination constraint
-- SNC / Qn constraint
-- BVS constraint
+- Set angle distributions with `set_angle_constraint()`.
+- Set coordination fractions with `set_coord_constraint()` or a mean with `add_average_coord_constraint()`.
+- Set SNC / Qn with `set_qn_constraint()`.
+- Set BVS with `set_bvs_constraint()`.
 
 #### Potentials
 
@@ -416,16 +418,26 @@ on a new editor. The file supplies its format and values. Config supplies
 defaults when generating a new DAT. An explicit format passed to `init()`
 that conflicts with the existing file raises an error.
 
-When a feature requires free format, set `use_free_format=True` and use `set_element_info()` to specify the CFG type order. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format` to check the selected format. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
+When a feature requires free format, set `use_free_format=True` and use `set_element_info()` to specify the CFG type order. `prefer_existing=False` backs up an existing DAT as `.dat.bak_init`. Use `rmc_dat.is_free_format()` to check the selected format. `CONTINUE_NUMBERED_INIT` is a Python setting that controls whether RMC–DFT reuses a numbered init on the next run.
 
-Edit existing `EXP` and `COORD` entries by index. Independent edits can be reordered. Prepare the target `EXP` for a new dataset, and select its file before validating or registering external weights. The last coefficient-mode setter takes effect for a given X-ray dataset. Clear AENET before switching to LJ. [DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
+The new template contains one XRD dataset. Use `get_data_flags()` to check
+the GR, ND, XRD and EXAFS counts. In both formats use `exp_index` with
+`set_exp_filename()` and `set_exp_range()`. Count from zero in the order
+above for fixed DAT or in `[ EXP ]` order for free DAT. Use `index` for
+coordination constraints. To keep multiple datasets, open a DAT
+containing the required records and avoid reselecting types with `set_data_flags()`.
+Independent edits may be reordered. Select the file before validating external
+weights. The last coefficient-mode setting applies to the selected free-format
+XRD dataset. Clear AENET before switching to LJ.
+[DAT saving and call order](docs/en/api/rmc_pot_dat.md#dat-save-order)
 
 ### Python API for fixed- and free-format DAT
 
 Use `rmc_dat.get_maximum_moves()` to read maximum move distances and
 `rmc_dat.set_maximum_moves(values)` to set them in either format. Distances are
-in Å. Fixed format returns the first two values as a tuple. Free format returns
-all values in atom-type order as a list. `get_max_moves()` is a deprecated alias.
+in Å. Fixed format returns a tuple of the first two values and raises
+`ValueError` if there are fewer than two. Free format returns all values in
+atom-type order as a list. `get_max_moves()` is a deprecated alias.
 
 Use the dedicated `RmcPotDat` methods to edit calculation settings. Generic
 fixed-format line operations and free-format key and section operations are
@@ -494,11 +506,15 @@ In this table, the fixed DAT radius record follows the thread count. In free DAT
 
 To enable recentering, use 1 as the second value on the fixed radius record, `RECENTRE-SPHERE = 1` in free DAT, or `recentre=True` in Python. At a radius of 25 Å, zero shift and a 0.1 Å bin width give 250 bins. Set xmax to 0.5. Use physical lines 5, 24, and 25 in the standard fixed one-XRD layout, or `R-SPACING = 0.1`, `BIN-SHIFT = 0`, and `XMAX-FACTOR = 0.5` in free DAT. In Python use `set_r_spacing(0.1)`, `set_initial_bin_shift(0)`, and `set_xmax_used(0.5)`. See Pages for detailed CFG setup and fixed layouts with zero or one XRD dataset. [Calculation examples](docs/en/guide/input.md#noper-calculation) · [DAT and Python examples](docs/en/guide/input.md#noper-dat-python)
 
-### Example: Free-Format Coordination / Qn Constraints
+### Example of bond angles, coordination and Qn
 
-In the free format, structural constraints can be configured directly from Python.
+Use `set_angle_constraint()` and `set_coord_constraint()` in either format
+for the O–Si–O angle and the number of O neighbors around Si. Distances are
+in Å and fractions range from 0 to 1. The `index` starts at zero for each
+constraint kind. In fixed format, the methods update both counts and records.
 
-Edit the COS and COORD records directly for fixed format. In free format, enter distances in Å, fractions from 0 to 1, and Python `index` values starting at zero within each section type. For SNC, use the Qn / SNC executable from the [compile options](#rmc-pot-build-options) section. In the zeolite example, Si and Al can both be second-neighbor candidates. To exclude Al–O–Al, remove Al from the Al-centered second-neighbor list. [Fixed and free angle and coordination examples](docs/en/tutorial/input_editing.md#geometry-dat) · [SNC in DAT and Python](docs/en/tutorial/constraints.md#snc-dat)
+For Si–O–Si connectivity, use `set_qn_constraint()` in free format.
+For SNC, use the Qn / SNC executable from the [compile options](#rmc-pot-build-options) section. In the zeolite example, Si and Al can both be second-neighbor candidates. To exclude Al–O–Al, remove Al from the Al-centered second-neighbor list. [Fixed and free angle and coordination examples](docs/en/tutorial/input_editing.md#geometry-dat) · [SNC in DAT and Python](docs/en/tutorial/constraints.md#snc-dat)
 
 **Fixed DAT.** In the bundled one-XRD layout, replace the COS, COORD, and average coordination count records immediately after the XRD block with the following five records. They set the COS count and bin width, the angle distribution, the COORD count and its neighbor and subconstraint counts, the fourfold coordination record, and the average coordination count. Leave the potential and FNC records after this block. Edit subsequent records at their actual positions after adding constraints. SNC requires free format.
 
@@ -534,7 +550,13 @@ STYPE_FROM_TO = 1 1.45 1.80
 COORDNUM_FRACT_SIGMA = 4 1.0 0.04
 ```
 
-**Python.** The example below configures all three constraints. Enable the calls needed for the calculation. To use the bundled SiO₂ Q5, Q4, and Q3 distribution, replace the single Q4 call with `(coordination number, fraction, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` at indices 0, 1, and 2. In a hand-edited DAT, write three separate `[ SNC ]` blocks with the corresponding `COORDNUM_FRACT_SIGMA` values.
+**Python settings**  This example specifies all three constraints in free
+format. To set angles and first-shell coordination in fixed format, insert
+the `set_angle_constraint()` and `set_coord_constraint()` calls from this
+example before `rmc_dat.write()` in the basic example. Match density, cutoffs,
+move distances and experimental data to the sample.
+
+Enable the calls needed for the calculation. To use the bundled SiO₂ Q5, Q4, and Q3 distribution, replace the single Q4 call with `(coordination number, fraction, σ) = (5, 0.002, 0.04), (4, 0.994, 0.04), (3, 0.004, 0.04)` at indices 0, 1, and 2. In a hand-edited DAT, write three separate `[ SNC ]` blocks with the corresponding `COORDNUM_FRACT_SIGMA` values.
 
 ```python
 from rmc_util import RmcPotDat
@@ -657,6 +679,7 @@ Structural conversion and auxiliary functionality, including CFG / POSCAR conver
 ### Documentation
 
 - [Changelog](CHANGELOG.md)
+- [Migration and output comparison](docs/en/guide/compatibility.md)
 - [Documentation Home](https://ohara-lab-su.github.io/rmc_util/en/)
 - [RMC Method and RMC_POT](https://ohara-lab-su.github.io/rmc_util/en/guide/overview.html)
 - [Input Files](https://ohara-lab-su.github.io/rmc_util/en/guide/input.html)

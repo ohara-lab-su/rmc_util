@@ -39,7 +39,7 @@ class RmcPotDat:
         ``auto_write=False`` の設定は、
         ``write()`` でまとめて保存する。
 
-        自由形式の複数の実験・制約は、既存の番号を指定して個別に更新できる。
+        両形式の実験系列は exp_index で指定する。自由形式の制約も番号で選択できる。
         実験ファイルの指定には対象の実験セクションが、外部重みの選択には
         対応する実験ファイルが必要。同じ X 線データの係数を内部計算と
         ファイル読み込みで切り替える場合は、最後の指定が有効になる。
@@ -74,7 +74,10 @@ class RmcPotDat:
         self._config = config or Config()
         self._cfg_name = cfg_name or self._config.cfg_name
         self._auto_write = auto_write
-        self._use_free_format = True if use_free_format is None else use_free_format
+        if use_free_format is None:
+            self._use_free_format = True
+        else:
+            self._use_free_format = use_free_format
         self._impl: Optional[Union[RmcPotDatFree, RmcPotDatFixed]] = None
 
     def set_free_format(self, use_free_format: bool) -> None:
@@ -87,24 +90,29 @@ class RmcPotDat:
             self._use_free_format = use_free_format
             return
 
-        format_name = "自由形式" if self.is_free_format else "固定形式"
+        if self.is_free_format():
+            format_name = "自由形式"
+        else:
+            format_name = "固定形式"
         self._logger.info(
             f"[rmc_pot_dat] 初期化済みの {self._cfg_name}.dat を使用します。"
             f"形式は {format_name} です。"
         )
 
+    def get_cfg_name(self) -> str:
+        """DAT の読込みや作成を行わず、現在の計算名を返す。"""
+        return self._cfg_name
+
     def set_cfg_name(self, cfg_name: str) -> None:
         """読み書き対象の構成名を変更する。
 
-        初期化前はラッパーが保持する名前だけを変更する。初期化後は内部実装にも
+        初期設定を保ち、初期化前はこのインスタンスの名前を変更する。初期化後は内部実装にも
         同じ名前を反映する。
         """
         self._cfg_name = cfg_name
-        self._config.cfg_name = cfg_name
         if self._impl is not None:
             self._impl.set_cfg_name(cfg_name)
 
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def init(
         self,
         *,
@@ -132,11 +140,14 @@ class RmcPotDat:
         # 初期化済みなら編集中の内容を維持する。形式が明示された場合は、
         # 読込み済みの形式と一致することを確認してから戻る。
         if self._impl is not None:
-            if use_free_format is not None and use_free_format != self.is_free_format:
+            if use_free_format is not None and use_free_format != self.is_free_format():
                 raise ValueError(
                     f"指定形式が初期化済みの {self._cfg_name}.dat と異なります。"
                 )
-            format_name = "自由形式" if self.is_free_format else "固定形式"
+            if self.is_free_format():
+                format_name = "自由形式"
+            else:
+                format_name = "固定形式"
             self._logger.info(
                 f"[rmc_pot_dat] {self._cfg_name}.dat は初期化済みです。"
                 f"形式は {format_name} です。"
@@ -151,7 +162,10 @@ class RmcPotDat:
             is_free = self._detect_if_free_format(target_path)
             if use_free_format is not None and use_free_format != is_free:
                 raise ValueError(f"指定形式が既存の {target_path.name} と異なります。")
-            format_name = "自由形式" if is_free else "固定形式"
+            if is_free:
+                format_name = "自由形式"
+            else:
+                format_name = "固定形式"
             self._logger.info(
                 f"[rmc_pot_dat] 既存 {target_path.name} を使用します。形式は {format_name} です。"
             )
@@ -166,7 +180,10 @@ class RmcPotDat:
                 self._logger.info(
                     f"[rmc_pot_dat] 既存 {target_path.name} を {backup_path.name} に退避しました。"
                 )
-            format_name = "自由形式" if is_free else "固定形式"
+            if is_free:
+                format_name = "自由形式"
+            else:
+                format_name = "固定形式"
             self._logger.info(
                 f"[rmc_pot_dat] {target_path.name} を {format_name} の初期値から作成します。"
             )
@@ -195,7 +212,6 @@ class RmcPotDat:
                 _create_new=not prefer_existing,
             )
 
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def set_last_gen(
         self,
         last_gen: int,
@@ -237,12 +253,13 @@ class RmcPotDat:
                 省略時は元ファイルをそのまま参照する。
             point_range: 1 始まりで両端を含む使用点範囲。通常は set_exp_range()
                 で指定する。省略時は既存の範囲を保持する。
-            exp_index: 全 [ EXP ] 中の0始まりの番号。固定形式は先頭（0）。
+            exp_index: 全実験系列を DAT 内での出現順に0から数えた番号。
             auto_write: DAT の即時保存。省略時はインスタンスの既定に従う。
 
         Notes:
             列を指定すると、元ファイルは保持し、計算ディレクトリに列順を
             反映した別ファイルを書いて DAT の参照先にする。点番号は変えない。
+            固定 EXAFS ではファイルがあれば先頭の点数を全点欄に反映する。
             auto_write は DAT の保存を制御する。変換した実験ファイルはその場で保存する。
         """
         if columns is None and point_range is None:
@@ -298,7 +315,7 @@ class RmcPotDat:
             weight_columns: 現在のファイルの右列だけを1から数え、使う順に指定する。
                 Q と実験値の2列は維持する。省略時は現在の係数列をそのまま使う。
             number_of_types: 検証する原子型数。省略時は右列の数が上三角のペア数か確認する。
-            xrd_index: XRD セットだけを数えた 0 始まりの番号。固定形式は先頭のみ。
+            xrd_index: XRD セットだけを数えた 0 始まりの番号。
             sum_tolerance: 各 Q で係数の合計が 1 となる絶対許容差。
             auto_write: 即時保存の指定。省略時はインスタンスの既定に従う。
 
@@ -314,8 +331,11 @@ class RmcPotDat:
         filename = None
         if path is not None:
             filename = Path(path)
-            if "!" in str(filename) or any(char.isspace() for char in str(filename)):
-                raise ValueError(f"DAT に書く実験ファイル名に空白または ! を使えません: {path}")
+            for char in str(filename):
+                if char.isspace() or char == "!":
+                    raise ValueError(
+                        f"DAT に書く実験ファイル名に空白または ! を使えません: {path}"
+                    )
             title, rows = self._read_exp_file(filename)
             if weight_columns is None:
                     self._set_xray_weights_validate_rows(rows, number_of_types, sum_tolerance)
@@ -332,7 +352,8 @@ class RmcPotDat:
             # 係数の1列目は実験ファイルの3列目。現在の Q と実験値を先頭に残す。
             self._validate_column_numbers(weight_columns, minimum_count=1)
             columns = [1, 2]
-            columns.extend(column + 2 for column in weight_columns)
+            for column in weight_columns:
+                columns.append(column + 2)
             rows = self._select_exp_columns(rows, columns)
         if path is None or weight_columns is not None:
             self._set_xray_weights_validate_rows(rows, number_of_types, sum_tolerance)
@@ -415,13 +436,19 @@ class RmcPotDat:
         rows = []
         for line_number, line in enumerate(lines[2:], start=3):
             tokens = line.split("!", 1)[0].split()
-            try:
-                values = tuple(float(token) for token in tokens)
-            except ValueError as error:
-                raise ValueError(f"{path}:{line_number}: 数値を読み込めません。") from error
-            if len(values) < 2 or not all(isfinite(value) for value in values):
+            numbers = []
+            invalid_row = len(tokens) < 2
+            for token in tokens:
+                try:
+                    value = float(token)
+                except ValueError as error:
+                    raise ValueError(f"{path}:{line_number}: 数値を読み込めません。") from error
+                numbers.append(value)
+                if not isfinite(value):
+                    invalid_row = True
+            if invalid_row:
                 raise ValueError(f"{path}:{line_number}: 有限の数値が2列以上必要です。")
-            rows.append(values)
+            rows.append(tuple(numbers))
         return lines[1], rows
 
     @staticmethod
@@ -429,8 +456,9 @@ class RmcPotDat:
         """出力列に使う1始まりの番号を検証する。"""
         if len(columns) < minimum_count:
             raise ValueError(f"列番号は{minimum_count}件以上指定してください。")
-        if any(type(column) is not int or column < 1 for column in columns):
-            raise ValueError("列番号は1始まりの整数を指定してください。")
+        for column in columns:
+            if type(column) is not int or column < 1:
+                raise ValueError("列番号は1始まりの整数を指定してください。")
         if len(set(columns)) != len(columns):
             raise ValueError("同じ列番号は複数指定できません。")
 
@@ -447,7 +475,13 @@ class RmcPotDat:
         for line_number, row in enumerate(rows, start=3):
             if len(row) < last_column:
                 raise ValueError(f"{line_number}行目に指定した{last_column}列目がありません。")
-            selected_rows.append(tuple(row[column - 1] for column in columns))
+            values = []
+            for column in columns:
+                try:
+                    values.append(row[column - 1])
+                except StopIteration as exc:
+                    raise RuntimeError("generator raised StopIteration") from exc
+            selected_rows.append(tuple(values))
         return selected_rows
 
     @staticmethod
@@ -459,7 +493,14 @@ class RmcPotDat:
     ) -> Path:
         """元データと既存ファイルを保持し、変換済みの実験ファイルを用意する。"""
         lines = [str(len(rows)), title]
-        lines.extend(" ".join(str(value) for value in row) for row in rows)
+        for row in rows:
+            fields = []
+            try:
+                for value in row:
+                    fields.append(str(value))
+            except StopIteration as exc:
+                raise RuntimeError("generator raised StopIteration") from exc
+            lines.append(" ".join(fields))
         data = "\n".join(lines) + "\n"
         stem = "".join(source.stem.split()).replace("!", "_")
         target = Path(f"{stem}_{role}{source.suffix}")
@@ -612,7 +653,6 @@ class RmcPotDat:
         except Exception:
             return False
 
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     @classmethod
     def validate_lammps_shik_input_file(
         cls,
@@ -624,7 +664,6 @@ class RmcPotDat:
             editor = RmcPotDatFree(cfg_name=cfg_name, logger=logger, auto_write=False)
             editor.validate_lammps_shik_input()
 
-    @property
     def is_free_format(self) -> bool:
         """現在使用中の実体が自由形式かどうかを返す。
 
@@ -641,7 +680,6 @@ class RmcPotDat:
             raise RuntimeError("RmcPotDat の初期化に失敗しました。")
         return self._impl
 
-    # modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
     def __getattr__(self, name: str) -> Any:
         """未定義の公開属性・メソッドを形式別の実装へ転送する。
 

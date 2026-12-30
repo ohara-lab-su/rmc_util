@@ -7,6 +7,33 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.3.0 (2026-12-30)
+
+- Select existing datasets with the same `exp_index` argument in fixed and
+  free DAT files. Edit the filename, point range, weight, amplitude and
+  background for each dataset. Fixed-format edits account for record lengths
+  and extra background terms, preserving the bin range and k exponent even
+  when EXAFS comes first. Free-format EXAFS point edits retain the radial range.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Call `dat.is_free_format()` with parentheses in existing scripts. `Config`
+  keeps the initial settings. Use `get_cfg_name()` to read the active name
+  after changing it. Plot selection moved from `Config.resolve_plot_cfg_name()`
+  to the function of the same name in `rmc_util.util.resolve_plot_cfg_name`.
+  The former `add_experiment()` is now internal. Open a DAT containing the
+  required records to edit multiple datasets.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Simplified branching and iteration across file handling, potentials,
+  execution and distributed scripts. For all three format selections and both
+  save modes, the example produced byte-identical DAT files to v0.2.21 after
+  creation and again after editing. Regression tests also cover conversion of
+  all three FIT columns to structure factors. Optimizer results were not compared.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- Updated the English and Japanese guides and API descriptions for input
+  preparation, editing, execution and analysis. See the
+  [migration and comparison guide](docs/en/guide/compatibility.md) for script
+  changes, differences in behavior and reproducible checks.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.2.21 (2026-12-26)
 
 - The English and Japanese documentation now has entry points for
