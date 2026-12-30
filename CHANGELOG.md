@@ -7,7 +7,40 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/)
 
+## v0.3.6 (2026-12-31)
+
+In v0.3.5, fixed-format DAT editing was limited to the first dataset and
+format detection reverted to a property. This patch restores the v0.3.0
+library, bundled scripts, examples, tests and documentation in both languages.
+Only the version numbers and changelogs differ from v0.3.0. Earlier releases
+remain available.
+
+- **Editing DAT files.** Select an existing dataset with `exp_index` in either
+  format. When EXAFS comes first in a fixed-format file, changing the filename
+  and point range preserves the bin range and k exponent. In free format,
+  changing the point range preserves the radial range.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- **Upgrading from v0.3.5.** Call `dat.is_free_format()` with parentheses.
+  `add_experiment()` is no longer public. For plotting, use `resolve_plot_cfg_name()`
+  from `rmc_util.util.resolve_plot_cfg_name`. Previously installed scripts are
+  not updated automatically. See the [migration guide](docs/en/guide/compatibility.md).
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+### Local development before release (2026-12-31)
+
+After the v0.3.5 release, we restored the local code, bundled scripts, examples,
+tests and guides to v0.3.0. In this development version, check the DAT format
+with `dat.is_free_format()`. In the published v0.3.5 package, read the
+`dat.is_free_format` property.
+
+The version in `pyproject.toml` and `setup.py` also reverted to `0.3.0`.
+The distributions published through v0.3.5 remain unchanged. At that point,
+the next release had no assigned version.
+
 ## v0.3.5 (2026-12-31)
+
+We [restored the earlier implementation](https://github.com/ohara-lab-su/rmc_util/pull/111)
+after finding numerous critical bugs in the changes made since December 30.
 
 - Reverted the changes released in v0.2.22, v0.3.0, v0.3.1, v0.3.3 and v0.3.4.
   The library, bundled scripts, examples and bilingual documentation match the
@@ -42,10 +75,32 @@ restored in v0.3.3.
   and reads the `is_free_format` property in older versions.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+## v0.3.2 (2026-12-31) — unreleased
+
+We reverted the changes below [before releasing v0.3.3](https://github.com/ohara-lab-su/rmc_util/pull/109).
+The HST calculation name and empty YAML files are handled as in v0.3.0.
+
+- When only `config` is passed to `RmcPotHst`, read the calculation name
+  from `config.yaml` in the working directory, as in v0.2.21.
+  `Config.load_yaml()` again raises `AttributeError` on an empty YAML file.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.1 (2026-12-30)
 
 - The distributed `rmc_init.py` checks the DAT format with
   `rmc_dat.is_free_format()`. This example requires library version v0.3.0 or later.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+## v0.4.0 (2026-12-30) — unreleased, withdrawn
+
+We [withdrew this proposal](https://github.com/ohara-lab-su/rmc_util/pull/107)
+and restored v0.3.0. The format check in the bundled example subsequently
+shipped in [v0.3.1](https://github.com/ohara-lab-su/rmc_util/pull/108).
+
+- The distributed `rmc_init.py` calls `RmcPotDat.is_free_format()` to identify
+  the DAT format. This script requires `rmc-util` 0.3.0 or later.
+  The fixed, free and auto-detected cases each matched v0.2.21 byte for byte
+  after creation and after editing, under both immediate and deferred saving.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.3.0 (2026-12-30)
@@ -90,6 +145,11 @@ restored in v0.3.3.
   code and documentation to their state immediately before the release.
   The original v0.2.22 distribution remains available on PyPI.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+We [reverted](https://github.com/ohara-lab-su/rmc_util/pull/105) the
+[release changes](https://github.com/ohara-lab-su/rmc_util/pull/104) on the same day,
+restored the development version number to v0.2.21 and deleted the GitHub
+release and tag for v0.2.22.
 
 ## v0.2.21 (2026-12-26)
 

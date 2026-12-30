@@ -1,3 +1,4 @@
+# K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """xreac を使って ReaxFF の全系エネルギーを評価する。"""
 
 from importlib.metadata import PackageNotFoundError, version
@@ -206,8 +207,11 @@ class ReaxffPotential:
             全系エネルギー [kcal/mol] と CFG の座標行順の部分電荷 [e]。
         """
         structure = read_atomic_cfg_structure(cfg_path, element_info)
+        element_symbols = []
+        for site in structure:
+            element_symbols.append(site.specie.symbol)
         return self.evaluate(
-            [site.specie.symbol for site in structure],
+            element_symbols,
             structure.cart_coords,
             structure.lattice.matrix,
             total_charge=total_charge,

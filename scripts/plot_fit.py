@@ -4,7 +4,6 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 
 import argparse
 from pathlib import Path
@@ -13,7 +12,8 @@ from typing import Optional, Union
 import matplotlib.pyplot as plt
 from x_logger import XLogger
 
-from rmc_util import Config, RmcPotFit
+from rmc_util import RmcPotFit
+from rmc_util.util.resolve_plot_cfg_name import resolve_plot_cfg_name
 
 
 def plot_sq(
@@ -109,7 +109,7 @@ if __name__ == "__main__":
         if args.path:
             cfg_name = args.path[-1]
         else:
-            cfg_name = Config.resolve_plot_cfg_name(".fit")
+            cfg_name = resolve_plot_cfg_name(".fit")
         plotted = plot_sq(
             cfg_name,
             target_dir,

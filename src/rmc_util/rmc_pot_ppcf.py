@@ -61,7 +61,10 @@ class RmcPotPpcf:
                     if len(parts) != expected_columns:
                         continue
                     r_value = float(parts[0])
-                    gij_values = tuple(float(v) for v in parts[1:])
+                    pair_values = []
+                    for v in parts[1:]:
+                        pair_values.append(float(v))
+                    gij_values = tuple(pair_values)
                     r_list.append(r_value)
                     gij_list.append(gij_values)
 

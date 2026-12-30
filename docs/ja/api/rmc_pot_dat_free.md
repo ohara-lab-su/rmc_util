@@ -1,6 +1,6 @@
 # `rmc_util.rmc_pot_dat_free`
 
-ソース: `src/rmc_util/rmc_pot_dat_free.py`
+ソース: `src/rmc_util/rmc_pot_dat_free.py`（定義行は `v0.3.0` 基準）
 
 ## クラス `RmcPotDatFree`
 
@@ -100,7 +100,7 @@ Args:
 
 DAT の読み書きに使う構成名を変更する。
 
-共有する Config にも新しい構成名を設定する。現在編集中の内容は保持する。
+編集中の内容と `Config` の初期値を保ち、以後の読み書きに新しい計算名を使います。
 
 Args:
     cfg_name: 拡張子を除いた DAT のパス。
@@ -253,20 +253,17 @@ Args:
 
 ### `get_time_and_save(self)`
 
-実行時間と途中保存の間隔を取得する。
-
-Returns:
-    ``(実行時間, 保存間隔)``。いずれも分単位で、未設定の値は 0。
-    実行時間は float、保存間隔は int で返す。
+実行時間 `RUN-TIME` と保存間隔 `SAVE-TIME` を分単位で返します。
+`RUN-TIME` がない場合、第1値は `LAST-GEN` に負号を付けた候補生成数です。
+どちらの停止条件もなければ第1値はゼロです。保存間隔は整数に変換されます。
+`SAVE-TIME = 0.5` の場合も、未指定の場合も、第2値は `0` です。
 
 ### `set_time_and_save(self, time_limit_min: float, save_interval_step: float, *, auto_write: Optional[bool]=None)`
 
-実行時間 ``RUN-TIME`` と保存間隔 ``SAVE-TIME`` を設定する。
-
-Args:
-    time_limit_min: 実行時間の上限 [分]。
-    save_interval_step: 途中保存の間隔 [分]。
-    auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
+第1引数が非負なら `RUN-TIME` に実行時間（分）を、負なら `LAST-GEN` に
+絶対値を四捨五入した生成回数を設定します。選ばなかった停止条件と `LAST-ACC` を
+削除します。第2引数 `save_interval_step` は分単位で `SAVE-TIME` に書きます。
+`set_run_time()` で時間だけを変更すると、保存間隔はそのままです。
 
 ### `get_data_flags(self)`
 
@@ -275,7 +272,7 @@ Args:
 Returns:
     GR、ND、XRD、EXAFS の順の件数を格納したタプル。
 
-### `set_data_flags(self, flags: Sequence[int], *, auto_write: Optional[bool]=None)`
+### `set_data_flags(self, flags: Sequence[int], *, partial_coeffs: Optional[Sequence[float]]=None, auto_write: Optional[bool]=None)`
 
 使用する実験データ種別を選ぶ。
 
@@ -283,8 +280,15 @@ Returns:
 ない場合は ``TYPE`` だけを持つセクションを作成する。各種別を 1 件に
 そろえ、無効な種別のセクションを削除する。
 
+同じ種別の系列を複数保持する場合は、このメソッドを呼ばず、既存の `[ EXP ]` を
+`exp_index` で選びます。`set_exp_range()` は実験軸の範囲を点番号に替えます。
+EXAFS の動径範囲は保持します。EXAFS の定数減算と一次・二次背景の setter は
+警告して `False` を返し、入力を変更しません。
+
 Args:
     flags: GR、ND、XRD、EXAFS の順の 4 要素。有効なら 1、無効なら 0。
+    partial_coeffs: ND 1 件の部分対順の係数。[0, 1, 0, 0] 以外と併用すると
+        警告を出し、セクションを変更せずに False を返す。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Returns:
@@ -313,9 +317,9 @@ Args:
 Returns:
     更新した場合は True。対象のセクションが存在しないか空の場合は False。
 
-### `get_exp_range(self)`
+### `get_exp_range(self, *, exp_index: int=0)`
 
-最初の実験セクションの使用点範囲を取得する。
+指定した実験セクションの使用点範囲を取得する。
 
 Returns:
     1 始まりの ``(開始点番号, 終了点番号)``。``POINT-RANGE`` が未設定か
@@ -325,7 +329,7 @@ Returns:
 
 指定した実験セクションの使用点範囲を設定する。
 
-``POINT-RANGE`` を設定し、同じセクションの別形式の範囲指定を削除する。
+`POINT-RANGE` を設定し、実験軸の範囲指定を削除します。EXAFS の `R-RANGE` と `R-POINT-RANGE` は保持します。
 
 Args:
     start: 1 始まりの開始点番号。
@@ -337,17 +341,17 @@ Returns:
     更新した場合は True。範囲が不正、または対象のセクションが
     存在しないか空の場合は False。
 
-### `get_scale_factor(self)`
+### `get_scale_factor(self, *, exp_index: int=0)`
 
-最初の実験データから引く定数 ``CONST-SUBTRACT`` を取得する。
+指定した実験データから引く定数 ``CONST-SUBTRACT`` を取得する。
 
 Returns:
     差し引く定数。キーが未設定の場合は 0.0。対象セクションがない場合や
     数値に変換できない場合は False。
 
-### `set_scale_factor(self, value: float, *, auto_write: Optional[bool]=None)`
+### `set_scale_factor(self, value: float, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-最初の実験データから引く定数 ``CONST-SUBTRACT`` を設定する。
+指定した実験データから引く定数 ``CONST-SUBTRACT`` を設定する。
 
 Args:
     value: 実験値から差し引く定数。
@@ -356,36 +360,40 @@ Args:
 Returns:
     更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
 
-### `get_sigma_factor(self)`
+### `get_sigma_factor(self, *, exp_index: int=0)`
 
-最初の実験データの重みパラメーター ``SIGMA`` を取得する。
+指定した実験系列で `SIGMA`、`SIGMA-MASTER`、`SIGMA-SCALABLE` を調べ、
+値があるキーのうち走査順で最後のものから、最終行の先頭値を取得する。
 
 Returns:
     先頭の sigma 値。未設定または数値に変換できない場合は False。
 
-### `set_sigma_factor(self, sigma: float, *, auto_write: Optional[bool]=None)`
+### `set_sigma_factor(self, sigma: float, *, sigma_mode: str='normal', exp_index: int=0, auto_write: Optional[bool]=None)`
 
-最初の実験データの重みパラメーター ``SIGMA`` を設定する。
+指定した実験系列の重みを設定する。既存の重みのキーを削除し、指定した方式の
+キー一つだけを書き込む。
 
 Args:
     sigma: 実験データの重みを定める sigma 値。
+    sigma_mode: "normal" は SIGMA、"master" は SIGMA-MASTER、
+        "scalable" は SIGMA-SCALABLE を使う。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Returns:
     更新した場合は True。先頭の ``[ EXP ]`` が存在しないか空の場合は False。
 
-### `get_amplitude_scaling(self)`
+### `get_amplitude_scaling(self, *, exp_index: int=0)`
 
-最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
+指定した実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。
 
 Returns:
     振幅倍率のフィットが有効なら True。無効または未設定なら False。
 
 互換名は `get_renorm()` です。
 
-### `set_amplitude_scaling(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_amplitude_scaling(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。
+RMC_POT が指定した実験曲線に掛ける振幅倍率をフィットするか設定する。
 
 最初の ``[ EXP ]`` の ``RENORM`` を更新する。
 
@@ -399,16 +407,16 @@ Returns:
 
 互換名は `set_renorm()` です。
 
-### `get_constant_background(self)`
+### `get_constant_background(self, *, exp_index: int=0)`
 
-最初の実験データの定数項補正フラグを取得する。
+指定した実験データの定数項補正フラグを取得する。
 
 Returns:
     補正が有効なら True。無効または未設定なら False。
 
-### `set_constant_background(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_constant_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-最初の実験データの定数項補正フラグを設定する。
+指定した実験データの定数項補正フラグを設定する。
 
 `POLY-BACK-FLAGS` の対象項を更新する。
 
@@ -419,16 +427,16 @@ Args:
 Returns:
     更新した場合は True。先頭の `[ EXP ]` が存在しないか空の場合は False。
 
-### `get_linear_background(self)`
+### `get_linear_background(self, *, exp_index: int=0)`
 
-最初の実験データの一次項補正フラグを取得する。
+指定した実験データの一次項補正フラグを取得する。
 
 Returns:
     補正が有効なら True。無効または未設定なら False。
 
-### `set_linear_background(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_linear_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-最初の実験データの一次項補正フラグを設定する。
+指定した実験データの一次項補正フラグを設定する。
 
 `POLY-BACK-FLAGS` の対象項を更新する。
 
@@ -439,16 +447,16 @@ Args:
 Returns:
     更新した場合は True。先頭の `[ EXP ]` が存在しないか空の場合は False。
 
-### `get_quadratic_background(self)`
+### `get_quadratic_background(self, *, exp_index: int=0)`
 
-最初の実験データの二次項補正フラグを取得する。
+指定した実験データの二次項補正フラグを取得する。
 
 Returns:
     補正が有効なら True。無効または未設定なら False。
 
-### `set_quadratic_background(self, value: bool, *, auto_write: Optional[bool]=None)`
+### `set_quadratic_background(self, value: bool, *, exp_index: int=0, auto_write: Optional[bool]=None)`
 
-最初の実験データの二次項補正フラグを設定する。
+指定した実験データの二次項補正フラグを設定する。
 
 `POLY-BACK-FLAGS` の対象項を更新する。
 
@@ -694,7 +702,7 @@ Returns:
 1 回の試行で動かす原子数を設定する。
 
 ``[ CUSTMOVE ]`` が空または未設定で、移動原子数が 1 の場合は、
-Config だけに原子数を記録する。
+この DAT の編集用に値を保持し、セクションは追加しません。
 
 Args:
     value: 1 回に動かす原子数。1 以上を指定する。
@@ -708,14 +716,15 @@ Raises:
 
 ### `get_history_buffer_size(self)`
 
-履歴バッファの大きさ ``HST_BUFFSIZE`` を取得する。
+履歴バッファの大きさ `HST-BUFFSIZE` を取得する。キーがない場合は旧表記
+`HST_BUFFSIZE` を参照する。
 
 Returns:
     バッファに蓄える履歴の件数。未設定の場合は 0。
 
 ### `set_history_buffer_size(self, value: int, *, auto_write: Optional[bool]=None)`
 
-履歴バッファの大きさ ``HST_BUFFSIZE`` を設定する。
+旧表記 `HST_BUFFSIZE` を削除し、履歴バッファの大きさを `HST-BUFFSIZE` に設定する。
 
 Args:
     value: バッファに蓄える履歴の件数。
@@ -747,8 +756,8 @@ Returns:
 
 カスタム移動を有効または無効にする。
 
-有効化時に ``[ CUSTMOVE ]`` がなければ、Config の移動原子数を使って
-作成する。Config でも原子数が未設定の場合は 1 を使う。
+無効にすると `[ CUSTMOVE ]` を削除します。再び有効にすると、この DAT で
+保持していた移動原子数を使ってセクションを作ります。未指定の場合は 1 です。
 
 Args:
     value: 0 で全 ``[ CUSTMOVE ]`` を削除し、1 で有効にする。
@@ -804,17 +813,19 @@ Returns:
     ``(交換試行の割合, 有効フラグ)``。``[ SWAP ]`` が存在しないか
     空の場合は ``(0.0, 0)``、それ以外は ``(FRACT の値, 1)``。
 
-### `set_swap_settings(self, fraction: float, allow_flag: int, *, auto_write: Optional[bool]=None)`
+### `set_swap_settings(self, fraction: float, allow_flag: int, *, pairs: Optional[Sequence[Tuple[int, int]]]=None, auto_write: Optional[bool]=None)`
 
-全原子タイプ対の交換試行を設定する。
+交換試行の割合と、交換する原子型の対を設定する。
 
 Args:
     fraction: 交換試行の割合。0 以上 1 以下で、0 は無効。
-    allow_flag: 1 で有効、0 で全 ``[ SWAP ]`` を削除する。
+    allow_flag: 1 で有効。0 または fraction が 0 の場合は全 [ SWAP ] を削除する。
+    pairs: 省略時は全対。例えば [(1, 2)] なら型 1 と型 2 の交換に限定する。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Raises:
-    ValueError: 割合が範囲外、またはフラグが 0 または 1 以外の場合。
+    ValueError: 割合やフラグが不正な場合、有効化時に空の対リストを指定した場合、
+        または対が異なる二つの正の型番号から成らない場合。
 
 ### `get_thread_count(self)`
 
@@ -845,7 +856,7 @@ Returns:
 Raises:
     ValueError: 必須キーがないか、キーの行数・値の個数・数値表記が不正な場合。
 
-### `set_angle_constraint(self, central_type: int, neighbor1: Tuple[int, Union[int, float], Union[int, float]], neighbor2: Tuple[int, Union[int, float], Union[int, float]], *, distribution_type: str='GAUSSIAN', angle_degrees: Optional[Union[int, float]]=None, distribution_width: Optional[Union[int, float]]=None, dcosth: Optional[Union[int, float]]=None, sigma: Union[int, float], sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None)`
+### `set_angle_constraint(self, central_type: int, neighbor1: Tuple[int, Union[int, float], Union[int, float]], neighbor2: Tuple[int, Union[int, float], Union[int, float]], *, distribution_type: Optional[str]='GAUSSIAN', angle_degrees: Optional[Union[int, float]]=None, distribution_width: Optional[Union[int, float]]=None, dcosth: Optional[Union[int, float]]=None, sigma: Union[int, float], sigma_mode: str='normal', index: int=0, auto_write: Optional[bool]=None)`
 
 結合角分布制約 ``[ COS ]`` を設定する。
 
@@ -855,7 +866,8 @@ Args:
     central_type: 中心原子の 1 始まりの RMC タイプ番号。
     neighbor1: 一方の近接原子の ``(タイプ番号, 距離下限, 距離上限)`` [Å]。
     neighbor2: もう一方の近接原子の ``(タイプ番号, 距離下限, 距離上限)`` [Å]。
-    distribution_type: ``GAUSSIAN``、``UNIFORM``、``ABSENT`` または分布ファイル名。
+    distribution_type: GAUSSIAN、UNIFORM、ABSENT または分布ファイル名。
+        None の場合は GAUSSIAN として引数を検査し、DISTRIB-TYPE は省略する。
     angle_degrees: 目標結合角 [度]。組み込み分布では 0～180 の値が必須。
         分布ファイルを使う場合は None。
     distribution_width: 正の分布幅。UNIFORM では角度の半幅 [度]、
@@ -905,7 +917,7 @@ Returns:
 Raises:
     ValueError: 必須キーがないか、キーの行数・値の個数・数値表記が不正な場合。
 
-### `add_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None)`
+### `add_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, sigma_mode: str='normal', write_cnc_detail: Optional[bool]=None, auto_write: Optional[bool]=None)`
 
 通常配位数制約 ``[ COORD ]`` を末尾に追加する。
 
@@ -918,7 +930,8 @@ Args:
     subconstraints: ``(目標配位数, 中心原子の目標割合, sigma)`` の列。
         配位数は 0 以上、割合は 0～1、sigma は正の値を指定する。
     sigma_mode: 全サブ制約に使う ``normal``、``master``、``scalable`` のいずれか。
-    write_cnc_detail: True の場合、配位数制約の詳細出力を有効にする。
+    write_cnc_detail: None なら WRITE-CNC-DETAIL を省略し、True なら 1、
+        False なら 0 を書く。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Returns:
@@ -927,7 +940,7 @@ Returns:
 Raises:
     ValueError: 番号、近接条件、目標配位数、割合、または重みが不正な場合。
 
-### `set_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, index: int=0, sigma_mode: str='normal', write_cnc_detail: bool=False, auto_write: Optional[bool]=None)`
+### `set_coord_constraint(self, central_type: int, neighbors: Sequence[Tuple[int, Union[int, float], Union[int, float]]], subconstraints: Sequence[Tuple[int, Union[int, float], Union[int, float]]], *, index: int=0, sigma_mode: str='normal', write_cnc_detail: Optional[bool]=None, auto_write: Optional[bool]=None)`
 
 通常配位数制約 ``[ COORD ]`` を設定する。
 
@@ -940,7 +953,8 @@ Args:
         配位数は 0 以上、割合は 0～1、sigma は正の値を指定する。
     index: 対象となる ``[ COORD ]`` の 0 始まりの番号。
     sigma_mode: 全サブ制約に使う ``normal``、``master``、``scalable`` のいずれか。
-    write_cnc_detail: True の場合、配位数制約の詳細出力を有効にする。
+    write_cnc_detail: None なら WRITE-CNC-DETAIL を省略し、True なら 1、
+        False なら 0 を書く。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Returns:
@@ -948,6 +962,10 @@ Returns:
 
 Raises:
     ValueError: 番号、近接条件、目標配位数、割合、または重みが不正な場合。
+
+平均配位数だけを指定するときは `add_average_coord_constraint()` を使います。
+配位数ごとの割合を指定する制約とは意味が異なります。
+[配位数の制約](../guide/constraints.md)に例を示します。
 
 ### `remove_coord_constraint(self, index: int, *, auto_write: Optional[bool]=None)`
 
@@ -1297,7 +1315,7 @@ Returns:
     ``[ NBPOT ]`` の各キーを文字列のリストに対応付けた辞書。
     対象のセクションがないか、``NB-TYPE`` が LJ 以外の場合は None。
 
-### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str="geometric", overall_sigma: Optional[Union[int, float, str]]=None, auto_write: Optional[bool]=None)`
+### `set_lj_potential(self, ngr_types: int, lj_sigma: Sequence[Union[int, float]], lj_epsilon: Sequence[Union[int, float]], *, cutoff_vdw: Union[int, float]=1.0, cutoff_coul: Optional[Union[int, float]]=None, vdw_sigma: Union[int, float, str]=1.0, coul_sigma: Optional[Union[int, float, str]]=None, lj_power: int=12, scale_14_vdw: Union[int, float]=1.0, scale_14_coul: Optional[Union[int, float]]=None, chi_lowlimit_ratio: Optional[Union[int, float]]=None, sigma_mixing: str='geometric', overall_sigma: Optional[Union[int, float, str]]=None, use_coulomb: bool=True, write_defaults: bool=True, auto_write: Optional[bool]=None)`
 
 Lennard-Jones および Coulomb の非結合項を設定する。
 
@@ -1321,6 +1339,9 @@ Args:
         ``geometric`` は幾何平均。
     overall_sigma: 結合・非結合のポテンシャル項に共通の重み。
         指定する場合は ``vdw_sigma=1.0`` と ``coul_sigma=None`` を使う。
+    use_coulomb: False なら COUL-SIGMA を省略する。coul_sigma と
+        overall_sigma はいずれも None にする。
+    write_defaults: False なら本体の既定値と同じ任意項目を省略する。
     auto_write: 更新直後に DAT を保存するか。None の場合はインスタンスの設定に従う。
 
 Raises:
@@ -1357,14 +1378,15 @@ Returns:
     区間は開始点と sigma を含む DAT の値を ``(キー, 値の文字列)`` として返す。
     セクションがなければ None。
 
-### `set_local_invariance(self, mode: str, intervals: Sequence[Tuple[Union[int, float], Union[int, float, str], str]], *, r_spacing: Optional[Union[int, float]]=None, end: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None)`
+### `set_local_invariance(self, mode: Optional[str], intervals: Sequence[Tuple[Union[int, float], Union[int, float, str], str]], *, r_spacing: Optional[Union[int, float]]=None, end: Optional[Union[int, float]]=None, auto_write: Optional[bool]=None)`
 
 局所不変性設定 ``[ LOCINV ]`` を置き換える。
 
 実行には RMC_POT の ``_LOCAL_INV`` ビルドが必要。
 
 Args:
-    mode: ``BIN-BASED`` または ``DISTANCE-BASED``。
+    mode: BIN-BASED または DISTANCE-BASED。None を渡すと LOC-MODE を
+        省略し、距離に基づく方式で区間を扱う。
     intervals: ``(開始点, sigma, sigma_mode)`` の列。``BIN-BASED`` では
         1 区間を指定し、開始点は換算距離。``DISTANCE-BASED`` では
         近接原子の割合を指定する。sigma_mode は ``normal``、``master``、
@@ -1554,141 +1576,144 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 ``sample_free.dat`` を開くか新規作成し、試料タイトル、数密度、および
 最初の ``[ SNC ]`` の設定を保存する。
 
-## 実装に基づく API 一覧
+## 主な API 一覧
+
+全体の定義位置は[実装索引](implementation_index.md)を参照してください。
 
 
 ### `RmcPotDatFree` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
-| `__init__()` | 75 | 既存の自由形式 DAT を読み込むか、新規作成する。 |
-| `create_dat_file()` | 173 | テンプレートから自由形式 DAT を新規作成する。 |
-| `load()` | 243 | 現在の構成名に対応する自由形式 DAT を読み込む。 |
-| `write()` | 299 | 自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。 |
-| `initialize_qn_constraints()` | 615 | 既存の Qn 制約をすべて削除する。 |
-| `set_cfg_name()` | 690 | DAT の読み書きに使う構成名を変更する。 |
-| `set_element_info()` | 701 | 原子タイプ順に元素記号を設定する。 |
-| `get_comment()` | 820 | 試料タイトル \`\`TITLE\`\` を取得する。 |
-| `set_comment()` | 828 | 試料タイトル \`\`TITLE\`\` を設定する。 |
-| `get_density()` | 846 | 数密度 \`\`NDENS\`\` を取得する。 |
-| `set_density()` | 864 | 数密度 \`\`NDENS\`\` を明示的に設定する。 |
-| `get_cutoffs()` | 892 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を取得する。 |
-| `set_cutoffs()` | 915 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を設定する。 |
-| `get_maximum_moves()` | 1026 | 原子タイプ順の最大移動距離を取得する。 |
-| `get_max_moves()` | 1041 | 廃止予定の互換名。 |
-| `set_maximum_moves()` | 955 | 原子タイプごとの最大移動距離 \`\`MAX-MOVES\`\` を設定する。 |
-| `get_r_spacing()` | 973 | 動径分布のビン幅 \`\`R-SPACING\`\` を取得する。 |
-| `set_r_spacing()` | 985 | 動径分布のビン幅 \`\`R-SPACING\`\` を設定する。 |
-| `get_moveout_option()` | 999 | 移動先に関する \`\`MOVEOUT\`\` オプションを取得する。 |
-| `set_moveout_option()` | 1011 | \`\`MOVEOUT\`\` オプションの有効・無効を設定する。 |
-| `get_num_config_to_collect()` | 1025 | 通常の計算時間終了後に収集する原子配置の数 \`\`COLL-NUMBER\`\` を取得する。 |
-| `set_num_config_to_collect()` | 1034 | 通常の計算時間終了後に収集する原子配置の数 \`\`COLL-NUMBER\`\` を設定する。 |
-| `get_print_interval()` | 1047 | 進捗の表示間隔 \`\`PRINT-STEP\`\` を取得する。 |
-| `set_print_interval()` | 1056 | 進捗の表示間隔 \`\`PRINT-STEP\`\` を設定する。 |
-| `get_time_and_save()` | 1069 | 実行時間と途中保存の間隔を取得する。 |
-| `set_time_and_save()` | 1080 | 実行時間 \`\`RUN-TIME\`\` と保存間隔 \`\`SAVE-TIME\`\` を設定する。 |
-| `get_data_flags()` | 1103 | 実験データの件数を種別ごとに取得する。 |
-| `set_data_flags()` | 1111 | 使用する実験データ種別を選ぶ。 |
-| `get_exp_filename()` | 1188 | 指定した実験セクションのファイル名を取得する。 |
-| `set_exp_filename()` | 1220 | 指定した実験セクションの \`\`DATAFILE\`\` を更新する。 |
-| `get_exp_range()` | 1289 | 最初の実験セクションの使用点範囲を取得する。 |
-| `set_exp_range()` | 1318 | 指定した実験セクションの使用点範囲を設定する。 |
-| `get_scale_factor()` | 1357 | 最初の実験データから引く定数 \`\`CONST-SUBTRACT\`\` を取得する。 |
-| `set_scale_factor()` | 1376 | 最初の実験データから引く定数 \`\`CONST-SUBTRACT\`\` を設定する。 |
-| `get_sigma_factor()` | 1397 | 最初の実験データの重みパラメーター \`\`SIGMA\`\` を取得する。 |
-| `set_sigma_factor()` | 1415 | 最初の実験データの重みパラメーター \`\`SIGMA\`\` を設定する。 |
-| `get_amplitude_scaling()` | 1487 | 最初の実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。 |
-| `set_amplitude_scaling()` | 1499 | RMC_POT が最初の実験曲線に掛ける振幅倍率をフィットするか設定する。 |
-| `get_constant_background()` | 1518 | 最初の実験データの定数項補正フラグを取得する。 |
-| `set_constant_background()` | 1526 | 最初の実験データの定数項補正フラグを設定する。 |
-| `get_linear_background()` | 1545 | 最初の実験データの一次項補正フラグを取得する。 |
-| `set_linear_background()` | 1553 | 最初の実験データの一次項補正フラグを設定する。 |
-| `get_quadratic_background()` | 1572 | 最初の実験データの二次項補正フラグを取得する。 |
-| `set_quadratic_background()` | 1580 | 最初の実験データの二次項補正フラグを設定する。 |
-| `get_angle_constraint_count()` | 1599 | \`\`[ COS ]\`\` の結合角分布制約の件数を取得する。 |
-| `set_angle_constraint_count()` | 1607 | 固定形式互換の API で結合角分布制約の件数を扱う。 |
-| `get_coord_constraint_count()` | 1642 | \`\`[ COORD ]\`\` の通常配位数制約の件数を取得する。 |
-| `set_coord_constraint_count()` | 1650 | 固定形式互換の API で通常配位数制約の件数を扱う。 |
-| `get_avg_coord_constraint_count()` | 1685 | \`\`[ AVCOORD ]\`\` の平均配位数制約の件数を取得する。 |
-| `set_avg_coord_constraint_count()` | 1693 | 固定形式互換の API で平均配位数制約の件数を扱う。 |
-| `get_potential_flag()` | 1730 | ポテンシャル設定の有無を取得する。 |
-| `set_potential_flag()` | 1742 | 固定形式互換の API でポテンシャルの有無を扱う。 |
-| `get_fnc_switch()` | 1780 | FNC またはトポロジーの設定を番号で取得する。 |
-| `get_fnc_options()` | 1812 | FNC またはトポロジーの追加オプションを取得する。 |
-| `set_fnc_switch()` | 1889 | FNC またはトポロジーの使用方法を設定する。 |
-| `validate_mode_configuration()` | 1976 | FNC、トポロジー、AENET の設定を検証する。 |
-| `get_fnc_distance_ranges()` | 2083 | FNC ファイルから制約タイプ別の距離範囲を読み取る。 |
-| `set_fnc_distance_ranges()` | 2146 | FNC ファイルのヘッダーにある距離範囲を更新する。 |
-| `get_initial_bin_shift()` | 2226 | ヒストグラムの初期ビンシフト \`\`BIN-SHIFT\`\` を取得する。 |
-| `set_initial_bin_shift()` | 2235 | ヒストグラムの初期ビンシフト \`\`BIN-SHIFT\`\` を設定する。 |
-| `get_xmax_used()` | 2248 | ヒストグラムの最大距離係数 \`\`XMAX-FACTOR\`\` を取得する。 |
-| `set_xmax_used()` | 2257 | ヒストグラムの最大距離係数 \`\`XMAX-FACTOR\`\` を設定する。 |
-| `get_num_atoms_per_move()` | 2268 | 1 回の試行で動かす原子数を取得する。 |
-| `set_num_atoms_per_move()` | 2280 | 1 回の試行で動かす原子数を設定する。 |
-| `get_history_buffer_size()` | 2312 | 履歴バッファの大きさ \`\`HST_BUFFSIZE\`\` を取得する。 |
-| `set_history_buffer_size()` | 2321 | 履歴バッファの大きさ \`\`HST_BUFFSIZE\`\` を設定する。 |
-| `get_display_update_interval()` | 2334 | 履歴のバッファリング間隔 \`\`HST-STEP-FACTOR\`\` を取得する。 |
-| `set_display_update_interval()` | 2343 | 履歴のバッファリング間隔 \`\`HST-STEP-FACTOR\`\` を設定する。 |
-| `get_custom_move_flag()` | 2356 | カスタム移動セクションの有無を取得する。 |
-| `set_custom_move_flag()` | 2366 | カスタム移動を有効または無効にする。 |
-| `get_load_histogram_flag()` | 2403 | 保存済みヒストグラムの読込フラグ \`\`RELOAD\`\` を取得する。 |
-| `set_load_histogram_flag()` | 2412 | 保存済みヒストグラムの読込フラグ \`\`RELOAD\`\` を設定する。 |
-| `get_max_atoms_per_cell()` | 2425 | グリッドセル当たりの最大原子数を取得する。 |
-| `set_max_atoms_per_cell()` | 2434 | グリッドセル当たりの最大原子数を設定する。 |
-| `get_swap_settings()` | 2457 | 原子タイプ交換の割合と有効フラグを取得する。 |
-| `set_swap_settings()` | 2470 | 全原子タイプ対の交換試行を設定する。 |
-| `get_thread_count()` | 2502 | 使用するスレッド数 \`\`THREADS\`\` を取得する。 |
-| `set_thread_count()` | 2511 | 使用するスレッド数 \`\`THREADS\`\` を設定する。 |
-| `get_angle_constraints()` | 2661 | 結合角分布制約 \`\`[ COS ]\`\` を取得する。 |
-| `set_angle_constraint()` | 2782 | 結合角分布制約 \`\`[ COS ]\`\` を設定する。 |
-| `remove_angle_constraint()` | 2928 | 指定した結合角分布制約を削除する。 |
-| `clear_angle_constraints()` | 2948 | すべての結合角分布制約 \`\`[ COS ]\`\` を削除する。 |
-| `get_coord_constraints()` | 2965 | 通常配位数制約 \`\`[ COORD ]\`\` を取得する。 |
-| `add_coord_constraint()` | 3055 | 通常配位数制約 \`\`[ COORD ]\`\` を末尾に追加する。 |
-| `set_coord_constraint()` | 3096 | 通常配位数制約 \`\`[ COORD ]\`\` を設定する。 |
-| `remove_coord_constraint()` | 3209 | 指定した通常配位数制約を削除する。 |
-| `clear_coord_constraints()` | 3229 | すべての通常配位数制約 \`\`[ COORD ]\`\` を削除する。 |
-| `get_qn_constraints()` | 3246 | 第二近接制約 \`\`[ SNC ]\`\` を取得する。 |
-| `remove_qn_constraint()` | 3353 | 指定した第二近接制約を削除する。 |
-| `add_qn_constraint()` | 3373 | 第二近接制約 \`\`[ SNC ]\`\` を末尾に追加する。 |
-| `set_qn_constraint()` | 3426 | 第二近接制約 \`\`[ SNC ]\`\` を設定する。 |
-| `clear_qn_constraints()` | 3561 | すべての第二近接制約 \`\`[ SNC ]\`\` を削除する。 |
-| `get_bvs_constraints()` | 3576 | 結合原子価和制約 \`\`[ BVS ]\`\` を取得する。 |
-| `set_bvs_constraint()` | 3672 | 結合原子価和制約 \`\`[ BVS ]\`\` を設定する。 |
-| `remove_bvs_constraint()` | 3819 | 指定した結合原子価和制約を削除する。 |
-| `clear_bvs_constraints()` | 3838 | すべての結合原子価和制約 \`\`[ BVS ]\`\` を削除する。 |
-| `get_pair_potential_settings()` | 3850 | 表形式の非結合二体ポテンシャルの参照設定を取得する。 |
-| `set_tabulated_shik_potential()` | 4770 | SHIK の二体表を生成して自由 DAT に登録する。 |
-| `set_pair_potential()` | 4818 | 任意の外部二体表を自由 DAT に登録する。 |
-| `clear_pair_potential()` | 4228 | 表形式の非結合二体ポテンシャル設定を削除する。 |
-| `write_pair_potential_file()` | 4258 | 距離とエネルギーの表を RMC_POT の形式で保存する。 |
-| `get_cos_constraints()` | 4301 | 結合角分布制約を取得する。 |
-| `set_cos_constraint()` | 4308 | 結合角分布制約を設定する。 |
-| `get_snc_constraints()` | 4323 | 第二近接制約を取得する。 |
-| `set_snc_constraint()` | 4330 | 第二近接制約を設定する。 |
-| `get_lj_potential()` | 4345 | Lennard-Jones 非結合ポテンシャルの設定を取得する。 |
-| `set_lj_potential()` | 4364 | Lennard-Jones および Coulomb の非結合項を設定する。 |
-| `get_custom_move()` | 4460 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を取得する。 |
-| `set_custom_move()` | 4475 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を置き換える。 |
-| `get_local_invariance()` | 4507 | 局所不変性設定 \`\`[ LOCINV ]\`\` を取得する。 |
-| `set_local_invariance()` | 4534 | 局所不変性設定 \`\`[ LOCINV ]\`\` を置き換える。 |
-| `get_non_periodic()` | 4587 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を取得する。 |
-| `set_non_periodic()` | 4605 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を置き換える。 |
-| `get_vibrational_amplitudes()` | 4636 | 振動振幅補正に用いるガウス分布の幅を取得する。 |
-| `set_vibrational_amplitudes()` | 4654 | 振動振幅補正の設定 \`\`[ VIBRAMP ]\`\` を置き換える。 |
-| `get_common_neighbor_constraints()` | 4680 | 共通近接原子の制約 \`\`[ CONC ]\`\` を取得する。 |
-| `set_common_neighbor_constraint()` | 4695 | 共通近接原子の制約 \`\`[ CONC ]\`\` を設定する。 |
-| `get_ann_potential_settings()` | 4764 | 学習済み ANN ポテンシャルの設定を取得する。 |
-| `set_ann_potential()` | 4771 | 学習済み ANN ポテンシャルを登録する。 |
-| `get_aenet_settings()` | 4806 | 学習済み ANN ポテンシャルの設定 \`\`[ AENET ]\`\` を取得する。 |
-| `set_aenet_potential()` | 4895 | 学習済み ANN ポテンシャルを \`\`[ AENET ]\`\` に登録する。 |
-| `add_aenet_potential_file()` | 5005 | 既存の \`\`[ AENET ]\`\` へ原子タイプ別 potential ファイルを追加する。 |
-| `remove_aenet_potential_file()` | 5067 | 指定原子タイプの AENET potential ファイル設定を削除する。 |
-| `clear_aenet_potential()` | 5117 | \`\`[ AENET ]\`\` セクションと ANN potential 設定を削除する。 |
+| `__init__()` | 193 | 既存の自由形式 DAT を読み込むか、新規作成する。 |
+| `create_dat_file()` | 289 | テンプレートから自由形式 DAT を新規作成する。 |
+| `load()` | 309 | 現在の構成名に対応する自由形式 DAT を読み込む。 |
+| `write()` | 380 | 自由形式 DAT を検証して保存し、出力を同じオブジェクトに読み戻す。別名に保存した場合も、次回の既定の保存先は構成名に従う。 |
+| `initialize_qn_constraints()` | 725 | 既存の Qn 制約をすべて削除する。 |
+| `set_cfg_name()` | 819 | DAT の読み書きに使う構成名を変更する。 |
+| `set_element_info()` | 829 | 原子タイプ順に元素記号を設定する。 |
+| `get_comment()` | 964 | 試料タイトル \`\`TITLE\`\` を取得する。 |
+| `set_comment()` | 972 | 試料タイトル \`\`TITLE\`\` を設定する。 |
+| `get_density()` | 989 | 数密度 \`\`NDENS\`\` を取得する。 |
+| `set_density()` | 1007 | 数密度 \`\`NDENS\`\` を明示的に設定する。 |
+| `get_cutoffs()` | 1032 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を取得する。 |
+| `set_cutoffs()` | 1055 | 原子タイプ対の最小距離 \`\`CUT-OFF\`\` を設定する。 |
+| `get_maximum_moves()` | 1079 | 原子タイプ順の最大移動距離を取得する。 |
+| `get_max_moves()` | 1097 | 廃止予定の互換名。 |
+| `set_maximum_moves()` | 1104 | 原子タイプごとの最大移動距離 \`\`MAX-MOVES\`\` を設定する。 |
+| `get_r_spacing()` | 1120 | 動径分布のビン幅 \`\`R-SPACING\`\` を取得する。 |
+| `set_r_spacing()` | 1132 | 動径分布のビン幅 \`\`R-SPACING\`\` を設定する。 |
+| `get_moveout_option()` | 1145 | 移動先に関する \`\`MOVEOUT\`\` オプションを取得する。 |
+| `set_moveout_option()` | 1157 | \`\`MOVEOUT\`\` オプションの有効・無効を設定する。 |
+| `get_num_config_to_collect()` | 1170 | 通常の計算時間終了後に収集する原子配置の数 \`\`COLL-NUMBER\`\` を取得する。 |
+| `set_num_config_to_collect()` | 1179 | 通常の計算時間終了後に収集する原子配置の数 \`\`COLL-NUMBER\`\` を設定する。 |
+| `get_print_interval()` | 1214 | 進捗の表示間隔 \`\`PRINT-STEP\`\` を取得する。 |
+| `set_print_interval()` | 1223 | 進捗の表示間隔 \`\`PRINT-STEP\`\` を設定する。 |
+| `get_time_and_save()` | 1236 | 実行時間と途中保存の間隔を取得する。 |
+| `set_time_and_save()` | 1250 | 実行時間 \`\`RUN-TIME\`\` と保存間隔 \`\`SAVE-TIME\`\` を設定する。 |
+| `get_data_flags()` | 1302 | 実験データの件数を種別ごとに取得する。 |
+| `set_data_flags()` | 1310 | 使用する実験データ種別を選ぶ。 |
+| `get_exp_filename()` | 1490 | 指定した実験セクションのファイル名を取得する。 |
+| `set_exp_filename()` | 1522 | 指定した実験セクションの \`\`DATAFILE\`\` を更新する。 |
+| `get_exp_range()` | 1592 | 指定した実験セクションの使用点範囲を取得する。 |
+| `set_exp_range()` | 1621 | 指定した実験セクションの使用点範囲を設定する。 |
+| `get_scale_factor()` | 1813 | 指定した実験データから引く定数 \`\`CONST-SUBTRACT\`\` を取得する。 |
+| `set_scale_factor()` | 1834 | 指定した実験データから引く定数 \`\`CONST-SUBTRACT\`\` を設定する。 |
+| `get_sigma_factor()` | 1863 | 指定した実験系列の重みを読み取る。 |
+| `set_sigma_factor()` | 1914 | 指定した実験系列に指定方式の重みを一つだけ設定する。 |
+| `get_amplitude_scaling()` | 2011 | 指定した実験曲線の振幅倍率をフィットするか ``RENORM`` から取得する。 |
+| `set_amplitude_scaling()` | 2023 | RMC_POT が指定した実験曲線に掛ける振幅倍率をフィットするか設定する。 |
+| `get_constant_background()` | 2055 | 指定した実験データの定数項補正フラグを取得する。 |
+| `set_constant_background()` | 2063 | 指定した実験データの定数項補正フラグを設定する。 |
+| `get_linear_background()` | 2086 | 指定した実験データの一次項補正フラグを取得する。 |
+| `set_linear_background()` | 2094 | 指定した実験データの一次項補正フラグを設定する。 |
+| `get_quadratic_background()` | 2117 | 指定した実験データの二次項補正フラグを取得する。 |
+| `set_quadratic_background()` | 2125 | 指定した実験データの二次項補正フラグを設定する。 |
+| `get_angle_constraint_count()` | 2148 | \`\`[ COS ]\`\` の結合角分布制約の件数を取得する。 |
+| `set_angle_constraint_count()` | 2166 | 固定形式互換の API で結合角分布制約の件数を扱う。 |
+| `get_coord_constraint_count()` | 2199 | \`\`[ COORD ]\`\` の通常配位数制約の件数を取得する。 |
+| `set_coord_constraint_count()` | 2207 | 固定形式互換の API で通常配位数制約の件数を扱う。 |
+| `get_avg_coord_constraint_count()` | 2240 | \`\`[ AVCOORD ]\`\` の平均配位数制約の件数を取得する。 |
+| `set_avg_coord_constraint_count()` | 2248 | 固定形式互換の API で平均配位数制約の件数を扱う。 |
+| `get_potential_flag()` | 2283 | ポテンシャル設定の有無を取得する。 |
+| `set_potential_flag()` | 2295 | 固定形式互換の API でポテンシャルの有無を扱う。 |
+| `get_fnc_switch()` | 2329 | FNC またはトポロジーの設定を番号で取得する。 |
+| `get_fnc_options()` | 2361 | FNC またはトポロジーの追加オプションを取得する。 |
+| `set_fnc_switch()` | 2438 | FNC またはトポロジーの使用方法を設定する。 |
+| `validate_mode_configuration()` | 2884 | FNC、トポロジー、AENET の設定を検証する。 |
+| `get_fnc_distance_ranges()` | 2999 | FNC ファイルから制約タイプ別の距離範囲を読み取る。 |
+| `set_fnc_distance_ranges()` | 3066 | FNC ファイルのヘッダーにある距離範囲を更新する。 |
+| `get_initial_bin_shift()` | 3150 | ヒストグラムの初期ビンシフト \`\`BIN-SHIFT\`\` を取得する。 |
+| `set_initial_bin_shift()` | 3159 | ヒストグラムの初期ビンシフト \`\`BIN-SHIFT\`\` を設定する。 |
+| `get_xmax_used()` | 3172 | ヒストグラムの最大距離係数 \`\`XMAX-FACTOR\`\` を取得する。 |
+| `set_xmax_used()` | 3181 | ヒストグラムの最大距離係数 \`\`XMAX-FACTOR\`\` を設定する。 |
+| `get_num_atoms_per_move()` | 3192 | 1 回の試行で動かす原子数を取得する。 |
+| `set_num_atoms_per_move()` | 3201 | 1 回の試行で動かす原子数を設定する。 |
+| `get_history_buffer_size()` | 3232 | `HST-BUFFSIZE` を読み、なければ旧表記を参照する。 |
+| `set_history_buffer_size()` | 3242 | 履歴バッファの大きさを `HST-BUFFSIZE` に設定する。 |
+| `get_display_update_interval()` | 3256 | 履歴のバッファリング間隔 \`\`HST-STEP-FACTOR\`\` を取得する。 |
+| `set_display_update_interval()` | 3265 | 履歴のバッファリング間隔 \`\`HST-STEP-FACTOR\`\` を設定する。 |
+| `get_custom_move_flag()` | 3278 | カスタム移動セクションの有無を取得する。 |
+| `set_custom_move_flag()` | 3288 | カスタム移動を有効または無効にする。 |
+| `get_load_histogram_flag()` | 3322 | 保存済みヒストグラムの読込フラグ \`\`RELOAD\`\` を取得する。 |
+| `set_load_histogram_flag()` | 3331 | 保存済みヒストグラムの読込フラグ \`\`RELOAD\`\` を設定する。 |
+| `get_max_atoms_per_cell()` | 3344 | グリッドセル当たりの最大原子数を取得する。 |
+| `set_max_atoms_per_cell()` | 3353 | グリッドセル当たりの最大原子数を設定する。 |
+| `get_swap_settings()` | 3376 | 原子タイプ交換の割合と有効フラグを取得する。 |
+| `set_swap_settings()` | 3388 | 全対または指定した型対の交換試行を設定する。 |
+| `get_thread_count()` | 3434 | 使用するスレッド数 \`\`THREADS\`\` を取得する。 |
+| `set_thread_count()` | 3443 | 使用するスレッド数 \`\`THREADS\`\` を設定する。 |
+| `get_angle_constraints()` | 3593 | 結合角分布制約 \`\`[ COS ]\`\` を取得する。 |
+| `set_angle_constraint()` | 3715 | 結合角分布制約 \`\`[ COS ]\`\` を設定する。 |
+| `remove_angle_constraint()` | 3858 | 指定した結合角分布制約を削除する。 |
+| `clear_angle_constraints()` | 3878 | すべての結合角分布制約 \`\`[ COS ]\`\` を削除する。 |
+| `get_coord_constraints()` | 3893 | 通常配位数制約 \`\`[ COORD ]\`\` を取得する。 |
+| `add_coord_constraint()` | 3983 | 通常配位数制約 \`\`[ COORD ]\`\` を末尾に追加する。 |
+| `set_coord_constraint()` | 4024 | 通常配位数制約 \`\`[ COORD ]\`\` を設定する。 |
+| `add_average_coord_constraint()` | 4133 | 平均配位数の制約を追加する。 |
+| `remove_coord_constraint()` | 4173 | 指定した通常配位数制約を削除する。 |
+| `clear_coord_constraints()` | 4193 | すべての通常配位数制約 \`\`[ COORD ]\`\` を削除する。 |
+| `get_qn_constraints()` | 4208 | 第二近接制約 \`\`[ SNC ]\`\` を取得する。 |
+| `remove_qn_constraint()` | 4309 | 指定した第二近接制約を削除する。 |
+| `add_qn_constraint()` | 4329 | 第二近接制約 \`\`[ SNC ]\`\` を末尾に追加する。 |
+| `set_qn_constraint()` | 4382 | 第二近接制約 \`\`[ SNC ]\`\` を設定する。 |
+| `clear_qn_constraints()` | 4513 | すべての第二近接制約 \`\`[ SNC ]\`\` を削除する。 |
+| `get_bvs_constraints()` | 4528 | 結合原子価和制約 \`\`[ BVS ]\`\` を取得する。 |
+| `set_bvs_constraint()` | 4628 | 結合原子価和制約 \`\`[ BVS ]\`\` を設定する。 |
+| `remove_bvs_constraint()` | 4774 | 指定した結合原子価和制約を削除する。 |
+| `clear_bvs_constraints()` | 4793 | すべての結合原子価和制約 \`\`[ BVS ]\`\` を削除する。 |
+| `get_pair_potential_settings()` | 4805 | 表形式の非結合二体ポテンシャルの参照設定を取得する。 |
+| `set_tabulated_shik_potential()` | 4880 | SHIK の二体表を生成して自由 DAT に登録する。 |
+| `set_pair_potential()` | 4927 | 任意の外部二体表を自由 DAT に登録する。 |
+| `clear_pair_potential()` | 5208 | 表形式の非結合二体ポテンシャル設定を削除する。 |
+| `write_pair_potential_file()` | 5239 | 距離とエネルギーの表を RMC_POT の形式で保存する。 |
+| `get_cos_constraints()` | 5270 | 結合角分布制約を取得する。 |
+| `set_cos_constraint()` | 5277 | 結合角分布制約を設定する。 |
+| `get_snc_constraints()` | 5292 | 第二近接制約を取得する。 |
+| `set_snc_constraint()` | 5299 | 第二近接制約を設定する。 |
+| `get_lj_potential()` | 5314 | Lennard-Jones 非結合ポテンシャルの設定を取得する。 |
+| `set_lj_potential()` | 5333 | Lennard-Jones および Coulomb の非結合項を設定する。 |
+| `get_custom_move()` | 5472 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を取得する。 |
+| `set_custom_move()` | 5487 | カスタム移動設定 \`\`[ CUSTMOVE ]\`\` を置き換える。 |
+| `get_local_invariance()` | 5521 | 局所不変性設定 \`\`[ LOCINV ]\`\` を取得する。 |
+| `set_local_invariance()` | 5548 | 局所不変性設定 \`\`[ LOCINV ]\`\` を置き換える。 |
+| `get_non_periodic()` | 5606 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を取得する。 |
+| `set_non_periodic()` | 5624 | 非周期球状試料の設定 \`\`[ NOPER ]\`\` を置き換える。 |
+| `get_vibrational_amplitudes()` | 5656 | 振動振幅補正に用いるガウス分布の幅を取得する。 |
+| `set_vibrational_amplitudes()` | 5677 | 振動振幅補正の設定 \`\`[ VIBRAMP ]\`\` を置き換える。 |
+| `get_common_neighbor_constraints()` | 5703 | 共通近接原子の制約 \`\`[ CONC ]\`\` を取得する。 |
+| `set_common_neighbor_constraint()` | 5718 | 共通近接原子の制約 \`\`[ CONC ]\`\` を設定する。 |
+| `get_ann_potential_settings()` | 5782 | 学習済み ANN ポテンシャルの設定を取得する。 |
+| `set_ann_potential()` | 5789 | 学習済み ANN ポテンシャルを登録する。 |
+| `get_aenet_settings()` | 5815 | 学習済み ANN ポテンシャルの設定 \`\`[ AENET ]\`\` を取得する。 |
+| `set_aenet_potential()` | 5901 | 学習済み ANN ポテンシャルを \`\`[ AENET ]\`\` に登録する。 |
+| `add_aenet_potential_file()` | 6006 | 既存の \`\`[ AENET ]\`\` へ原子タイプ別 potential ファイルを追加する。 |
+| `remove_aenet_potential_file()` | 6068 | 指定原子タイプの AENET potential ファイル設定を削除する。 |
+| `clear_aenet_potential()` | 6124 | \`\`[ AENET ]\`\` セクションと ANN potential 設定を削除する。 |
 
 ### モジュール関数 `main()`
 
-- 定義位置：5139 行
+- 定義位置：6146 行
 - 説明：Qn 制約を含む自由形式 DAT の使用例を実行する。
 
 ## ソースコードに基づく引数・戻り値一覧
@@ -1706,7 +1731,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `version` | `str` |
 | `prefer_existing` | `bool` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:75`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:193`。
 
 ### `RmcPotDatFree.create_dat_file`
 
@@ -1715,7 +1740,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `basename` | `str` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:173`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:289`。
 
 ### `RmcPotDatFree.load`
 
@@ -1723,7 +1748,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:243`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:309`。
 
 ### `RmcPotDatFree.write`
 
@@ -1732,7 +1757,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `out_name` | `Optional[str]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:299`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:380`。
 
 ### `RmcPotDatFree.initialize_qn_constraints`
 
@@ -1741,7 +1766,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:615`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:725`。
 
 ### `RmcPotDatFree.set_cfg_name`
 
@@ -1750,7 +1775,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:690`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:819`。
 
 ### `RmcPotDatFree.set_element_info`
 
@@ -1760,7 +1785,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `element_info` | `Sequence[str]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:701`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:829`。
 
 ### `RmcPotDatFree.get_comment`
 
@@ -1768,7 +1793,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_free.py:820`。
+戻り値の型注釈: `str`。定義位置: `rmc_pot_dat_free.py:964`。
 
 ### `RmcPotDatFree.set_comment`
 
@@ -1778,7 +1803,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `comment` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:828`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:972`。
 
 ### `RmcPotDatFree.get_density`
 
@@ -1786,7 +1811,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:846`。
+戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:989`。
 
 ### `RmcPotDatFree.set_density`
 
@@ -1796,7 +1821,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `rho` | `Union[int, float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:864`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1007`。
 
 ### `RmcPotDatFree.get_cutoffs`
 
@@ -1804,7 +1829,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Union[int, float, str]]`。定義位置: `rmc_pot_dat_free.py:892`。
+戻り値の型注釈: `List[Union[int, float, str]]`。定義位置: `rmc_pot_dat_free.py:1032`。
 
 ### `RmcPotDatFree.set_cutoffs`
 
@@ -1814,11 +1839,11 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `values` | `Union[str, Sequence[Union[int, float]]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:915`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1055`。
 
 ### `RmcPotDatFree.get_maximum_moves`
 
-戻り値の型注釈は `List[float]`。定義位置は `rmc_pot_dat_free.py:1026`。
+戻り値の型注釈は `List[float]`。定義位置は `rmc_pot_dat_free.py:1079`。
 
 ### `RmcPotDatFree.get_max_moves`
 
@@ -1832,7 +1857,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `values` | `Sequence[Union[int, float]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:955`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1104`。
 
 ### `RmcPotDatFree.get_r_spacing`
 
@@ -1840,7 +1865,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `float`。定義位置: `rmc_pot_dat_free.py:973`。
+戻り値の型注釈: `float`。定義位置: `rmc_pot_dat_free.py:1120`。
 
 ### `RmcPotDatFree.set_r_spacing`
 
@@ -1850,7 +1875,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `dr` | `Union[int, float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:985`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1132`。
 
 ### `RmcPotDatFree.get_moveout_option`
 
@@ -1858,7 +1883,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:999`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1145`。
 
 ### `RmcPotDatFree.set_moveout_option`
 
@@ -1868,7 +1893,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `use_moveout` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1011`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1157`。
 
 ### `RmcPotDatFree.get_num_config_to_collect`
 
@@ -1876,7 +1901,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1025`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1170`。
 
 ### `RmcPotDatFree.set_num_config_to_collect`
 
@@ -1886,7 +1911,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `num_config` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1034`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1179`。
 
 ### `RmcPotDatFree.get_print_interval`
 
@@ -1894,7 +1919,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1047`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1214`。
 
 ### `RmcPotDatFree.set_print_interval`
 
@@ -1904,7 +1929,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `interval_step` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1056`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1223`。
 
 ### `RmcPotDatFree.get_time_and_save`
 
@@ -1912,7 +1937,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Tuple[float, int]`。定義位置: `rmc_pot_dat_free.py:1069`。
+戻り値の型注釈: `Tuple[float, int]`。定義位置: `rmc_pot_dat_free.py:1236`。
 
 ### `RmcPotDatFree.set_time_and_save`
 
@@ -1923,7 +1948,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `save_interval_step` | `float` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1080`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1250`。
 
 ### `RmcPotDatFree.get_data_flags`
 
@@ -1931,7 +1956,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Tuple[int, int, int, int]`。定義位置: `rmc_pot_dat_free.py:1103`。
+戻り値の型注釈: `Tuple[int, int, int, int]`。定義位置: `rmc_pot_dat_free.py:1302`。
 
 ### `RmcPotDatFree.set_data_flags`
 
@@ -1939,9 +1964,10 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `flags` | `Sequence[int]` |
+| `partial_coeffs` | `Optional[Sequence[float]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1111`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1310`。
 
 ### `RmcPotDatFree.get_exp_filename`
 
@@ -1950,7 +1976,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `exp_index` | `int` |
 
-戻り値の型注釈: `Union[str, bool]`。定義位置: `rmc_pot_dat_free.py:1188`。
+戻り値の型注釈: `Union[str, bool]`。定義位置: `rmc_pot_dat_free.py:1490`。
 
 ### `RmcPotDatFree.set_exp_filename`
 
@@ -1961,15 +1987,16 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1220`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1522`。
 
 ### `RmcPotDatFree.get_exp_range`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `Union[Tuple[int, int], bool]`。定義位置: `rmc_pot_dat_free.py:1289`。
+戻り値の型注釈: `Union[Tuple[int, int], bool]`。定義位置: `rmc_pot_dat_free.py:1592`。
 
 ### `RmcPotDatFree.set_exp_range`
 
@@ -1981,15 +2008,16 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1318`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1621`。
 
 ### `RmcPotDatFree.get_scale_factor`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:1357`。
+戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:1813`。
 
 ### `RmcPotDatFree.set_scale_factor`
 
@@ -1997,17 +2025,19 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `value` | `float` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1376`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1834`。
 
 ### `RmcPotDatFree.get_sigma_factor`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:1397`。
+戻り値の型注釈: `Union[float, bool]`。定義位置: `rmc_pot_dat_free.py:1863`。
 
 ### `RmcPotDatFree.set_sigma_factor`
 
@@ -2015,17 +2045,20 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `sigma` | `float` |
+| `sigma_mode` | `str` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1415`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1914`。
 
 ### `RmcPotDatFree.get_amplitude_scaling`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1487`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2011`。
 
 ### `RmcPotDatFree.set_amplitude_scaling`
 
@@ -2033,17 +2066,19 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `value` | `bool` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1499`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2023`。
 
 ### `RmcPotDatFree.get_constant_background`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1518`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2055`。
 
 ### `RmcPotDatFree.set_constant_background`
 
@@ -2051,17 +2086,19 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `value` | `bool` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1526`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2063`。
 
 ### `RmcPotDatFree.get_linear_background`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1545`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2086`。
 
 ### `RmcPotDatFree.set_linear_background`
 
@@ -2069,17 +2106,19 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `value` | `bool` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1553`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2094`。
 
 ### `RmcPotDatFree.get_quadratic_background`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
+| `exp_index` | `int` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1572`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2117`。
 
 ### `RmcPotDatFree.set_quadratic_background`
 
@@ -2087,9 +2126,10 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 | `value` | `bool` |
+| `exp_index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1580`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2125`。
 
 ### `RmcPotDatFree.get_angle_constraint_count`
 
@@ -2097,7 +2137,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1599`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2148`。
 
 ### `RmcPotDatFree.set_angle_constraint_count`
 
@@ -2107,7 +2147,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1607`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2166`。
 
 ### `RmcPotDatFree.get_coord_constraint_count`
 
@@ -2115,7 +2155,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1642`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2199`。
 
 ### `RmcPotDatFree.set_coord_constraint_count`
 
@@ -2125,7 +2165,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1650`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2207`。
 
 ### `RmcPotDatFree.get_avg_coord_constraint_count`
 
@@ -2133,7 +2173,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1685`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2240`。
 
 ### `RmcPotDatFree.set_avg_coord_constraint_count`
 
@@ -2143,7 +2183,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1693`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2248`。
 
 ### `RmcPotDatFree.get_potential_flag`
 
@@ -2151,7 +2191,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1730`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2283`。
 
 ### `RmcPotDatFree.set_potential_flag`
 
@@ -2161,7 +2201,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:1742`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2295`。
 
 ### `RmcPotDatFree.get_fnc_switch`
 
@@ -2169,7 +2209,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:1780`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2329`。
 
 ### `RmcPotDatFree.get_fnc_options`
 
@@ -2177,7 +2217,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[str]`。定義位置: `rmc_pot_dat_free.py:1812`。
+戻り値の型注釈: `List[str]`。定義位置: `rmc_pot_dat_free.py:2361`。
 
 ### `RmcPotDatFree.set_fnc_switch`
 
@@ -2189,7 +2229,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `keep_existing_opt` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1889`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2438`。
 
 ### `RmcPotDatFree.validate_mode_configuration`
 
@@ -2198,7 +2238,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `check_input_files` | `bool` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:1976`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2884`。
 
 ### `RmcPotDatFree.get_fnc_distance_ranges`
 
@@ -2207,7 +2247,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `fnc_name` | `Optional[str]` |
 
-戻り値の型注釈: `Dict[int, Tuple[float, float]]`。定義位置: `rmc_pot_dat_free.py:2083`。
+戻り値の型注釈: `Dict[int, Tuple[float, float]]`。定義位置: `rmc_pot_dat_free.py:2999`。
 
 ### `RmcPotDatFree.set_fnc_distance_ranges`
 
@@ -2217,7 +2257,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `ranges` | `Dict[int, Tuple[float, float]]` |
 | `fnc_name` | `Optional[str]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2146`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3066`。
 
 ### `RmcPotDatFree.get_initial_bin_shift`
 
@@ -2225,7 +2265,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2226`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3150`。
 
 ### `RmcPotDatFree.set_initial_bin_shift`
 
@@ -2235,7 +2275,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2235`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3159`。
 
 ### `RmcPotDatFree.get_xmax_used`
 
@@ -2243,7 +2283,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `float`。定義位置: `rmc_pot_dat_free.py:2248`。
+戻り値の型注釈: `float`。定義位置: `rmc_pot_dat_free.py:3172`。
 
 ### `RmcPotDatFree.set_xmax_used`
 
@@ -2253,7 +2293,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `float` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2257`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3181`。
 
 ### `RmcPotDatFree.get_num_atoms_per_move`
 
@@ -2261,7 +2301,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2268`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3192`。
 
 ### `RmcPotDatFree.set_num_atoms_per_move`
 
@@ -2271,7 +2311,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2280`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:3201`。
 
 ### `RmcPotDatFree.get_history_buffer_size`
 
@@ -2279,7 +2319,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2312`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3232`。
 
 ### `RmcPotDatFree.set_history_buffer_size`
 
@@ -2289,7 +2329,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2321`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3242`。
 
 ### `RmcPotDatFree.get_display_update_interval`
 
@@ -2297,7 +2337,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2334`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3256`。
 
 ### `RmcPotDatFree.set_display_update_interval`
 
@@ -2307,7 +2347,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2343`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3265`。
 
 ### `RmcPotDatFree.get_custom_move_flag`
 
@@ -2315,7 +2355,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2356`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3278`。
 
 ### `RmcPotDatFree.set_custom_move_flag`
 
@@ -2325,7 +2365,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2366`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:3288`。
 
 ### `RmcPotDatFree.get_load_histogram_flag`
 
@@ -2333,7 +2373,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2403`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3322`。
 
 ### `RmcPotDatFree.set_load_histogram_flag`
 
@@ -2343,7 +2383,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2412`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3331`。
 
 ### `RmcPotDatFree.get_max_atoms_per_cell`
 
@@ -2351,7 +2391,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2425`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3344`。
 
 ### `RmcPotDatFree.set_max_atoms_per_cell`
 
@@ -2361,7 +2401,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:2434`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot_dat_free.py:3353`。
 
 ### `RmcPotDatFree.get_swap_settings`
 
@@ -2369,7 +2409,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Tuple[float, int]`。定義位置: `rmc_pot_dat_free.py:2457`。
+戻り値の型注釈: `Tuple[float, int]`。定義位置: `rmc_pot_dat_free.py:3376`。
 
 ### `RmcPotDatFree.set_swap_settings`
 
@@ -2378,9 +2418,10 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `fraction` | `float` |
 | `allow_flag` | `int` |
+| `pairs` | `Optional[Sequence[Tuple[int, int]]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2470`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3388`。
 
 ### `RmcPotDatFree.get_thread_count`
 
@@ -2388,7 +2429,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2502`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3434`。
 
 ### `RmcPotDatFree.set_thread_count`
 
@@ -2398,7 +2439,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `value` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2511`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3443`。
 
 ### `RmcPotDatFree.get_angle_constraints`
 
@@ -2406,7 +2447,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:2661`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:3593`。
 
 ### `RmcPotDatFree.set_angle_constraint`
 
@@ -2416,7 +2457,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `central_type` | `int` |
 | `neighbor1` | `Tuple[int, Union[int, float], Union[int, float]]` |
 | `neighbor2` | `Tuple[int, Union[int, float], Union[int, float]]` |
-| `distribution_type` | `str` |
+| `distribution_type` | `Optional[str]` |
 | `angle_degrees` | `Optional[Union[int, float]]` |
 | `distribution_width` | `Optional[Union[int, float]]` |
 | `dcosth` | `Optional[Union[int, float]]` |
@@ -2425,7 +2466,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:2782`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3715`。
 
 ### `RmcPotDatFree.remove_angle_constraint`
 
@@ -2435,7 +2476,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2928`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3858`。
 
 ### `RmcPotDatFree.clear_angle_constraints`
 
@@ -2444,7 +2485,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:2948`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3878`。
 
 ### `RmcPotDatFree.get_coord_constraints`
 
@@ -2452,7 +2493,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:2965`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:3893`。
 
 ### `RmcPotDatFree.add_coord_constraint`
 
@@ -2463,10 +2504,10 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `neighbors` | `Sequence[Tuple[int, Union[int, float], Union[int, float]]]` |
 | `subconstraints` | `Sequence[Tuple[int, Union[int, float], Union[int, float]]]` |
 | `sigma_mode` | `str` |
-| `write_cnc_detail` | `bool` |
+| `write_cnc_detail` | `Optional[bool]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3055`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3983`。
 
 ### `RmcPotDatFree.set_coord_constraint`
 
@@ -2478,10 +2519,10 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `subconstraints` | `Sequence[Tuple[int, Union[int, float], Union[int, float]]]` |
 | `index` | `int` |
 | `sigma_mode` | `str` |
-| `write_cnc_detail` | `bool` |
+| `write_cnc_detail` | `Optional[bool]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3096`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4024`。
 
 ### `RmcPotDatFree.remove_coord_constraint`
 
@@ -2491,7 +2532,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3209`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4173`。
 
 ### `RmcPotDatFree.clear_coord_constraints`
 
@@ -2500,7 +2541,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3229`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4193`。
 
 ### `RmcPotDatFree.get_qn_constraints`
 
@@ -2508,7 +2549,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:3246`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4208`。
 
 ### `RmcPotDatFree.remove_qn_constraint`
 
@@ -2518,7 +2559,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3353`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4309`。
 
 ### `RmcPotDatFree.add_qn_constraint`
 
@@ -2536,7 +2577,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `sigma_mode` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3373`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4329`。
 
 ### `RmcPotDatFree.set_qn_constraint`
 
@@ -2555,7 +2596,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `sigma_mode` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3426`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4382`。
 
 ### `RmcPotDatFree.clear_qn_constraints`
 
@@ -2564,7 +2605,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3561`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4513`。
 
 ### `RmcPotDatFree.get_bvs_constraints`
 
@@ -2572,7 +2613,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:3576`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4528`。
 
 ### `RmcPotDatFree.set_bvs_constraint`
 
@@ -2588,7 +2629,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:3672`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4628`。
 
 ### `RmcPotDatFree.remove_bvs_constraint`
 
@@ -2598,7 +2639,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `index` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3819`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4774`。
 
 ### `RmcPotDatFree.clear_bvs_constraints`
 
@@ -2607,7 +2648,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:3838`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4793`。
 
 ### `RmcPotDatFree.get_pair_potential_settings`
 
@@ -2615,7 +2656,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:3850`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4805`。
 
 ### `RmcPotDatFree.set_pair_potential`
 
@@ -2630,7 +2671,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `temperature` | `Union[int, float]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4818`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4927`。
 
 ### `RmcPotDatFree.clear_pair_potential`
 
@@ -2639,7 +2680,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4228`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5208`。
 
 ### `RmcPotDatFree.write_pair_potential_file`
 
@@ -2650,7 +2691,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `points` | `Sequence[Tuple[Union[int, float], Union[int, float]]]` |
 | `comment` | `str` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4258`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5239`。
 
 ### `RmcPotDatFree.get_cos_constraints`
 
@@ -2658,7 +2699,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4301`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5270`。
 
 ### `RmcPotDatFree.set_cos_constraint`
 
@@ -2668,7 +2709,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `args` | `Any` |
 | `kwargs` | `Any` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4308`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:5277`。
 
 ### `RmcPotDatFree.get_snc_constraints`
 
@@ -2676,7 +2717,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4323`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5292`。
 
 ### `RmcPotDatFree.set_snc_constraint`
 
@@ -2686,7 +2727,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `args` | `Any` |
 | `kwargs` | `Any` |
 
-戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:4330`。
+戻り値の型注釈: `int`。定義位置: `rmc_pot_dat_free.py:5299`。
 
 ### `RmcPotDatFree.get_lj_potential`
 
@@ -2694,7 +2735,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4345`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5314`。
 
 ### `RmcPotDatFree.set_lj_potential`
 
@@ -2714,9 +2755,11 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `chi_lowlimit_ratio` | `Optional[Union[int, float]]` |
 | `sigma_mixing` | `str` |
 | `overall_sigma` | `Optional[Union[int, float, str]]` |
+| `use_coulomb` | `bool` |
+| `write_defaults` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4364`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5333`。
 
 ### `RmcPotDatFree.get_custom_move`
 
@@ -2724,7 +2767,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4460`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5472`。
 
 ### `RmcPotDatFree.set_custom_move`
 
@@ -2735,7 +2778,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `custom_lines` | `Sequence[Union[str, int, float]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4475`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5487`。
 
 ### `RmcPotDatFree.get_local_invariance`
 
@@ -2743,20 +2786,20 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4507`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5521`。
 
 ### `RmcPotDatFree.set_local_invariance`
 
 | 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
-| `mode` | `str` |
+| `mode` | `Optional[str]` |
 | `intervals` | `Sequence[Tuple[Union[int, float], Union[int, float, str], str]]` |
 | `r_spacing` | `Optional[Union[int, float]]` |
 | `end` | `Optional[Union[int, float]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4534`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5548`。
 
 ### `RmcPotDatFree.get_non_periodic`
 
@@ -2764,7 +2807,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Tuple[float, bool]]`。定義位置: `rmc_pot_dat_free.py:4587`。
+戻り値の型注釈: `Optional[Tuple[float, bool]]`。定義位置: `rmc_pot_dat_free.py:5606`。
 
 ### `RmcPotDatFree.set_non_periodic`
 
@@ -2775,7 +2818,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `recentre` | `bool` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4605`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5624`。
 
 ### `RmcPotDatFree.get_vibrational_amplitudes`
 
@@ -2783,7 +2826,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_dat_free.py:4636`。
+戻り値の型注釈: `List[float]`。定義位置: `rmc_pot_dat_free.py:5656`。
 
 ### `RmcPotDatFree.set_vibrational_amplitudes`
 
@@ -2793,7 +2836,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `sigma_values` | `Sequence[Union[int, float]]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4654`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5677`。
 
 ### `RmcPotDatFree.get_common_neighbor_constraints`
 
@@ -2801,7 +2844,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4680`。
+戻り値の型注釈: `List[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5703`。
 
 ### `RmcPotDatFree.set_common_neighbor_constraint`
 
@@ -2820,7 +2863,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `sigma_mode` | `str` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4695`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5718`。
 
 ### `RmcPotDatFree.get_ann_potential_settings`
 
@@ -2828,7 +2871,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4764`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5782`。
 
 ### `RmcPotDatFree.set_ann_potential`
 
@@ -2838,7 +2881,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `args` | `Any` |
 | `kwargs` | `Any` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4771`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5789`。
 
 ### `RmcPotDatFree.get_aenet_settings`
 
@@ -2846,7 +2889,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:4806`。
+戻り値の型注釈: `Optional[Dict[str, Any]]`。定義位置: `rmc_pot_dat_free.py:5815`。
 
 ### `RmcPotDatFree.set_aenet_potential`
 
@@ -2861,7 +2904,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `aenet_step` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:4895`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5901`。
 
 ### `RmcPotDatFree.add_aenet_potential_file`
 
@@ -2873,7 +2916,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `type_name` | `Optional[str]` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5005`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:6006`。
 
 ### `RmcPotDatFree.remove_aenet_potential_file`
 
@@ -2883,7 +2926,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `atom_type` | `int` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5067`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:6068`。
 
 ### `RmcPotDatFree.clear_aenet_potential`
 
@@ -2892,7 +2935,7 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 | `self` | `指定なし` |
 | `auto_write` | `Optional[bool]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5117`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:6124`。
 
 ### `main`
 
@@ -2900,4 +2943,4 @@ Qn 制約を含む自由形式 DAT の使用例を実行する。
 |---|---|
 | （なし） | — |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:5139`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot_dat_free.py:6146`。

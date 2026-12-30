@@ -1,13 +1,15 @@
 # Editing RMC_POT input files
 
-`RmcPotDat` provides a common Python interface for fixed-format and free-format `.dat` files.
+Use `RmcPotDat` from a script. The selected editor handles record order and
+counts in fixed format or sections and keys in free format. The SiO₂ example
+below relates the values in each DAT to the corresponding Python calls.
 
 The [worked cases](dat_cases.md) show format selection and the Python
 settings that correspond to existing DAT inputs.
 
 ## Edit DAT files directly
 
-This example uses periodic SiO₂ and one XRD dataset. Place `sample.cfg`, `sample.xsq`, and either of the following versions of `sample.dat` in the working directory, then run `rmcp.exe sample`. The CFG type order is Si, O. After its count and title, the experimental file contains `Q, F(Q), c11, c12, c22`. This DAT uses points 1 through 588. Set the density, distances, and point range for your sample.
+This example uses periodic SiO₂ and one XRD dataset. Place `sample.cfg`, `sample.xsq`, and either of the following versions of `sample.dat` in the working directory, then run `rmcp.exe sample`. The CFG type order is Si, O. After its count and title, the experimental file contains `Q, S(Q), c11, c12, c22`. This DAT uses points 1 through 588 and subtracts 1 from column 2 to compare S(Q)−1. Set the density, distances, and point range for your sample.
 
 ### Fixed format
 
@@ -88,7 +90,17 @@ POLY-BACK-FLAGS = 1 0 0 0
 
 Use `set_exp_filename("sample.xsq")`, `set_exp_range(1, 588)`, and `set_sigma_factor(0.05)` for the corresponding Python settings. For distance FNC, use switch 3 and `sample.fnc` in fixed format, `FNC-TYPE = MOVE_IN` in free format, or `set_fnc_switch(3)` in Python. For topology, use fixed switch 4, free-format `[ BPOT ]`, or `set_fnc_switch(4)`. [Input specification](../reference/rmcpot_input_explained.md)
 
-Free-format angle, coordination and SNC constraints use `[ COS ]`, `[ COORD ]`, and `[ SNC ]`, with `set_angle_constraint()`, `set_coord_constraint()`, and `set_qn_constraint()` in Python. For classical potentials, use free-format `[ NBPOT ]` and `set_lj_potential()` or `set_pair_potential()`. [Structural constraints](constraints.md) · [Potentials](../potentials.md)
+Use `set_angle_constraint()` for angles and `set_coord_constraint()` for
+first-shell coordination in either format. Their free-format sections are
+`[ COS ]` and `[ COORD ]`. For second-neighbor connectivity,
+`set_qn_constraint()` requires the free-format `[ SNC ]` section.
+Use `set_lj_potential()` for LJ and `set_pair_potential()` for external pair
+tables. These settings occupy the potential records in fixed format and
+`[ NBPOT ]` in free format. Compare [fixed-format Ar](dat_cases.md#ar-lj-fixed)
+with separate weights and [free-format Thomas](../potentials.md#thomas-zeolite)
+with a shared weight. See [DAT methods by task](../api/dat_methods.md).
+
+[Structural constraints](constraints.md) · [Potentials](../potentials.md)
 
 ## Generate a DAT with Python
 
@@ -105,11 +117,21 @@ dat.set_r_spacing(0.025, auto_write=False)
 dat.set_time_and_save(15, 1, auto_write=False)
 dat.set_exp_filename("sample.xsq")
 dat.set_exp_range(1, 588)
+dat.set_xray_weights(number_of_types=2)
+dat.set_scale_factor(1.0)
 dat.set_sigma_factor(0.05)
+dat.set_amplitude_scaling(False)
+dat.set_constant_background(True)
+dat.set_linear_background(False)
+dat.set_quadratic_background(False)
 dat.write()
 ```
 
-When a feature requires free format, set `use_free_format=True` and call `set_element_info(["Si", "O"])`. This example edits the one XRD block supplied by the fresh template.
+This example edits the single XRD dataset in a fresh template. Prepare
+`sample.xsq` first. `set_xray_weights()` checks that each point has three
+pair weights and that they sum to one within tolerance. For free format,
+pass `use_free_format=True` to `init()` and call `dat.set_element_info(["Si", "O"])`
+immediately afterwards. Unspecified settings come from the template and Config.
 
 In free format, `set_data_flags()` selects GR, ND, XRD and EXAFS in that order.
 It keeps only the first `[ EXP ]` block for each enabled type and creates a
@@ -117,7 +139,11 @@ block with only `TYPE` if none exists. It removes blocks for disabled types.
 To retain multiple datasets of one type, edit their individual `[ EXP ]`
 blocks without calling `set_data_flags()`.
 
-Changing the dataset counts in fixed format requires editing the associated records together.
+Use `set_exp_filename()` and `set_exp_range()` to edit an existing dataset.
+For `exp_index` count from zero in GR, ND, XRD, EXAFS order for a fixed DAT
+or in `[ EXP ]` order for a free DAT. Point numbers start at one and include both ends. These
+operations leave the dataset count unchanged. Free-format ND and XRD also
+support `set_exp_q_range()` for a range in Q.
 
 ## Edit an existing DAT with Python
 
@@ -134,7 +160,10 @@ rmc_dat.write()
 
 Opening a DAT preserves its format and values. Call setters for the settings you want to change. Passing a conflicting format to `init()` raises an error. For a new fixed-format input, use `init(use_free_format=False, prefer_existing=False)`. Config supplies defaults for new files.
 
-The format-specific implementations are organized in `rmc_pot_dat_fixed` and `rmc_pot_dat_free`, but ordinary input editing should use the common `RmcPotDat` interface. FNC and topology settings are handled by the corresponding support modules. Free-format sections such as coordination and SNC constraints require the free-format functionality; they are not interchangeable with fixed-format text records.
+`RmcPotDat` delegates to `RmcPotDatFixed` or `RmcPotDatFree`. The fixed editor
+stores counts and records for angles and coordination. The free editor writes
+one section per constraint. FNC atom pairs and TOP molecule definitions reside
+in separate files.
 
 For complete parameter examples, including different atom-type counts and structural constraints, see [Calculation parameters](configure.md) and [Structural constraints](constraints.md). The [API reference](../api/rmc_pot_dat.md) documents the Python interface, while the [RMC_POT input reference](../reference/rmcpot_input_explained.md) describes the file specification.
 
@@ -224,7 +253,12 @@ dat.set_exp_filename("reversed.xsq")
 dat.set_xray_weights(weight_columns=(3, 2, 1))
 ```
 
-`columns` counts from the start of the original file. `weight_columns` counts from column 3 of the file currently referenced by the DAT, including any previous column changes. It keeps Q and the measurement column in place. `exp_index` counts all experimental datasets and `xrd_index` counts only XRD datasets, both from zero.
+`columns` counts from the start of the original file. `weight_columns` counts from column 3 of the file currently referenced by the DAT, including any previous column changes. It keeps Q and the measurement column in place.
+In both formats `exp_index` counts all datasets and `xrd_index` counts
+only XRD datasets, both from zero. For one ND followed by one XRD, set the
+file with `exp_index=1` and call `set_xray_weights()` with `xrd_index=0`.
+Reordering columns writes a separate data file immediately
+even with `auto_write=False`. Finish with `dat.write()` to save the DAT.
 
 ### Switch to coefficients calculated by RMC_POT in free format
 
@@ -246,16 +280,26 @@ Call `dat.set_calculated_xray_weights(False)` and `dat.write()` to return to the
 
 ## Switch between distance FNC and TOP
 
-In a fixed DAT with one standard XRD dataset and no extra constraints, the FNC switch is on physical line 23. Use `0` to disable it, `3` for distance FNC, or `4` for TOP. Extra experiment and constraint records move the switch. The fixed `set_fnc_switch()` edits physical line 23, so edit a different layout at its actual record position.
+With one XRD dataset, no extra constraints and no potential, the fixed-format
+FNC switch is on physical line 23. Use `0` to disable it, `3` for MOVE_IN or
+`4` for TOP. `set_fnc_switch()` locates the switch from the dataset counts,
+constraint counts and supported potential records. Adding one angle and one
+coordination constraint to this example moves the switch to line 25. The
+fixed-format tabulated potential (flag 10) requires switch 0.
 
 For distance FNC in free format, set `FNC-TYPE = MOVE_IN` in `[ GENERAL ]` and omit `[ BPOT ]`. For TOP, set `FNC-TYPE = NONE` in `[ GENERAL ]` and add `[ BPOT ]`. Where the executable requires extra options, add them on the fixed switch line or specify `[ BPOT ] COMP-OPTION` in free format. To disable both modes, use `FNC-TYPE = NONE` and omit `[ BPOT ]`.
 
 ```python
-# Distance FNC example. Prepare sample.fnc in the run directory.
+# Prepare sample.fnc. Clear BPOT first when switching from TOP in free format.
+if dat.is_free_format() and dat.get_fnc_switch() == 4:
+    dat.set_fnc_switch(0, auto_write=False)
 dat.set_fnc_switch(3, auto_write=False)
 dat.set_fnc_distance_ranges({1: (1.20, 1.80)})  # rmin and rmax [Å] for FNC type 1.
 dat.write()
 ```
+
+`set_fnc_distance_ranges()` writes the existing `sample.fnc` immediately,
+even with `auto_write=False`. `dat.write()` saves the mode in the DAT.
 
 For direct `.fnc` editing, the record after `No. of possible rmin-rmax pairs:` gives the type count. The next two records list `rmin` and `rmax` in type order. Write them as follows for one type. Preserve the existing atom indices, neighbor indices, and constraint type indices.
 
@@ -274,7 +318,7 @@ To use TOP in place of distance FNC, call `dat.set_fnc_switch(4)` and prepare bo
 
 For a standard one-XRD fixed DAT, lines 26, 27, and 28 set the number of atoms per move, the history buffer size, and the history-save factor. In free format, omit `[ CUSTMOVE ]` for ordinary single-atom moves. `set_num_atoms_per_move(1)` leaves the section absent in a standard free DAT. Custom moves of multiple atoms require `[ CUSTMOVE ] NMOVED-ATOMS` and a corresponding move definition in the executable.
 
-In free format, put `HST_BUFFSIZE = 200` and `HST-STEP-FACTOR = 1` in `[ GENERAL ]`. Their Python equivalents are `set_history_buffer_size(200)` and `set_display_update_interval(1)`. The history factor is relative to `SAVE-TIME`.
+In free format, put `HST-BUFFSIZE = 200` and `HST-STEP-FACTOR = 1` in `[ GENERAL ]`. Their Python equivalents are `set_history_buffer_size(200)` and `set_display_update_interval(1)`. The history factor is relative to `SAVE-TIME`.
 
 To disable swaps in fixed format, use `0 0` for two types. In free format, omit `[ SWAP ]`. `set_swap_settings(0.0, 0)` works in both formats. `set_swap_settings(0.1, 1)` writes the following in free format.
 
@@ -284,7 +328,17 @@ FRACT = 0.1
 PAIRS = ALL
 ```
 
-The fixed setter casts the fraction to an integer. To use a fractional rate for two types in the standard fixed layout, write `0.1 1` on physical line 32. For additional types, supply a flag for each unlike pair in type order.
+With two types in fixed format, `set_swap_settings(0.1, 1)` writes `0.1 1`
+on line 32 of the standard one-XRD layout. The fixed-format getter
+`get_swap_settings()` converts the fraction to an integer and reads only the
+first pair flag, returning `(0, 1)` here. Check the saved record for the
+fraction and all flags. Free format returns `(0.1, 1)`, where the second
+value indicates that swaps are enabled.
+
+To allow only types 1 and 2 to swap in a three-type system, use
+`set_swap_settings(0.1, pairs=[1, 0, 0])` for the fixed-format pair order
+1–2, 1–3, 2–3. In free format, list the allowed pair with
+`set_swap_settings(0.1, 1, pairs=[(1, 2)])`.
 
 (geometry-dat)=
 
@@ -321,7 +375,12 @@ NEIGH-TYPE_FROM_TO = 2 1.40 1.90
 COORDNUM_FRACT_SIGMA = 4 1.0 0.01
 ```
 
-**Python.** Use these calls for free format. The fixed-format count setters do not insert constraint records, so edit the fixed-format example directly.
+**Python settings for both formats**  Apply the following calls to the SiO₂
+DAT above. The fixed editor updates the counts and inserts the corresponding
+records. Setting only the counts would leave the records missing. The free
+editor creates `[ COS ]` and `[ COORD ]`. Both calls use the default `index=0`
+because these are the first constraints of their respective kinds. If that
+index already exists, the call replaces the constraint.
 
 ```python
 dat.set_angle_constraint(

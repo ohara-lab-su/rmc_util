@@ -1,30 +1,36 @@
 # `rmc_util.rmc_pot`
 
-ソース: `src/rmc_util/rmc_pot.py`
+ソース: `src/rmc_util/rmc_pot.py`（定義行は `v0.3.0` 基準）
 
 ## クラス `RmcPot`
 
-Utility class for managing and running local RMC commands.
-And parsing configuration files.
+`RmcPot` は一つの計算名で DAT とログを扱い、入力検査、実行、結果の退避を行います。
 
 ### `__init__(self, *, rmc_log: Optional[RmcPotLog]=None, rmc_dat: Optional[RmcPotDat]=None, config: Optional[Config]=None, cfg_name: Optional[str]=None, use_free_format: bool=False, logger: Optional[XLogger]=None)`
 
-config インスタンスを与えると、cfg_name はいらない
+`cfg_name` を明示すると、渡した DAT とログにもその計算名を設定します。
+省略すると `rmc_dat` の現在の計算名を使います。両方を省いた場合は
+`config.cfg_name` を初期値とします。
 
 Args:
     rmc_log: RMC_POT のログ処理用のインスタンス
     rmc_dat: RMC_POT のDAT処理用のインスタンス
-    config (Config): 全てのインスタンスが同じ Config()
+    config (Config): 計算名の初期値と実行条件。
     logger (XLogger): 全てインスタンスが同じ XLogger()
-    cfg_name (str): cfg-filename
+    cfg_name (str): 入出力に共通する計算名。
 
-### `rmc_dat(self)`
+### `rmc_dat` プロパティ
 
-このメソッドには docstring がありません。動作の詳細は実装を参照してください。
+この計算で使用する `RmcPotDat` を返します。
+
+### `get_cfg_name(self) -> str`
+
+現在の計算名を返します。入力検査、実行、結果の退避と HST の読込みに使う名前です。
 
 ### `set_cfg_name(self, cfg_name: str)`
 
-このメソッドには docstring がありません。動作の詳細は実装を参照してください。
+現在の計算名を変更し、保持している DAT とログにも反映します。
+`Config.cfg_name` の初期値は変わりません。
 
 ### `set_tag(self, tag_name: str, *args)`
 
@@ -64,7 +70,7 @@ DAT で実験データを使う場合は、`get_exp_filename()` で得たファ�
 ### `postprocess(self, log_dir: Optional[str]=None, cfg_name: Optional[str]=None, element_info: Optional[Union[str, Sequence[str]]]=None)`
 
 計算結果を `collect_result()` で集め、`backup_result()` で退避する。
-`log_dir` の既定値は `Config.rmc_log_dir`、`cfg_name` は初期化時の基底名である。
+`log_dir` の既定値は `Config.rmc_log_dir`、`cfg_name` は現在の計算名です。
 `element_info` は旧版との互換用で、退避には使わない。処理が完了すると `True` を返す。
 
 RMC–DFT で次の VASP 計算に渡す POSCAR は、`rmc_dft.runners.run_rmc` が
@@ -113,26 +119,27 @@ CFG から元素名付きで出力する場合は、変換時に `cfg2poscar()` 
 
 ### `RmcPot` のメソッド
 
-| メソッド | 定義位置 | 説明（docstring 冒頭） |
+| メソッド | 定義位置 | 説明 |
 |---|---:|---|
-| `__init__()` | 31 | config インスタンスを与えると、cfg_name はいらない |
-| `rmc_dat()` | 111 | ソース内に説明なし |
-| `set_cfg_name()` | 115 | ソース内に説明なし |
-| `set_tag()` | 135 | RmcPotData 側の set_xxx メソッドを呼び出す互換I/F。 |
-| `get_tag()` | 151 | RmcPotData 側の get_xxx メソッドを呼び出す互換I/F。 |
-| `init()` | 170 | RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから |
-| `preprocess()` | 180 | RMC_POT の実行前に必要な入力ファイルを検査する。 |
-| `postprocess()` | 264 | 後処理 |
-| `check_fnc_cutoff_consistency()` | 305 | RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の |
-| `run()` | 703 | RMC を実行する |
-| `ensure_vasp5_format()` | 845 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
+| `__init__()` | 30 | 計算名、DAT、ログと実行条件を設定する。 |
+| `rmc_dat` | 107 | この計算の DAT を編集する `RmcPotDat` プロパティ。 |
+| `get_cfg_name()` | 111 | 現在の計算名を返す。 |
+| `set_cfg_name()` | 115 | 実行、DAT、ログの計算名を変更する。 |
+| `set_tag()` | 134 | RmcPotData 側の set_xxx メソッドを呼び出す互換I/F。 |
+| `get_tag()` | 150 | RmcPotData 側の get_xxx メソッドを呼び出す互換I/F。 |
+| `init()` | 169 | RMC-DFT は RMC から始める。しかし構造ファイルは VASP ベースから |
+| `preprocess()` | 179 | RMC_POT の実行前に必要な入力ファイルを検査する。 |
+| `postprocess()` | 263 | 後処理 |
+| `check_fnc_cutoff_consistency()` | 304 | RMC_POT 実行前に、*.fnc の rmin と *.dat の hard-sphere cutoff の |
+| `run()` | 706 | RMC を実行する |
+| `ensure_vasp5_format()` | 847 | RMC_POT には元素種の情報がなくて、VASP4 の POSCAR 相当のものしか |
 
 ## ソースコードに基づく引数・戻り値一覧
 
 
 ### `RmcPot.__init__`
 
-__init__| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `rmc_log` | `Optional[RmcPotLog]` |
@@ -142,102 +149,106 @@ __init__| 引数 | 型注釈 |
 | `use_free_format` | `bool` |
 | `logger` | `Optional[XLogger]` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot(20261116-081310).py:34`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot.py:30`。
 
 ### `RmcPot.rmc_dat`
 
-rmc_dat| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot(20261116-081310).py:114`。
+戻り値の型注釈: `指定なし`。定義位置: `rmc_pot.py:107`。
+
+### `RmcPot.get_cfg_name`
+
+引数は `self` のみです。戻り値の型は `str` です。
 
 ### `RmcPot.set_cfg_name`
 
-set_cfg_name| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot(20261116-081310).py:117`。
+戻り値の型注釈: `指定なし`。定義位置: `rmc_pot.py:115`。
 
 ### `RmcPot.set_tag`
 
-set_tag| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `tag_name` | `str` |
 | `args` | `指定なし` |
 
-戻り値の型注釈: `None`。定義位置: `rmc_pot(20261116-081310).py:132`。
+戻り値の型注釈: `None`。定義位置: `rmc_pot.py:134`。
 
 ### `RmcPot.get_tag`
 
-get_tag| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `tag_name` | `str` |
 | `args` | `指定なし` |
 
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot(20261116-081310).py:148`。
+戻り値の型注釈: `指定なし`。定義位置: `rmc_pot.py:150`。
 
 ### `RmcPot.init`
 
-init| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `str` |
 
-戻り値の型注釈: `指定なし`。定義位置: `rmc_pot(20261116-081310).py:167`。
+戻り値の型注釈: `指定なし`。定義位置: `rmc_pot.py:169`。
 
 ### `RmcPot.preprocess`
 
-preprocess| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:181`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot.py:179`。
 
 ### `RmcPot.postprocess`
 
-postprocess| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `log_dir` | `Optional[str]` |
 | `cfg_name` | `Optional[str]` |
 | `element_info` | `Optional[Union[str, Sequence[str]]]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:261`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot.py:263`。
 
 ### `RmcPot.check_fnc_cutoff_consistency`
 
-check_fnc_cutoff_consistency| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `Optional[str]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:342`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot.py:304`。
 
 ### `RmcPot.run`
 
-run| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `self` | `指定なし` |
 | `cfg_name` | `Optional[str]` |
 | `blocking` | `Optional[bool]` |
 | `save_stdout` | `Optional[bool]` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:729`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot.py:706`。
 
 ### `RmcPot.ensure_vasp5_format`
 
-ensure_vasp5_format| 引数 | 型注釈 |
+| 引数 | 型注釈 |
 |---|---|
 | `poscar_name` | `str` |
 | `element_info` | `Optional[str]` |
 | `logger` | `XLogger` |
 
-戻り値の型注釈: `bool`。定義位置: `rmc_pot(20261116-081310).py:839`。
+戻り値の型注釈: `bool`。定義位置: `rmc_pot.py:847`。
 
 ### CFG から VASP 形式への変換
 

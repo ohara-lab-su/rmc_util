@@ -10,9 +10,9 @@ Parses the eight history columns `generated`, `tried`, `accepted`, `time`, `trie
 
 ### `__init__(self, hst_name=None, cfg_name=None, config=None, logger=None)`
 
-File selection priority is `hst_name`, then `cfg_name`, then `config`. `hst_name` is used as supplied; `cfg_name` receives the `.hst` suffix.
-
-**Implementation note:** When only `config` is supplied, the implementation constructs `Config("config.yaml")` instead of using the supplied object.
+Pass a complete filename in `hst_name` or omit it to use `cfg_name` with
+the `.hst` suffix. When both are omitted, the reader uses `config.cfg_name`
+from the supplied settings. For example, `sample` selects `sample.hst`.
 
 ```python
 RmcPotHst(hst_name="sample.hst")
@@ -113,16 +113,16 @@ Returns: `Union[float, List[float]]`.
 
 | Method | Source line |
 |---|---:|
-| `__init__` | 43 |
-| `read_chi2` | 204 |
-| `detect_convergence` | 221 |
-| `detect_convergence_set1` | 317 |
-| `get_num_rmc_loops` | 358 |
-| `get_generated` | 372 |
-| `get_tried` | 403 |
-| `get_accepted` | 431 |
-| `get_time` | 459 |
-| `get_tried_per_generated` | 487 |
-| `get_accepted_per_tried` | 515 |
-| `get_chi2_tot` | 543 |
-| `get_chi2_set1` | 565 |
+| `__init__` | 42 |
+| `read_chi2` | 193 |
+| `detect_convergence` | 210 |
+| `detect_convergence_set1` | 306 |
+| `get_num_rmc_loops` | 347 |
+| `get_generated` | 361 |
+| `get_tried` | 392 |
+| `get_accepted` | 420 |
+| `get_time` | 448 |
+| `get_tried_per_generated` | 476 |
+| `get_accepted_per_tried` | 504 |
+| `get_chi2_tot` | 532 |
+| `get_chi2_set1` | 554 |

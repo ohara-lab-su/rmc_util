@@ -7,7 +7,36 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.6 (2026-12-31)
+
+v0.3.5 では、固定形式の DAT で2件目以降の実験系列を選べなくなり、
+形式判定もプロパティに戻った。v0.3.6 ではライブラリ、配布スクリプト、
+使用例、テスト、日英の文書を v0.3.0 と同じ内容に戻した。
+v0.3.0 との差は版番号と変更履歴だけで、公開済みの版はすべて残した。
+
+- **DAT の編集**　固定・自由形式とも、既存の実験系列を `exp_index` で選ぶ。
+  先頭が EXAFS の固定形式では、ファイル名と使用点を変更してもビン範囲と
+  k のべきを保持する。自由形式でも使用点の変更時に動径方向の範囲を保持する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- **v0.3.5 からの移行**　形式判定は `dat.is_free_format()` と括弧を付けて呼ぶ。
+  `add_experiment()` は公開 API に含まれない。作図用の計算名は
+  `rmc_util.util.resolve_plot_cfg_name` の `resolve_plot_cfg_name()` で取得する。
+  配置済みのスクリプトは自動更新されないため、[移行ガイド](docs/ja/guide/compatibility.md)を参照。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+### 公開前の作業記録（開発版、2026-12-31）
+
+v0.3.5 の公開後、手元の実装、配布スクリプト、使用例、テスト、利用ガイドを
+v0.3.0 に戻した。この開発版では DAT の形式を `dat.is_free_format()` で判定する。
+公開した v0.3.5 では `dat.is_free_format` をプロパティとして読む。
+
+`pyproject.toml` と `setup.py` の版番号も復元元の `0.3.0` に戻した。
+公開済みの v0.3.5 までの配布物は変更していない。この時点では次の公開版の番号は未定だった。
+
 ## v0.3.5 (2026-12-31)
+
+12月30日以降の一連の修正に重大な不具合が多数見つかったため、
+[修正前の実装を復元した](https://github.com/ohara-lab-su/rmc_util/pull/111)。
 
 - v0.2.22、v0.3.0、v0.3.1、v0.3.3、v0.3.4 で公開した変更を取り消し、
   ライブラリ、配布スクリプト、使用例、日英の文書を、2026年12月30日
@@ -39,10 +68,33 @@ v0.3.3 で復元したライブラリと配布スクリプトを引き継ぐ。
   `is_free_format()` を呼び、旧版では `is_free_format` プロパティを読む。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
+## v0.3.2 (2026-12-31) — 未公開
+
+[v0.3.3 の公開準備](https://github.com/ohara-lab-su/rmc_util/pull/109)で
+以下の変更を取り消し、HST の計算名の取得と空の YAML の扱いを v0.3.0 に戻した。
+
+- `RmcPotHst` に `config` だけを渡した場合は、v0.2.21 と同様に
+  作業ディレクトリの `config.yaml` から計算名を取得する。
+  `Config.load_yaml()` で空の YAML を読んだ場合も、v0.2.21 と同じく
+  `AttributeError` が発生する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.1 (2026-12-30)
 
 - 配布の `rmc_init.py` で、DAT の形式を `rmc_dat.is_free_format()` で判定する。
   この初期化例を使うには v0.3.0 以降のライブラリが必要。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+## v0.4.0 (2026-12-30) — 未公開・撤回
+
+[v0.4.0 の提案を公開前に取り下げ](https://github.com/ohara-lab-su/rmc_util/pull/107)、
+開発版を v0.3.0 に戻した。その後、配布例の形式判定の変更を
+[v0.3.1](https://github.com/ohara-lab-su/rmc_util/pull/108) として公開した。
+
+- 配布版の `rmc_init.py` は `RmcPotDat.is_free_format()` を呼んで形式を判定する。
+  このスクリプトを使うには `rmc-util` 0.3.0 以降が必要。
+  固定、自由、自動判定の三通りと二つの保存方式を組み合わせた試験では、
+  DAT の新規作成と再編集の出力が、全6通りで v0.2.21 とバイト単位で一致した。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.3.0 (2026-12-30)
@@ -83,6 +135,10 @@ v0.3.3 で復元したライブラリと配布スクリプトを引き継ぐ。
 - PyPI への公開後、v0.2.22 の変更を取り消し、公開直前の実装と文書に戻した。
   PyPI で配布した v0.2.22 の内容はそのまま残っている。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+[公開時の変更](https://github.com/ohara-lab-su/rmc_util/pull/104)を
+[同日中に取り消し](https://github.com/ohara-lab-su/rmc_util/pull/105)、
+開発版の番号を v0.2.21 に戻した。GitHub の v0.2.22 のリリースとタグは削除した。
 
 ## v0.2.21 (2026-12-26)
 

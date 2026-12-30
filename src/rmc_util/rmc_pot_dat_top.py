@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """
 K.NAKADA, kengo.nakada@gmail.com
 
@@ -135,7 +134,10 @@ class RmcPotDatTop:
             out_name: out_name に指定する値。
         """
         self.validate()
-        path = self._path if out_name is None else self._resolve_path(out_name)
+        if out_name is None:
+            path = self._path
+        else:
+            path = self._resolve_path(out_name)
         output: List[str] = []
         for item in self._items:
             if isinstance(item, str):
@@ -241,11 +243,16 @@ class RmcPotDatTop:
         Returns:
             処理結果。
         """
-        sections = [item for item in self._items if isinstance(item, TopologySection)]
-        if name is None:
-            return sections
-        target = str(name).strip().lower()
-        return [section for section in sections if section.name == target]
+        target = None
+        if name is not None:
+            target = str(name).strip().lower()
+        sections = []
+        for item in self._items:
+            if not isinstance(item, TopologySection):
+                continue
+            if target is None or item.name == target:
+                sections.append(item)
+        return sections
 
     def get_last_section(self, name: str) -> TopologySection:
         """last section を取得する。
@@ -295,10 +302,11 @@ class RmcPotDatTop:
             auto_write: auto_write に指定する値。
         """
         target = str(name).strip().lower()
-        self._items = [
-            item for item in self._items
-            if not isinstance(item, TopologySection) or item.name != target
-        ]
+        retained_items = []
+        for item in self._items:
+            if not isinstance(item, TopologySection) or item.name != target:
+                retained_items.append(item)
+        self._items = retained_items
         self._write_if_requested(auto_write)
 
     def begin_molecule_type(
@@ -452,7 +460,11 @@ class RmcPotDatTop:
         parameters = self._join([equilibrium_nm, force_constant])
         if sigma is not None:
             parameters += " " + self._number(sigma)
-        line = base + (" ; " if rmc_parameters_after_semicolon else " ") + parameters
+        if rmc_parameters_after_semicolon:
+            separator = " ; "
+        else:
+            separator = " "
+        line = base + separator + parameters
         self.add_section_line("bonds", line, auto_write=auto_write)
 
     def add_angle(
@@ -485,7 +497,11 @@ class RmcPotDatTop:
         parameters = self._join([equilibrium_degree, force_constant])
         if sigma is not None:
             parameters += " " + self._number(sigma)
-        line = base + (" ; " if rmc_parameters_after_semicolon else " ") + parameters
+        if rmc_parameters_after_semicolon:
+            separator = " ; "
+        else:
+            separator = " "
+        line = base + separator + parameters
         self.add_section_line("angles", line, auto_write=auto_write)
 
     def add_periodic_dihedral(
@@ -600,9 +616,12 @@ class RmcPotDatTop:
         """
         if not excluded_atoms:
             raise ValueError("excluded_atoms は1個以上必要です。")
+        atom_numbers = [int(centre_atom)]
+        for value in excluded_atoms:
+            atom_numbers.append(int(value))
         self.add_section_line(
             "exclusions",
-            self._join([int(centre_atom)] + [int(value) for value in excluded_atoms]),
+            self._join(atom_numbers),
             auto_write=auto_write,
         )
 
@@ -776,15 +795,25 @@ class RmcPotDatTop:
             serial = int(atom["serial"])
             if serial not in first_instance_indices or serial not in second_instance_indices:
                 raise ValueError("first/second instance mapping が不足しています。")
+            atom_type = str(atom["atom_type"])
+            residue_number = int(atom.get("residue_number", 1))
+            residue_name = str(atom.get("residue_name", molecule_name))
+            atom_name = str(atom.get("atom_name", "A%d" % serial))
+            charge_group = int(atom.get("charge_group", 1))
+            charge = float(atom.get("charge", 0.0))
+            if atom.get("mass") is None:
+                mass = None
+            else:
+                mass = float(atom["mass"])
             self.add_atom(
                 serial=serial,
-                atom_type=str(atom["atom_type"]),
-                residue_number=int(atom.get("residue_number", 1)),
-                residue_name=str(atom.get("residue_name", molecule_name)),
-                atom_name=str(atom.get("atom_name", "A%d" % serial)),
-                charge_group=int(atom.get("charge_group", 1)),
-                charge=float(atom.get("charge", 0.0)),
-                mass=None if atom.get("mass") is None else float(atom["mass"]),
+                atom_type=atom_type,
+                residue_number=residue_number,
+                residue_name=residue_name,
+                atom_name=atom_name,
+                charge_group=charge_group,
+                charge=charge,
+                mass=mass,
                 first_rmc_index=int(first_instance_indices[serial]),
                 second_rmc_index=int(second_instance_indices[serial]),
                 auto_write=False,
@@ -1022,10 +1051,12 @@ class RmcPotDatTop:
         Returns:
             処理結果。
         """
-        return [
-            line.strip() for line in section.lines
-            if line.strip() and not line.lstrip().startswith(";")
-        ]
+        data_lines = []
+        for line in section.lines:
+            data = line.strip()
+            if data and not data.startswith(";"):
+                data_lines.append(data)
+        return data_lines
 
     @staticmethod
     def _split_semicolon(line: str) -> Tuple[str, str]:
@@ -1053,7 +1084,10 @@ class RmcPotDatTop:
         Returns:
             処理結果。
         """
-        text = line.replace(";", " ") if keep_after_semicolon else line.split(";", 1)[0]
+        if keep_after_semicolon:
+            text = line.replace(";", " ")
+        else:
+            text = line.split(";", 1)[0]
         return text.split()
 
     @staticmethod
@@ -1083,7 +1117,11 @@ class RmcPotDatTop:
         """
         result = []
         for value in values:
-            result.append(str(value) if isinstance(value, str) else cls._number(value))
+            if isinstance(value, str):
+                formatted_value = str(value)
+            else:
+                formatted_value = cls._number(value)
+            result.append(formatted_value)
         return " ".join(result)
 
     def _write_if_requested(self, auto_write: Optional[bool]) -> None:
@@ -1092,7 +1130,10 @@ class RmcPotDatTop:
         Args:
             auto_write: auto_write に指定する値。
         """
-        enabled = self._auto_write if auto_write is None else bool(auto_write)
+        if auto_write is None:
+            enabled = self._auto_write
+        else:
+            enabled = bool(auto_write)
         if enabled:
             self.write()
 

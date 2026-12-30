@@ -52,7 +52,7 @@ Raises:
 | `__init__()` | 17 | Reads \`\`*.snc\`\`. |
 | `load()` | 27 | Reloads the file and stores constraint information and coordination numbers for each central atom. |
 | `get_qn_counts()` | 69 | Returns the Qn distribution of central atoms recorded in the specified constraint block. |
-| `get_common_qn_counts()` | 82 | Checks that all constraints contain the same coordination-number sequence and returns the distribution. |
+| `get_common_qn_counts()` | 86 | Checks that all constraints contain the same coordination-number sequence and returns the distribution. |
 
 ## Argument and Return-Type List Based on Source Code
 
@@ -89,4 +89,4 @@ Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:69`.
 |---|---|
 | `self` | `Not specified` |
 
-Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:82`.
+Return type annotation: `Dict[int, int]`. Definition: `rmc_pot_snc.py:86`.
