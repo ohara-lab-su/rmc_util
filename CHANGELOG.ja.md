@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.3 (2026-12-31)
+
+- ライブラリと配布スクリプトを v0.3.0 と同じ内容に戻した。
+  配布用の `rmc_init.py` は、DAT の形式を判定するときに、v0.3.0 以降では
+  `is_free_format()` を呼び、旧版では `is_free_format` プロパティを読む。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.1 (2026-12-30)
 
 - 配布の `rmc_init.py` で、DAT の形式を `rmc_dat.is_free_format()` で判定する。
