@@ -46,14 +46,15 @@ class RmcPotHst:
         config: Optional[Config] = None,
         logger: Optional[XLogger] = None,
     ) -> None:
-        """RMC_POT の .hst ファイルを選び、履歴を読み込む。
+        """
+        RmcPotHst を初期化し、.hst ファイルの読み込みとパースを行う。
 
-        hst_name、cfg_name の順に参照する。
+        hst_name を優先し、省略時は cfg_name、次に渡された config.cfg_name を使う。
 
         Args:
             hst_name (Optional[str]): 読み込む .hst ファイル名。
             cfg_name (Optional[str]): CFG 名。指定された場合は「{cfg_name}.hst」を対象とする。
-            config (Optional[Config]): これだけを渡した場合は config.yaml の cfg_name を使う。
+            config (Optional[Config]): Config オブジェクト。内部から cfg_name を参照する。
             logger (Optional[XLogger]): 使用するロガー。
         """
         self._logger: XLogger = logger or XLogger(logger_name="RmcPotHst")
@@ -66,7 +67,6 @@ class RmcPotHst:
             self._hst_file: str = f"{cfg_name}.hst"
 
         elif config is not None:
-            config = Config("config.yaml")
             self._hst_file = f"{config.cfg_name}.hst"
 
         else:

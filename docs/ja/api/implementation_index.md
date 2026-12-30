@@ -15,7 +15,7 @@
 
 - [`Config`](config.md) (L14)
   - `__init__()` (L91)
-  - `load_yaml()` (L112)
+  - `load_yaml()` (L109)
 
 ## `rmc_util.install`
 

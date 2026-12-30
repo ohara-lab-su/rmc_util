@@ -7,12 +7,11 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-## v0.3.2 (2026-12-31)
+## v0.3.3 (2026-12-31)
 
-- `RmcPotHst` に `config` だけを渡した場合は、v0.2.21 と同様に
-  作業ディレクトリの `config.yaml` から計算名を取得する。
-  `Config.load_yaml()` で空の YAML を読んだ場合も、v0.2.21 と同じく
-  `AttributeError` が発生する。
+- ライブラリと配布スクリプトを v0.3.0 と同じ内容に戻した。
+  配布用の `rmc_init.py` は、DAT の形式を判定するときに、v0.3.0 以降では
+  `is_free_format()` を呼び、旧版では `is_free_format` プロパティを読む。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.3.1 (2026-12-30)
