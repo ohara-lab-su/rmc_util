@@ -7,6 +7,19 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.4 (2026-12-31)
+
+v0.3.1 と開発版 v0.3.2 の変更を取り消し、v0.3.0 と同じ動作に戻すための修正版。
+v0.3.3 で復元したライブラリと配布スクリプトを引き継ぐ。
+
+- **v0.3.1 の変更を取り消す**　配布用の `rmc_init.py` は、DAT の形式判定で
+  `is_free_format()` を呼ぶほか、旧版の `is_free_format` プロパティにも対応する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+- **v0.3.2 の変更を取り消す**　`RmcPotHst` に `config` だけを渡した場合は、
+  作業ディレクトリの `config.yaml` を読み直さず、渡された `config.cfg_name` を使う。
+  `Config.load_yaml()` は空の YAML を設定項目なしとして扱う。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.3 (2026-12-31)
 
 - ライブラリと配布スクリプトを v0.3.0 と同じ内容に戻した。
