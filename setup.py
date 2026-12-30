@@ -72,7 +72,7 @@ else:
 
 setup(
     name="rmc-util",
-    version="0.3.0",
+    version="0.3.2",
     description="Python toolkit for RMC_POT input preparation, calculation automation, and result analysis.",
     package_dir={"": "src"},
     packages=find_packages("src"),

@@ -11,8 +11,9 @@ Parses the eight history columns `generated`, `tried`, `accepted`, `time`, `trie
 ### `__init__(self, hst_name=None, cfg_name=None, config=None, logger=None)`
 
 Pass a complete filename in `hst_name` or omit it to use `cfg_name` with
-the `.hst` suffix. When both are omitted, the reader uses `config.cfg_name`
-from the supplied settings. For example, `sample` selects `sample.hst`.
+the `.hst` suffix. If you supply only `config`, the reader takes `cfg_name`
+from `config.yaml` in the working directory. If `config.yaml` is missing,
+the reader raises `FileNotFoundError`.
 
 ```python
 RmcPotHst(hst_name="sample.hst")

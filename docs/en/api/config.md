@@ -27,6 +27,7 @@ This class method updates the class defaults for declared settings.
 Unknown names produce
 `NO SUCH VAR` and are skipped. With no argument it reads the path from
 `RMC_DFT_CONFIG_YAML` and returns without loading if the variable is unset.
+Loading an empty YAML file raises `AttributeError`.
 Use `Config("config.yml")` to apply settings to a single instance.
 
 <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
@@ -39,7 +40,7 @@ Use `Config("config.yml")` to apply settings to a single instance.
 | Method | Definition line | Description |
 |---|---:|---|
 | `__init__()` | 91 | Load settings for one instance. |
-| `load_yaml()` | 109 | Set class defaults for declared settings. |
+| `load_yaml()` | 112 | Set class defaults for declared settings. |
 
 ## Arguments and Return Values
 
@@ -62,4 +63,4 @@ Return type annotation: `Not specified`. Definition location: `config.py:91`.
 | `cls` | `Not specified` |
 | `yaml_path` | `Not specified` |
 
-Return type annotation: `Not specified`. Definition location: `config.py:109`.
+Return type annotation: `Not specified`. Definition location: `config.py:112`.

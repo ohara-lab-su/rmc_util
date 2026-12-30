@@ -7,6 +7,14 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_util/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.3.2 (2026-12-31)
+
+- `RmcPotHst` に `config` だけを渡した場合は、v0.2.21 と同様に
+  作業ディレクトリの `config.yaml` から計算名を取得する。
+  `Config.load_yaml()` で空の YAML を読んだ場合も、v0.2.21 と同じく
+  `AttributeError` が発生する。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.3.1 (2026-12-30)
 
 - 配布の `rmc_init.py` で、DAT の形式を `rmc_dat.is_free_format()` で判定する。

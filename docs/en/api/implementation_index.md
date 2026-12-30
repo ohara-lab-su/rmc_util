@@ -15,7 +15,7 @@ Collects package entry points.
 
 - [`Config`](config.md) (L14)
   - `__init__()` (L91)
-  - `load_yaml()` (L109)
+  - `load_yaml()` (L112)
 
 ## `rmc_util.install`
 

@@ -102,7 +102,10 @@ class Config:
         logger.info(f"load_yaml: {yaml_path}")
         path = os.path.abspath(yaml_path)
         logger.info(f"abspath: {path}")
-        for key, value in self._read_yaml(path).items():
+        data = self._read_yaml(path)
+        if data is None:
+            return
+        for key, value in data.items():
             setattr(self, key, value)
 
     @classmethod
@@ -119,16 +122,13 @@ class Config:
                 print("NO SUCH VAR:", key)
 
     @staticmethod
-    def _read_yaml(yaml_path: str) -> Dict[str, Any]:
-        """UTF-8 の YAML を読み、空のファイルは設定項目なしとして扱う。"""
+    def _read_yaml(yaml_path: str) -> Any:
+        """UTF-8 の YAML を読み込む。"""
         stream = open(yaml_path, "r", encoding="utf-8")
         try:
-            data = yaml.safe_load(stream)
+            return yaml.safe_load(stream)
         finally:
             stream.close()
-        if data is None:
-            return {}
-        return data
 
 
 if __name__ == "__main__":

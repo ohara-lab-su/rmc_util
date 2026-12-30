@@ -11,8 +11,8 @@ RMC_POT の `.hst` 履歴ファイルを読み込み、RMCループごとの統�
 ### `__init__(self, hst_name=None, cfg_name=None, config=None, logger=None)`
 
 `hst_name` は拡張子を含むファイル名です。省略すると `cfg_name` に `.hst` を付けます。
-両方を省いた場合は、渡した `config.cfg_name` に `.hst` を付けます。
-例えば、`config.cfg_name` が `sample` なら `sample.hst` を読みます。
+`config` だけを渡す場合は、作業ディレクトリの `config.yaml` にある `cfg_name` を使います。
+`config.yaml` がない場合は `FileNotFoundError` になります。
 
 ```python
 RmcPotHst(hst_name="sample.hst")
